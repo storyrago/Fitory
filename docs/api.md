@@ -42,20 +42,8 @@ nginx가 요청마다 고유 번호를 만들어 `X-Request-Id` 헤더로 서비
 
 ## 회원 (member 서비스)
 
-| 메서드와 주소 | 기능 | 로그인 |
-|---|---|---|
-| POST `/api/members` | 회원가입 | |
-| GET `/api/members/email-availability?email=` | 이메일 중복 확인 | |
-| POST `/api/auth/login` | 로그인 | |
-| POST `/api/auth/logout` | 로그아웃 | 필요 |
-| GET `/api/members/me` | 내 정보 조회 | 필요 |
-| PATCH `/api/members/me` | 내 정보 수정 | 필요 |
-| DELETE `/api/members/me` | 탈퇴 | 필요 |
-| GET `/api/members/me/addresses` | 배송지 목록 | 필요 |
-| POST `/api/members/me/addresses` | 배송지 추가 | 필요 |
-| PUT `/api/members/me/addresses/{id}` | 배송지 수정 | 필요 |
-| DELETE `/api/members/me/addresses/{id}` | 배송지 삭제 | 필요 |
-| PUT `/api/members/me/addresses/{id}/default` | 기본 배송지로 지정 | 필요 |
+<img width="1084" height="713" alt="image" src="https://github.com/user-attachments/assets/dd677e45-6e16-4512-b18b-8fe57c73b11d" />
+
 
 ### POST /api/members
 
@@ -206,11 +194,8 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 
 모두 로그인 없이 호출할 수 있습니다.
 
-| 메서드와 주소 | 기능 |
-|---|---|
-| GET `/api/categories` | 카테고리와 세부 유형 목록 |
-| GET `/api/products` | 상품 목록 |
-| GET `/api/products/{id}` | 상품 상세 |
+<img width="1098" height="239" alt="image" src="https://github.com/user-attachments/assets/82ca267f-f5c3-4f40-a487-60b0e6c5d05d" />
+
 
 ### GET /api/categories
 
