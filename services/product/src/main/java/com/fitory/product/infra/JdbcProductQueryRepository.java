@@ -1,0 +1,70 @@
+package com.fitory.product.infra;
+
+import com.fitory.product.domain.Category;
+import com.fitory.product.domain.ProductQueryRepository;
+import com.fitory.product.domain.ProductSort;
+import com.fitory.product.domain.ProductSummary;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** 목록 조회는 실행되는 SQL을 정확히 알아야 하므로 JPA를 거치지 않고 직접 쓴다. */
+@Repository
+public class JdbcProductQueryRepository implements ProductQueryRepository {
+
+    private final JdbcClient jdbc;
+
+    public JdbcProductQueryRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public long count(Category category, String subType) {
+        return bind(jdbc.sql("SELECT count(*) FROM products p WHERE " + where(subType)), category, subType)
+                .query(Long.class).single();
+    }
+
+    @Override
+    public List<ProductSummary> findPage(Category category, String subType, ProductSort sort, int limit, long offset) {
+        String sql = """
+                SELECT p.id, b.name AS brand_name, p.name, p.list_price, p.discount_rate, p.sale_price,
+                       (SELECT i.path FROM product_images i
+                         WHERE i.product_id = p.id AND i.type = 'MAIN'
+                         ORDER BY i.sort_order LIMIT 1) AS main_image,
+                       NOT EXISTS (SELECT 1 FROM product_variants v
+                                     JOIN stocks s ON s.variant_id = v.id
+                                    WHERE v.product_id = p.id AND s.quantity > 0) AS sold_out
+                FROM products p
+                JOIN brands b ON b.id = p.brand_id
+                WHERE %s
+                ORDER BY %s
+                LIMIT :limit OFFSET :offset""".formatted(where(subType), orderBy(sort));
+        return bind(jdbc.sql(sql), category, subType)
+                .param("limit", limit)
+                .param("offset", offset)
+                .query((rs, rowNum) -> new ProductSummary(rs.getLong("id"), rs.getString("brand_name"),
+                        rs.getString("name"), rs.getString("main_image"), rs.getInt("list_price"),
+                        rs.getInt("discount_rate"), rs.getInt("sale_price"), rs.getBoolean("sold_out")))
+                .list();
+    }
+
+    private static String where(String subType) {
+        String base = "p.category = :category AND p.status = 'ON_SALE'";
+        return subType == null ? base : base + " AND p.sub_type = :subType";
+    }
+
+    private static JdbcClient.StatementSpec bind(JdbcClient.StatementSpec spec, Category category, String subType) {
+        spec = spec.param("category", category.name());
+        return subType == null ? spec : spec.param("subType", subType);
+    }
+
+    /** 정렬 값이 같은 상품의 순서가 페이지마다 흔들리지 않도록 id를 덧붙인다. 값은 enum에서만 오므로 SQL에 직접 넣어도 안전하다. */
+    private static String orderBy(ProductSort sort) {
+        return switch (sort) {
+            case LATEST -> "p.created_at DESC, p.id DESC";
+            case PRICE_ASC -> "p.sale_price ASC, p.id ASC";
+            case PRICE_DESC -> "p.sale_price DESC, p.id DESC";
+            case DISCOUNT_DESC -> "p.discount_rate DESC, p.id DESC";
+        };
+    }
+}
