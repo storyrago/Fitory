@@ -1,0 +1,6 @@
+# 개인 작업 문서 (설계서, 구현 계획, 시나리오). GitHub에 올리지 않는다
+docs/superpowers/
+docs/scenarios.md
+
+.DS_Store
+.idea/
