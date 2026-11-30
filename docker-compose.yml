@@ -19,5 +19,22 @@ services:
       timeout: 3s
       retries: 20
 
+  member:
+    build: ./services/member
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/member_db
+      DB_USERNAME: member_user
+      DB_PASSWORD: ${MEMBER_DB_PASSWORD:-member_pw}
+      JWT_KEY_DIR: /var/lib/member/keys
+      JAVA_TOOL_OPTIONS: -Xmx384m
+    volumes:
+      - member-keys:/var/lib/member/keys
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres-data:
+  member-keys:
