@@ -2,10 +2,16 @@ package com.fitory.product.application;
 
 import com.fitory.product.domain.Category;
 import com.fitory.product.domain.CodeTable;
+import com.fitory.product.domain.Product;
 import com.fitory.product.domain.ProductQueryRepository;
+import com.fitory.product.domain.ProductRepository;
 import com.fitory.product.domain.ProductSort;
 import com.fitory.product.domain.ProductSummary;
+import com.fitory.product.domain.ProductVariant;
+import com.fitory.product.domain.StockRepository;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,11 +21,16 @@ public class ProductQueryService {
 
     public static final int PAGE_SIZE = 20;
 
-    private final ProductQueryRepository products;
+    private final ProductQueryRepository listQuery;
+    private final ProductRepository products;
+    private final StockRepository stocks;
     private final CodeTable codes;
 
-    public ProductQueryService(ProductQueryRepository products, CodeTable codes) {
+    public ProductQueryService(ProductQueryRepository listQuery, ProductRepository products,
+                               StockRepository stocks, CodeTable codes) {
+        this.listQuery = listQuery;
         this.products = products;
+        this.stocks = stocks;
         this.codes = codes;
     }
 
@@ -33,12 +44,37 @@ public class ProductQueryService {
                 : ProductSort.fromParam(sort).orElseThrow(() -> invalid("sort", "지원하지 않는 정렬입니다."));
         int p = parsePage(page);
 
-        long totalCount = products.count(c, subType);
+        long totalCount = listQuery.count(c, subType);
         int totalPages = (int) ((totalCount + PAGE_SIZE - 1) / PAGE_SIZE);
         List<ProductSummary> items = p > totalPages
                 ? List.of()
-                : products.findPage(c, subType, s, PAGE_SIZE, (long) (p - 1) * PAGE_SIZE);
+                : listQuery.findPage(c, subType, s, PAGE_SIZE, (long) (p - 1) * PAGE_SIZE);
         return new ProductListResult(items, totalCount, totalPages, p);
+    }
+
+    /**
+     * 이 메서드 안에서 실행되는 조회는 다섯 번이다: 상품과 브랜드(조인), 이미지, 사이즈 옵션, 실측값, 그리고 재고.
+     * 실측값은 사이즈 옵션마다 따로 읽지 않고 한 번에 묶어 읽는다(application.yml의 default_batch_fetch_size).
+     */
+    public ProductDetail detail(long id) {
+        Product product = products.findWithBrandById(id).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+
+        List<Long> variantIds = product.getVariants().stream().map(ProductVariant::getId).toList();
+        Map<Long, Integer> quantities = new HashMap<>();
+        stocks.findAllById(variantIds).forEach(stock -> quantities.put(stock.getVariantId(), stock.getQuantity()));
+
+        List<ProductDetail.Image> images = product.getImages().stream()
+                .map(image -> new ProductDetail.Image(image.getType(), image.getPath()))
+                .toList();
+        List<ProductDetail.Variant> variants = product.getVariants().stream()
+                .map(variant -> new ProductDetail.Variant(variant.getId(), variant.getSizeLabel(),
+                        quantities.getOrDefault(variant.getId(), 0), Map.copyOf(variant.getMeasurements())))
+                .toList();
+
+        return new ProductDetail(product.getId(), product.getName(), product.getDescription(),
+                product.getCategory(), product.getSubType(), product.getFit(),
+                product.getListPrice(), product.getDiscountRate(), product.getSalePrice(), product.getStatus(),
+                product.getBrand().getId(), product.getBrand().getName(), images, variants);
     }
 
     private static int parsePage(String page) {
