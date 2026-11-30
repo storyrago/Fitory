@@ -1,0 +1,27 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: member
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/member_db}
+    username: ${DB_USERNAME:member_user}
+    password: ${DB_PASSWORD:member_pw}
+  jpa:
+    # 지연 로딩은 서비스의 트랜잭션 안에서 끝낸다
+    open-in-view: false
+    hibernate:
+      # 스키마는 Flyway가 만든다. JPA는 엔티티와 테이블이 맞는지 확인만 한다
+      ddl-auto: validate
+
+fitory:
+  jwt:
+    key-dir: ${JWT_KEY_DIR:./build/keys}
+    ttl: 2h
+  seed:
+    member-count: ${SEED_MEMBER_COUNT:200}
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
