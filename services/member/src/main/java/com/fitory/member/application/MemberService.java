@@ -1,5 +1,6 @@
 package com.fitory.member.application;
 
+import com.fitory.member.domain.AddressRepository;
 import com.fitory.member.domain.Member;
 import com.fitory.member.domain.MemberRepository;
 import com.fitory.member.domain.PasswordPolicy;
@@ -16,11 +17,13 @@ public class MemberService {
     static final String PASSWORD_RULE = "비밀번호는 8자 이상 64자 이하이고 영문, 숫자, 특수문자를 각각 하나 이상 포함해야 합니다.";
 
     private final MemberRepository members;
+    private final AddressRepository addresses;
     private final PasswordEncoder encoder;
     private final Clock clock;
 
-    public MemberService(MemberRepository members, PasswordEncoder encoder, Clock clock) {
+    public MemberService(MemberRepository members, AddressRepository addresses, PasswordEncoder encoder, Clock clock) {
         this.members = members;
+        this.addresses = addresses;
         this.encoder = encoder;
         this.clock = clock;
     }
@@ -60,6 +63,45 @@ public class MemberService {
                 .filter(m -> encoder.matches(password, m.getPasswordHash()))
                 .orElseThrow(() -> new ApiException(ErrorCode.LOGIN_FAILED))
                 .getId();
+    }
+
+    @Transactional(readOnly = true)
+    public Member get(long memberId) {
+        return members.findById(memberId).filter(Member::isActive)
+                .orElseThrow(() -> new ApiException(ErrorCode.LOGIN_REQUIRED));
+    }
+
+    /** newPassword가 null이거나 비어 있으면 비밀번호는 바꾸지 않는다. */
+    @Transactional
+    public Member updateProfile(long memberId, String currentPassword, String name, String phone, String newPassword) {
+        Member member = get(memberId);
+        checkCurrentPassword(member, currentPassword);
+        String hash = member.getPasswordHash();
+        if (newPassword != null && !newPassword.isEmpty()) {
+            if (!PasswordPolicy.isValid(newPassword)) {
+                throw ApiException.field(ErrorCode.INVALID_INPUT, "newPassword", PASSWORD_RULE);
+            }
+            hash = encoder.encode(newPassword);
+        }
+        // 값만 바꾼다. 트랜잭션이 끝날 때 JPA가 UPDATE를 실행한다
+        member.changeProfile(name, phone, hash);
+        return member;
+    }
+
+    /** 개인정보를 비우고 배송지를 모두 지운다. 회원 행은 남긴다. */
+    @Transactional
+    public void withdraw(long memberId, String currentPassword) {
+        Member member = get(memberId);
+        checkCurrentPassword(member, currentPassword);
+        addresses.deleteByMemberId(memberId);
+        member.withdraw(clock.instant());
+    }
+
+    private void checkCurrentPassword(Member member, String currentPassword) {
+        if (!encoder.matches(currentPassword, member.getPasswordHash())) {
+            throw ApiException.field(ErrorCode.WRONG_CURRENT_PASSWORD, "currentPassword",
+                    ErrorCode.WRONG_CURRENT_PASSWORD.message());
+        }
     }
 
     static String normalize(String email) {
