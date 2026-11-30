@@ -52,6 +52,16 @@ public class MemberService {
         return !members.existsByEmail(normalize(email));
     }
 
+    /** 이메일과 비밀번호가 맞으면 회원 번호를 돌려준다. 어느 쪽이 틀렸는지는 알려 주지 않는다. */
+    @Transactional(readOnly = true)
+    public long authenticate(String email, String password) {
+        return members.findByEmail(normalize(email))
+                .filter(Member::isActive)
+                .filter(m -> encoder.matches(password, m.getPasswordHash()))
+                .orElseThrow(() -> new ApiException(ErrorCode.LOGIN_FAILED))
+                .getId();
+    }
+
     static String normalize(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }

@@ -35,4 +35,8 @@ public abstract class IntegrationTest {
                 "email", email, "password", password, "name", "홍길동",
                 "phone", "01012345678", "termsAgreed", true)).body().get("id").asLong();
     }
+
+    protected void login(String email, String password) {
+        client.post("/api/auth/login", Map.of("email", email, "password", password));
+    }
 }
