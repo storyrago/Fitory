@@ -10,12 +10,12 @@
 
 ## 구성
 
-```
-브라우저 ─▶ nginx ─┬─ /api/members/*, /api/auth/*      ─▶ member  ─▶ member_db
-                   ├─ /api/products/*, /api/categories ─▶ product ─▶ product_db
-                   ├─ /images/*  (nginx가 파일을 직접 제공)
-                   └─ 그 외                             ─▶ frontend (Next.js)
-```
+![Fitory 시스템 구성](docs/images/architecture.png)
+
+- 브라우저는 nginx 주소 하나만 상대합니다. nginx가 주소를 보고 member, product, frontend로 나눠 보냅니다.
+- Next.js 서버는 화면을 그릴 때 docker 내부망으로 member와 product를 직접 호출하고, 브라우저가 보낸 쿠키를 함께 넘깁니다.
+- member와 product는 서로 호출하지 않고, 각자 자기 DB에만 접속할 수 있는 계정을 씁니다.
+- 흐리게 그린 부분(order, payment, Kafka)은 다음 단계인 1-B에서 추가할 예정이며 아직 구현되지 않았습니다.
 
 | 폴더 | 내용 |
 |---|---|
@@ -78,4 +78,6 @@ cd e2e && npm install && npx playwright install chromium && npx playwright test
 
 ## 문서
 
+- [API 문서](docs/api.md)
+- [ERD](docs/erd.md)
 - [상품 목록 조회: 인덱스 유무 비교](docs/performance/1a-product-list-index.md)
