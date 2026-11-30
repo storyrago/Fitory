@@ -1,0 +1,699 @@
+Pager usage is off.
+WARNING:  permission denied to analyze "pg_authid", skipping it
+WARNING:  permission denied to analyze "pg_subscription", skipping it
+WARNING:  permission denied to analyze "pg_database", skipping it
+WARNING:  permission denied to analyze "pg_db_role_setting", skipping it
+WARNING:  permission denied to analyze "pg_tablespace", skipping it
+WARNING:  permission denied to analyze "pg_auth_members", skipping it
+WARNING:  permission denied to analyze "pg_shdepend", skipping it
+WARNING:  permission denied to analyze "pg_shdescription", skipping it
+WARNING:  permission denied to analyze "pg_replication_origin", skipping it
+WARNING:  permission denied to analyze "pg_shseclabel", skipping it
+WARNING:  permission denied to analyze "pg_parameter_acl", skipping it
+ANALYZE
+##### 1. 최신순 1페이지 / 인덱스 있음
+                                                                                       QUERY PLAN                                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.83..547.82 rows=20 width=595) (actual time=0.078..0.194 rows=20.00 loops=1)
+   Buffers: shared hit=283
+   ->  Result  (cost=0.83..1100299.75 rows=40231 width=595) (actual time=0.077..0.192 rows=20.00 loops=1)
+         Buffers: shared hit=283
+         ->  Incremental Sort  (cost=0.83..11774.18 rows=40231 width=78) (actual time=0.054..0.055 rows=20.00 loops=1)
+               Sort Key: p.created_at DESC, p.id DESC
+               Presorted Key: p.created_at
+               Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
+               Buffers: shared hit=40
+               ->  Nested Loop  (cost=0.56..9999.38 rows=40231 width=78) (actual time=0.019..0.044 rows=21.00 loops=1)
+                     Buffers: shared hit=40
+                     ->  Index Scan Backward using products_latest_idx on products p  (cost=0.42..9007.63 rows=40231 width=70) (actual time=0.012..0.028 rows=21.00 loops=1)
+                           Index Cond: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                           Index Searches: 1
+                           Buffers: shared hit=24
+                     ->  Memoize  (cost=0.15..0.17 rows=1 width=24) (actual time=0.001..0.001 rows=1.00 loops=21)
+                           Cache Key: p.brand_id
+                           Cache Mode: logical
+                           Estimates: capacity=30 distinct keys=30 lookups=40231 hit percent=99.93%
+                           Hits: 6  Misses: 15  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+                           Buffers: shared hit=16
+                           ->  Index Scan using brands_pkey on brands b  (cost=0.14..0.16 rows=1 width=24) (actual time=0.000..0.000 rows=1.00 loops=15)
+                                 Index Cond: (id = p.brand_id)
+                                 Index Searches: 15
+                                 Buffers: shared hit=16
+         SubPlan expr_1
+           ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                 Buffers: shared hit=80
+                 ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Filter: ((type)::text = 'MAIN'::text)
+                       Index Searches: 20
+                       Buffers: shared hit=80
+         SubPlan exists_1
+           ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.004..0.004 rows=1.00 loops=20)
+                 Buffers: shared hit=163
+                 ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.002..0.002 rows=1.05 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Index Searches: 20
+                       Buffers: shared hit=80
+                 ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.002..0.002 rows=0.95 loops=21)
+                       Index Cond: (variant_id = v.id)
+                       Filter: (quantity > 0)
+                       Rows Removed by Filter: 0
+                       Index Searches: 21
+                       Buffers: shared hit=83
+ Planning:
+   Buffers: shared hit=220
+ Planning Time: 0.542 ms
+ Execution Time: 0.245 ms
+(50 rows)
+
+##### 1. 최신순 1페이지 / 인덱스 없음
+BEGIN
+DROP INDEX
+                                                                                       QUERY PLAN                                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5186.73..5727.92 rows=20 width=595) (actual time=9.687..9.764 rows=20.00 loops=1)
+   Buffers: shared hit=2738
+   ->  Result  (cost=5186.73..1093812.87 rows=40231 width=595) (actual time=9.686..9.762 rows=20.00 loops=1)
+         Buffers: shared hit=2738
+         ->  Sort  (cost=5186.73..5287.31 rows=40231 width=78) (actual time=9.667..9.669 rows=20.00 loops=1)
+               Sort Key: p.created_at DESC, p.id DESC
+               Sort Method: top-N heapsort  Memory: 29kB
+               Buffers: shared hit=2495
+               ->  Hash Join  (cost=1.68..4116.20 rows=40231 width=78) (actual time=0.015..7.111 rows=40625.00 loops=1)
+                     Hash Cond: (p.brand_id = b.id)
+                     Buffers: shared hit=2495
+                     ->  Seq Scan on products p  (cost=0.00..3994.00 rows=40231 width=70) (actual time=0.004..4.660 rows=40625.00 loops=1)
+                           Filter: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                           Rows Removed by Filter: 59375
+                           Buffers: shared hit=2494
+                     ->  Hash  (cost=1.30..1.30 rows=30 width=24) (actual time=0.006..0.007 rows=30.00 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on brands b  (cost=0.00..1.30 rows=30 width=24) (actual time=0.002..0.003 rows=30.00 loops=1)
+                                 Buffers: shared hit=1
+         SubPlan expr_1
+           ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                 Buffers: shared hit=80
+                 ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.001..0.001 rows=1.00 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Filter: ((type)::text = 'MAIN'::text)
+                       Index Searches: 20
+                       Buffers: shared hit=80
+         SubPlan exists_1
+           ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.003..0.003 rows=1.00 loops=20)
+                 Buffers: shared hit=163
+                 ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.001..0.001 rows=1.05 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Index Searches: 20
+                       Buffers: shared hit=80
+                 ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.001..0.001 rows=0.95 loops=21)
+                       Index Cond: (variant_id = v.id)
+                       Filter: (quantity > 0)
+                       Rows Removed by Filter: 0
+                       Index Searches: 21
+                       Buffers: shared hit=83
+ Planning:
+   Buffers: shared hit=55
+ Planning Time: 0.237 ms
+ Execution Time: 9.800 ms
+(45 rows)
+
+ROLLBACK
+##### 2. 낮은 가격순 1페이지 / 인덱스 있음
+                                                                                       QUERY PLAN                                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2.45..548.77 rows=20 width=587) (actual time=0.081..0.200 rows=20.00 loops=1)
+   Buffers: shared hit=284
+   ->  Result  (cost=2.45..1098957.18 rows=40231 width=587) (actual time=0.080..0.199 rows=20.00 loops=1)
+         Buffers: shared hit=284
+         ->  Incremental Sort  (cost=2.45..10431.62 rows=40231 width=70) (actual time=0.058..0.058 rows=20.00 loops=1)
+               Sort Key: p.sale_price, p.id
+               Presorted Key: p.sale_price
+               Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
+               Buffers: shared hit=44
+               ->  Nested Loop  (cost=0.44..9219.26 rows=40231 width=70) (actual time=0.014..0.052 rows=23.00 loops=1)
+                     Buffers: shared hit=44
+                     ->  Index Scan using products_price_idx on products p  (cost=0.29..8227.51 rows=40231 width=62) (actual time=0.008..0.036 rows=23.00 loops=1)
+                           Index Cond: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                           Index Searches: 1
+                           Buffers: shared hit=25
+                     ->  Memoize  (cost=0.15..0.17 rows=1 width=24) (actual time=0.001..0.001 rows=1.00 loops=23)
+                           Cache Key: p.brand_id
+                           Cache Mode: logical
+                           Estimates: capacity=30 distinct keys=30 lookups=40231 hit percent=99.93%
+                           Hits: 5  Misses: 18  Evictions: 0  Overflows: 0  Memory Usage: 3kB
+                           Buffers: shared hit=19
+                           ->  Index Scan using brands_pkey on brands b  (cost=0.14..0.16 rows=1 width=24) (actual time=0.000..0.000 rows=1.00 loops=18)
+                                 Index Cond: (id = p.brand_id)
+                                 Index Searches: 18
+                                 Buffers: shared hit=19
+         SubPlan expr_1
+           ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                 Buffers: shared hit=80
+                 ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Filter: ((type)::text = 'MAIN'::text)
+                       Index Searches: 20
+                       Buffers: shared hit=80
+         SubPlan exists_1
+           ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.005..0.005 rows=0.95 loops=20)
+                 Buffers: shared hit=160
+                 ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.002..0.002 rows=1.00 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Index Searches: 20
+                       Buffers: shared hit=80
+                 ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.002..0.002 rows=0.95 loops=20)
+                       Index Cond: (variant_id = v.id)
+                       Filter: (quantity > 0)
+                       Rows Removed by Filter: 0
+                       Index Searches: 20
+                       Buffers: shared hit=80
+ Planning:
+   Buffers: shared hit=110
+ Planning Time: 0.301 ms
+ Execution Time: 0.234 ms
+(50 rows)
+
+##### 2. 낮은 가격순 1페이지 / 인덱스 없음
+BEGIN
+DROP INDEX
+                                                                                       QUERY PLAN                                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5186.73..5727.92 rows=20 width=587) (actual time=9.076..9.192 rows=20.00 loops=1)
+   Buffers: shared hit=2735
+   ->  Result  (cost=5186.73..1093812.87 rows=40231 width=587) (actual time=9.076..9.191 rows=20.00 loops=1)
+         Buffers: shared hit=2735
+         ->  Sort  (cost=5186.73..5287.31 rows=40231 width=70) (actual time=9.046..9.047 rows=20.00 loops=1)
+               Sort Key: p.sale_price, p.id
+               Sort Method: top-N heapsort  Memory: 29kB
+               Buffers: shared hit=2495
+               ->  Hash Join  (cost=1.68..4116.20 rows=40231 width=70) (actual time=0.016..6.653 rows=40625.00 loops=1)
+                     Hash Cond: (p.brand_id = b.id)
+                     Buffers: shared hit=2495
+                     ->  Seq Scan on products p  (cost=0.00..3994.00 rows=40231 width=62) (actual time=0.002..4.310 rows=40625.00 loops=1)
+                           Filter: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                           Rows Removed by Filter: 59375
+                           Buffers: shared hit=2494
+                     ->  Hash  (cost=1.30..1.30 rows=30 width=24) (actual time=0.009..0.010 rows=30.00 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on brands b  (cost=0.00..1.30 rows=30 width=24) (actual time=0.004..0.005 rows=30.00 loops=1)
+                                 Buffers: shared hit=1
+         SubPlan expr_1
+           ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.003 rows=1.00 loops=20)
+                 Buffers: shared hit=80
+                 ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Filter: ((type)::text = 'MAIN'::text)
+                       Index Searches: 20
+                       Buffers: shared hit=80
+         SubPlan exists_1
+           ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.004..0.004 rows=0.95 loops=20)
+                 Buffers: shared hit=160
+                 ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.002..0.002 rows=1.00 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Index Searches: 20
+                       Buffers: shared hit=80
+                 ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.002..0.002 rows=0.95 loops=20)
+                       Index Cond: (variant_id = v.id)
+                       Filter: (quantity > 0)
+                       Rows Removed by Filter: 0
+                       Index Searches: 20
+                       Buffers: shared hit=80
+ Planning:
+   Buffers: shared hit=55
+ Planning Time: 0.252 ms
+ Execution Time: 9.229 ms
+(45 rows)
+
+ROLLBACK
+##### 3. 할인율순 1페이지 / 인덱스 있음
+                                                                                       QUERY PLAN                                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=175.64..721.99 rows=20 width=587) (actual time=0.194..0.281 rows=20.00 loops=1)
+   Buffers: shared hit=484
+   ->  Result  (cost=175.64..1099191.40 rows=40231 width=587) (actual time=0.194..0.280 rows=20.00 loops=1)
+         Buffers: shared hit=484
+         ->  Incremental Sort  (cost=175.64..10665.84 rows=40231 width=70) (actual time=0.177..0.178 rows=20.00 loops=1)
+               Sort Key: p.discount_rate DESC, p.id DESC
+               Presorted Key: p.discount_rate
+               Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+               Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+               Buffers: shared hit=246
+               ->  Nested Loop  (cost=0.44..9091.26 rows=40231 width=70) (actual time=0.021..0.148 rows=250.00 loops=1)
+                     Buffers: shared hit=246
+                     ->  Index Scan Backward using products_discount_idx on products p  (cost=0.29..8099.51 rows=40231 width=62) (actual time=0.015..0.082 rows=250.00 loops=1)
+                           Index Cond: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                           Index Searches: 1
+                           Buffers: shared hit=215
+                     ->  Memoize  (cost=0.15..0.17 rows=1 width=24) (actual time=0.000..0.000 rows=1.00 loops=250)
+                           Cache Key: p.brand_id
+                           Cache Mode: logical
+                           Estimates: capacity=30 distinct keys=30 lookups=40231 hit percent=99.93%
+                           Hits: 220  Misses: 30  Evictions: 0  Overflows: 0  Memory Usage: 4kB
+                           Buffers: shared hit=31
+                           ->  Index Scan using brands_pkey on brands b  (cost=0.14..0.16 rows=1 width=24) (actual time=0.000..0.000 rows=1.00 loops=30)
+                                 Index Cond: (id = p.brand_id)
+                                 Index Searches: 30
+                                 Buffers: shared hit=31
+         SubPlan expr_1
+           ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                 Buffers: shared hit=78
+                 ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Filter: ((type)::text = 'MAIN'::text)
+                       Index Searches: 20
+                       Buffers: shared hit=78
+         SubPlan exists_1
+           ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.003..0.003 rows=1.00 loops=20)
+                 Buffers: shared hit=160
+                 ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.001..0.001 rows=1.10 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Index Searches: 20
+                       Buffers: shared hit=77
+                 ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.001..0.001 rows=0.91 loops=22)
+                       Index Cond: (variant_id = v.id)
+                       Filter: (quantity > 0)
+                       Rows Removed by Filter: 0
+                       Index Searches: 22
+                       Buffers: shared hit=83
+ Planning:
+   Buffers: shared hit=114
+ Planning Time: 0.325 ms
+ Execution Time: 0.316 ms
+(51 rows)
+
+##### 3. 할인율순 1페이지 / 인덱스 없음
+BEGIN
+DROP INDEX
+                                                                                       QUERY PLAN                                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5186.73..5727.92 rows=20 width=587) (actual time=9.038..9.116 rows=20.00 loops=1)
+   Buffers: shared hit=2733
+   ->  Result  (cost=5186.73..1093812.87 rows=40231 width=587) (actual time=9.038..9.115 rows=20.00 loops=1)
+         Buffers: shared hit=2733
+         ->  Sort  (cost=5186.73..5287.31 rows=40231 width=70) (actual time=9.014..9.015 rows=20.00 loops=1)
+               Sort Key: p.discount_rate DESC, p.id DESC
+               Sort Method: top-N heapsort  Memory: 29kB
+               Buffers: shared hit=2495
+               ->  Hash Join  (cost=1.68..4116.20 rows=40231 width=70) (actual time=0.011..6.659 rows=40625.00 loops=1)
+                     Hash Cond: (p.brand_id = b.id)
+                     Buffers: shared hit=2495
+                     ->  Seq Scan on products p  (cost=0.00..3994.00 rows=40231 width=62) (actual time=0.002..4.352 rows=40625.00 loops=1)
+                           Filter: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                           Rows Removed by Filter: 59375
+                           Buffers: shared hit=2494
+                     ->  Hash  (cost=1.30..1.30 rows=30 width=24) (actual time=0.006..0.007 rows=30.00 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on brands b  (cost=0.00..1.30 rows=30 width=24) (actual time=0.002..0.003 rows=30.00 loops=1)
+                                 Buffers: shared hit=1
+         SubPlan expr_1
+           ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                 Buffers: shared hit=78
+                 ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Filter: ((type)::text = 'MAIN'::text)
+                       Index Searches: 20
+                       Buffers: shared hit=78
+         SubPlan exists_1
+           ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.003..0.003 rows=1.00 loops=20)
+                 Buffers: shared hit=160
+                 ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.001..0.001 rows=1.10 loops=20)
+                       Index Cond: (product_id = p.id)
+                       Index Searches: 20
+                       Buffers: shared hit=77
+                 ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.001..0.001 rows=0.91 loops=22)
+                       Index Cond: (variant_id = v.id)
+                       Filter: (quantity > 0)
+                       Rows Removed by Filter: 0
+                       Index Searches: 22
+                       Buffers: shared hit=83
+ Planning:
+   Buffers: shared hit=55
+ Planning Time: 0.214 ms
+ Execution Time: 9.144 ms
+(45 rows)
+
+ROLLBACK
+##### 4. 최신순 1500페이지 / 인덱스 있음
+                                                                                        QUERY PLAN                                                                                         
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=819939.72..820486.71 rows=20 width=595) (actual time=116.792..116.858 rows=20.00 loops=1)
+   Buffers: shared hit=410303
+   ->  Result  (cost=0.83..1100299.75 rows=40231 width=595) (actual time=0.061..116.322 rows=30000.00 loops=1)
+         Buffers: shared hit=410303
+         ->  Incremental Sort  (cost=0.83..11774.18 rows=40231 width=78) (actual time=0.046..17.670 rows=30000.00 loops=1)
+               Sort Key: p.created_at DESC, p.id DESC
+               Presorted Key: p.created_at
+               Full-sort Groups: 937  Sort Method: quicksort  Average Memory: 29kB  Peak Memory: 29kB
+               Buffers: shared hit=30223
+               ->  Nested Loop  (cost=0.56..9999.38 rows=40231 width=78) (actual time=0.015..14.749 rows=30001.00 loops=1)
+                     Buffers: shared hit=30223
+                     ->  Index Scan Backward using products_latest_idx on products p  (cost=0.42..9007.63 rows=40231 width=70) (actual time=0.011..8.650 rows=30001.00 loops=1)
+                           Index Cond: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                           Index Searches: 1
+                           Buffers: shared hit=30192
+                     ->  Memoize  (cost=0.15..0.17 rows=1 width=24) (actual time=0.000..0.000 rows=1.00 loops=30001)
+                           Cache Key: p.brand_id
+                           Cache Mode: logical
+                           Estimates: capacity=30 distinct keys=30 lookups=40231 hit percent=99.93%
+                           Hits: 29971  Misses: 30  Evictions: 0  Overflows: 0  Memory Usage: 4kB
+                           Buffers: shared hit=31
+                           ->  Index Scan using brands_pkey on brands b  (cost=0.14..0.16 rows=1 width=24) (actual time=0.000..0.000 rows=1.00 loops=30)
+                                 Index Cond: (id = p.brand_id)
+                                 Index Searches: 30
+                                 Buffers: shared hit=31
+         SubPlan expr_1
+           ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.001..0.001 rows=1.00 loops=30000)
+                 Buffers: shared hit=119991
+                 ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.001..0.001 rows=1.00 loops=30000)
+                       Index Cond: (product_id = p.id)
+                       Filter: ((type)::text = 'MAIN'::text)
+                       Index Searches: 30000
+                       Buffers: shared hit=119991
+         SubPlan exists_1
+           ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.002..0.002 rows=0.96 loops=30000)
+                 Buffers: shared hit=260089
+                 ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.001..0.001 rows=1.22 loops=30000)
+                       Index Cond: (product_id = p.id)
+                       Index Searches: 30000
+                       Buffers: shared hit=120061
+                 ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.001..0.001 rows=0.78 loops=36659)
+                       Index Cond: (variant_id = v.id)
+                       Filter: (quantity > 0)
+                       Rows Removed by Filter: 0
+                       Index Searches: 36659
+                       Buffers: shared hit=140028
+ Planning:
+   Buffers: shared hit=110
+ Planning Time: 0.275 ms
+ Execution Time: 116.893 ms
+(50 rows)
+
+##### 4. 최신순 1500페이지 / 인덱스 없음
+BEGIN
+DROP INDEX
+                                                                                        QUERY PLAN                                                                                         
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=821117.23..821660.94 rows=20 width=595) (actual time=108.934..110.410 rows=20.00 loops=1)
+   Buffers: shared hit=382650
+   ->  Nested Loop  (cost=6095.83..1099795.83 rows=40231 width=595) (actual time=6.161..109.863 rows=30000.00 loops=1)
+         Buffers: shared hit=382650
+         ->  Gather Merge  (cost=6095.68..10680.83 rows=40231 width=70) (actual time=6.132..10.955 rows=30000.00 loops=1)
+               Workers Planned: 1
+               Workers Launched: 1
+               Buffers: shared hit=2539
+               ->  Sort  (cost=5095.67..5154.83 rows=23665 width=70) (actual time=5.008..5.723 rows=15266.00 loops=2)
+                     Sort Key: p.created_at DESC, p.id DESC
+                     Sort Method: quicksort  Memory: 3144kB
+                     Buffers: shared hit=2539
+                     Worker 0:  Sort Method: quicksort  Memory: 1524kB
+                     ->  Parallel Seq Scan on products p  (cost=0.00..3376.35 rows=23665 width=70) (actual time=0.004..3.057 rows=20312.50 loops=2)
+                           Filter: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                           Rows Removed by Filter: 29688
+                           Buffers: shared hit=2494
+         ->  Memoize  (cost=0.15..0.17 rows=1 width=24) (actual time=0.000..0.000 rows=1.00 loops=30000)
+               Cache Key: p.brand_id
+               Cache Mode: logical
+               Estimates: capacity=30 distinct keys=30 lookups=40231 hit percent=99.93%
+               Hits: 29970  Misses: 30  Evictions: 0  Overflows: 0  Memory Usage: 4kB
+               Buffers: shared hit=31
+               ->  Index Scan using brands_pkey on brands b  (cost=0.14..0.16 rows=1 width=24) (actual time=0.001..0.001 rows=1.00 loops=30)
+                     Index Cond: (id = p.brand_id)
+                     Index Searches: 30
+                     Buffers: shared hit=31
+         SubPlan expr_1
+           ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.001..0.001 rows=1.00 loops=30000)
+                 Buffers: shared hit=119991
+                 ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.001..0.001 rows=1.00 loops=30000)
+                       Index Cond: (product_id = p.id)
+                       Filter: ((type)::text = 'MAIN'::text)
+                       Index Searches: 30000
+                       Buffers: shared hit=119991
+         SubPlan exists_1
+           ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.002..0.002 rows=0.96 loops=30000)
+                 Buffers: shared hit=260089
+                 ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.001..0.001 rows=1.22 loops=30000)
+                       Index Cond: (product_id = p.id)
+                       Index Searches: 30000
+                       Buffers: shared hit=120061
+                 ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.001..0.001 rows=0.78 loops=36659)
+                       Index Cond: (variant_id = v.id)
+                       Filter: (quantity > 0)
+                       Rows Removed by Filter: 0
+                       Index Searches: 36659
+                       Buffers: shared hit=140028
+ Planning:
+   Buffers: shared hit=55
+ Planning Time: 0.272 ms
+ Execution Time: 110.514 ms
+(52 rows)
+
+ROLLBACK
+##### 5. 전체 상품 수 / 인덱스 있음
+                                                                        QUERY PLAN                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=1081.49..1081.50 rows=1 width=8) (actual time=2.512..2.512 rows=1.00 loops=1)
+   Buffers: shared hit=42
+   ->  Index Only Scan using products_discount_idx on products p  (cost=0.29..980.91 rows=40231 width=0) (actual time=0.016..1.521 rows=40625.00 loops=1)
+         Index Cond: ((category = 'TOP'::text) AND (status = 'ON_SALE'::text))
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=42
+ Planning:
+   Buffers: shared hit=65
+ Planning Time: 0.233 ms
+ Execution Time: 2.545 ms
+(11 rows)
+
+##### 5. 전체 상품 수 / 인덱스 없음
+BEGIN
+DROP INDEX
+                                                       QUERY PLAN                                                       
+------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=4094.58..4094.59 rows=1 width=8) (actual time=6.226..6.227 rows=1.00 loops=1)
+   Buffers: shared hit=2494
+   ->  Seq Scan on products p  (cost=0.00..3994.00 rows=40231 width=0) (actual time=0.008..5.288 rows=40625.00 loops=1)
+         Filter: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+         Rows Removed by Filter: 59375
+         Buffers: shared hit=2494
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.046 ms
+ Execution Time: 6.238 ms
+(10 rows)
+
+ROLLBACK
+##### 6. 개선안: 최신순 1페이지 / 인덱스 있음
+                                                                                       QUERY PLAN                                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=549.33..549.38 rows=20 width=595) (actual time=0.197..0.199 rows=20.00 loops=1)
+   Sort Key: products.created_at DESC, products.id DESC
+   Sort Method: quicksort  Memory: 27kB
+   Buffers: shared hit=268
+   ->  Hash Join  (cost=2.33..548.89 rows=20 width=595) (actual time=0.070..0.192 rows=20.00 loops=1)
+         Hash Cond: (products.brand_id = b.id)
+         Buffers: shared hit=268
+         ->  Limit  (cost=0.66..6.02 rows=20 width=294) (actual time=0.037..0.038 rows=20.00 loops=1)
+               Buffers: shared hit=24
+               ->  Incremental Sort  (cost=0.66..10782.43 rows=40231 width=294) (actual time=0.036..0.037 rows=20.00 loops=1)
+                     Sort Key: products.created_at DESC, products.id DESC
+                     Presorted Key: products.created_at
+                     Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
+                     Buffers: shared hit=24
+                     ->  Index Scan Backward using products_latest_idx on products  (cost=0.42..9007.63 rows=40231 width=294) (actual time=0.013..0.027 rows=21.00 loops=1)
+                           Index Cond: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                           Index Searches: 1
+                           Buffers: shared hit=24
+         ->  Hash  (cost=1.30..1.30 rows=30 width=24) (actual time=0.009..0.009 rows=30.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 10kB
+               Buffers: shared hit=1
+               ->  Seq Scan on brands b  (cost=0.00..1.30 rows=30 width=24) (actual time=0.003..0.004 rows=30.00 loops=1)
+                     Buffers: shared hit=1
+         SubPlan expr_1
+           ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                 Buffers: shared hit=80
+                 ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                       Index Cond: (product_id = products.id)
+                       Filter: ((type)::text = 'MAIN'::text)
+                       Index Searches: 20
+                       Buffers: shared hit=80
+         SubPlan exists_1
+           ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.005..0.005 rows=1.00 loops=20)
+                 Buffers: shared hit=163
+                 ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.002..0.002 rows=1.05 loops=20)
+                       Index Cond: (product_id = products.id)
+                       Index Searches: 20
+                       Buffers: shared hit=80
+                 ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.002..0.002 rows=0.95 loops=21)
+                       Index Cond: (variant_id = v.id)
+                       Filter: (quantity > 0)
+                       Rows Removed by Filter: 0
+                       Index Searches: 21
+                       Buffers: shared hit=83
+ Planning:
+   Buffers: shared hit=99
+ Planning Time: 0.399 ms
+ Execution Time: 0.245 ms
+(48 rows)
+
+##### 6. 개선안: 최신순 1페이지 / 인덱스 없음
+BEGIN
+DROP INDEX
+                                                                                    QUERY PLAN                                                                                    
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=5006.08..5559.45 rows=20 width=595) (actual time=5.413..6.311 rows=20.00 loops=1)
+   Join Filter: (b.id = products.brand_id)
+   Rows Removed by Join Filter: 231
+   Buffers: shared hit=2783
+   ->  Limit  (cost=5006.08..5008.36 rows=20 width=294) (actual time=5.370..6.170 rows=20.00 loops=1)
+         Buffers: shared hit=2539
+         ->  Gather Merge  (cost=5006.08..9591.12 rows=40230 width=294) (actual time=5.370..6.169 rows=20.00 loops=1)
+               Workers Planned: 1
+               Workers Launched: 1
+               Buffers: shared hit=2539
+               ->  Sort  (cost=4006.07..4065.23 rows=23665 width=294) (actual time=4.400..4.401 rows=17.50 loops=2)
+                     Sort Key: products.created_at DESC, products.id DESC
+                     Sort Method: top-N heapsort  Memory: 29kB
+                     Buffers: shared hit=2539
+                     Worker 0:  Sort Method: top-N heapsort  Memory: 29kB
+                     ->  Parallel Seq Scan on products  (cost=0.00..3376.35 rows=23665 width=294) (actual time=0.003..2.902 rows=20312.50 loops=2)
+                           Filter: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                           Rows Removed by Filter: 29688
+                           Buffers: shared hit=2494
+   ->  Materialize  (cost=0.00..1.45 rows=30 width=24) (actual time=0.000..0.001 rows=12.55 loops=20)
+         Storage: Memory  Maximum Storage: 18kB
+         Buffers: shared hit=1
+         ->  Seq Scan on brands b  (cost=0.00..1.30 rows=30 width=24) (actual time=0.004..0.005 rows=28.00 loops=1)
+               Buffers: shared hit=1
+   SubPlan expr_1
+     ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+           Buffers: shared hit=80
+           ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.002..0.002 rows=1.00 loops=20)
+                 Index Cond: (product_id = products.id)
+                 Filter: ((type)::text = 'MAIN'::text)
+                 Index Searches: 20
+                 Buffers: shared hit=80
+   SubPlan exists_1
+     ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.003..0.003 rows=1.00 loops=20)
+           Buffers: shared hit=163
+           ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.002..0.002 rows=1.05 loops=20)
+                 Index Cond: (product_id = products.id)
+                 Index Searches: 20
+                 Buffers: shared hit=80
+           ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.001..0.001 rows=0.95 loops=21)
+                 Index Cond: (variant_id = v.id)
+                 Filter: (quantity > 0)
+                 Rows Removed by Filter: 0
+                 Index Searches: 21
+                 Buffers: shared hit=83
+ Planning:
+   Buffers: shared hit=44
+ Planning Time: 0.204 ms
+ Execution Time: 6.345 ms
+(49 rows)
+
+ROLLBACK
+##### 7. 개선안: 최신순 1500페이지 / 인덱스 있음
+                                                                                    QUERY PLAN                                                                                    
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=8035.20..8591.65 rows=20 width=595) (actual time=9.695..9.859 rows=20.00 loops=1)
+   Join Filter: (b.id = products.brand_id)
+   Rows Removed by Join Filter: 258
+   Buffers: shared hit=30442
+   ->  Limit  (cost=8035.20..8040.56 rows=20 width=294) (actual time=9.658..9.659 rows=20.00 loops=1)
+         Buffers: shared hit=30192
+         ->  Incremental Sort  (cost=0.66..10782.43 rows=40231 width=294) (actual time=0.032..9.181 rows=30000.00 loops=1)
+               Sort Key: products.created_at DESC, products.id DESC
+               Presorted Key: products.created_at
+               Full-sort Groups: 937  Sort Method: quicksort  Average Memory: 29kB  Peak Memory: 29kB
+               Buffers: shared hit=30192
+               ->  Index Scan Backward using products_latest_idx on products  (cost=0.42..9007.63 rows=40231 width=294) (actual time=0.013..6.421 rows=30001.00 loops=1)
+                     Index Cond: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                     Index Searches: 1
+                     Buffers: shared hit=30192
+   ->  Materialize  (cost=0.00..1.45 rows=30 width=24) (actual time=0.001..0.001 rows=13.90 loops=20)
+         Storage: Memory  Maximum Storage: 18kB
+         Buffers: shared hit=1
+         ->  Seq Scan on brands b  (cost=0.00..1.30 rows=30 width=24) (actual time=0.008..0.009 rows=29.00 loops=1)
+               Buffers: shared hit=1
+   SubPlan expr_1
+     ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.003..0.003 rows=1.00 loops=20)
+           Buffers: shared hit=80
+           ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.003..0.003 rows=1.00 loops=20)
+                 Index Cond: (product_id = products.id)
+                 Filter: ((type)::text = 'MAIN'::text)
+                 Index Searches: 20
+                 Buffers: shared hit=80
+   SubPlan exists_1
+     ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.005..0.005 rows=1.00 loops=20)
+           Buffers: shared hit=169
+           ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.003..0.003 rows=1.15 loops=20)
+                 Index Cond: (product_id = products.id)
+                 Index Searches: 20
+                 Buffers: shared hit=80
+           ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.002..0.002 rows=0.87 loops=23)
+                 Index Cond: (variant_id = v.id)
+                 Filter: (quantity > 0)
+                 Rows Removed by Filter: 0
+                 Index Searches: 23
+                 Buffers: shared hit=89
+ Planning:
+   Buffers: shared hit=99
+ Planning Time: 0.306 ms
+ Execution Time: 9.892 ms
+(45 rows)
+
+##### 7. 개선안: 최신순 1500페이지 / 인덱스 없음
+BEGIN
+DROP INDEX
+                                                                                    QUERY PLAN                                                                                    
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=12647.82..13198.96 rows=20 width=595) (actual time=13.260..13.412 rows=20.00 loops=1)
+   Join Filter: (b.id = products.brand_id)
+   Rows Removed by Join Filter: 258
+   Buffers: shared hit=2744, temp read=407 written=452
+   ->  Limit  (cost=12647.82..12647.87 rows=20 width=294) (actual time=13.218..13.220 rows=20.00 loops=1)
+         Buffers: shared hit=2494, temp read=407 written=452
+         ->  Sort  (cost=12572.87..12673.45 rows=40231 width=294) (actual time=11.483..12.728 rows=30000.00 loops=1)
+               Sort Key: products.created_at DESC, products.id DESC
+               Sort Method: external merge  Disk: 3608kB
+               Buffers: shared hit=2494, temp read=407 written=452
+               ->  Seq Scan on products  (cost=0.00..3994.00 rows=40231 width=294) (actual time=0.003..5.245 rows=40625.00 loops=1)
+                     Filter: (((category)::text = 'TOP'::text) AND ((status)::text = 'ON_SALE'::text))
+                     Rows Removed by Filter: 59375
+                     Buffers: shared hit=2494
+   ->  Materialize  (cost=0.00..1.45 rows=30 width=24) (actual time=0.001..0.001 rows=13.90 loops=20)
+         Storage: Memory  Maximum Storage: 18kB
+         Buffers: shared hit=1
+         ->  Seq Scan on brands b  (cost=0.00..1.30 rows=30 width=24) (actual time=0.011..0.012 rows=29.00 loops=1)
+               Buffers: shared hit=1
+   SubPlan expr_1
+     ->  Limit  (cost=0.42..11.98 rows=1 width=36) (actual time=0.003..0.003 rows=1.00 loops=20)
+           Buffers: shared hit=80
+           ->  Index Scan using product_images_product_idx on product_images i  (cost=0.42..11.98 rows=1 width=36) (actual time=0.003..0.003 rows=1.00 loops=20)
+                 Index Cond: (product_id = products.id)
+                 Filter: ((type)::text = 'MAIN'::text)
+                 Index Searches: 20
+                 Buffers: shared hit=80
+   SubPlan exists_1
+     ->  Nested Loop  (cost=0.84..57.72 rows=4 width=0) (actual time=0.005..0.005 rows=1.00 loops=20)
+           Buffers: shared hit=169
+           ->  Index Scan using product_variants_product_id_size_label_key on product_variants v  (cost=0.42..15.51 rows=5 width=8) (actual time=0.002..0.002 rows=1.15 loops=20)
+                 Index Cond: (product_id = products.id)
+                 Index Searches: 20
+                 Buffers: shared hit=80
+           ->  Index Scan using stocks_pkey on stocks s  (cost=0.42..8.44 rows=1 width=8) (actual time=0.002..0.002 rows=0.87 loops=23)
+                 Index Cond: (variant_id = v.id)
+                 Filter: (quantity > 0)
+                 Rows Removed by Filter: 0
+                 Index Searches: 23
+                 Buffers: shared hit=89
+ Planning:
+   Buffers: shared hit=44
+ Planning Time: 0.221 ms
+ Execution Time: 13.595 ms
+(44 rows)
+
+ROLLBACK
