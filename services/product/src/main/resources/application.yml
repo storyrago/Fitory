@@ -1,0 +1,32 @@
+server:
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: product
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/product_db}
+    username: ${DB_USERNAME:product_user}
+    password: ${DB_PASSWORD:product_pw}
+  jpa:
+    # 지연 로딩은 서비스의 트랜잭션 안에서 끝낸다
+    open-in-view: false
+    hibernate:
+      # 스키마는 Flyway가 만든다. JPA는 엔티티와 테이블이 맞는지 확인만 한다
+      ddl-auto: validate
+    properties:
+      hibernate:
+        # 지연 로딩할 때 한 건씩 읽지 않고 묶어서 읽는다 (사이즈 옵션들의 실측값 등)
+        default_batch_fetch_size: 100
+
+fitory:
+  seed:
+    product-count: ${SEED_PRODUCT_COUNT:600}
+    brand-count: 30
+    random-seed: 20261130
+    write-images: ${SEED_WRITE_IMAGES:true}
+    image-dir: ${IMAGE_DIR:./build/images}
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"

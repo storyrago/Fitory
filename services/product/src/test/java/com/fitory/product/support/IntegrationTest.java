@@ -1,0 +1,62 @@
+package com.fitory.product.support;
+
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(TestcontainersConfiguration.class)
+public abstract class IntegrationTest {
+
+    @Autowired
+    protected JdbcClient jdbc;
+
+    @Value("${local.server.port}")
+    private int port;
+
+    protected TestClient client;
+
+    @BeforeEach
+    void setUpBase() {
+        // 코드 테이블(sub_types, sub_type_measurement_items)은 지우지 않는다
+        jdbc.sql("""
+                TRUNCATE stocks, variant_measurements, product_variants, product_images, products, brands
+                RESTART IDENTITY""").update();
+        client = new TestClient(port);
+    }
+
+    protected long brand(String name) {
+        return jdbc.sql("INSERT INTO brands (name, description, logo_image) VALUES (?, '브랜드 설명', '/images/brands/1.svg') RETURNING id")
+                .param(name).query(Long.class).single();
+    }
+
+    /** createdAt은 "2026-01-01T00:00:00Z" 형식. fit은 REGULAR로 넣는다. */
+    protected long product(long brandId, String category, String subType, String name,
+                           int listPrice, int discountRate, String status, String createdAt) {
+        return jdbc.sql("""
+                INSERT INTO products (brand_id, category, sub_type, fit, name, description,
+                                      list_price, discount_rate, status, created_at)
+                VALUES (?, ?, ?, 'REGULAR', ?, '상세 설명', ?, ?, ?, ?::timestamptz) RETURNING id""")
+                .params(brandId, category, subType, name, listPrice, discountRate, status, createdAt)
+                .query(Long.class).single();
+    }
+
+    protected long variant(long productId, String label, int sortOrder, int quantity, Map<String, Double> measurements) {
+        long variantId = jdbc.sql("INSERT INTO product_variants (product_id, size_label, sort_order) VALUES (?, ?, ?) RETURNING id")
+                .params(productId, label, sortOrder).query(Long.class).single();
+        measurements.forEach((item, value) ->
+                jdbc.sql("INSERT INTO variant_measurements (variant_id, item, value_cm) VALUES (?, ?, ?)")
+                        .params(variantId, item, value).update());
+        jdbc.sql("INSERT INTO stocks (variant_id, quantity) VALUES (?, ?)").params(variantId, quantity).update();
+        return variantId;
+    }
+
+    protected void image(long productId, String type, String path, int sortOrder) {
+        jdbc.sql("INSERT INTO product_images (product_id, type, path, sort_order) VALUES (?, ?, ?, ?)")
+                .params(productId, type, path, sortOrder).update();
+    }
+}
