@@ -1,0 +1,219 @@
+package com.fitory.product.seed;
+
+import com.fitory.product.domain.Category;
+import com.fitory.product.domain.CodeTable;
+import com.fitory.product.domain.Fit;
+import com.fitory.product.domain.ImageDraft;
+import com.fitory.product.domain.MeasurementItem;
+import com.fitory.product.domain.ProductDraft;
+import com.fitory.product.domain.ProductStatus;
+import com.fitory.product.domain.SubType;
+import com.fitory.product.domain.VariantDraft;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * 가상 브랜드와 상품을 만든다. 상품마다 (기준값, 상품 번호)로 난수를 새로 시작하므로
+ * 같은 설정이면 언제 어떤 순서로 만들어도 같은 상품이 나온다.
+ */
+public class SeedGenerator {
+
+    public record Brand(long id, String name, String description, String logoImage) {}
+
+    static final int STOPPED_EVERY = 40;
+    static final int SOLD_OUT_EVERY = 25;
+
+    private static final Instant BASE_TIME = Instant.parse("2026-01-01T00:00:00Z");
+    private static final String[] BRAND_PREFIX =
+            {"노던", "어반", "모노", "블루", "그레이", "올리브", "코튼", "웨이브", "포레스트", "선데이"};
+    private static final String[] BRAND_SUFFIX = {"웍스", "스튜디오", "랩"};
+    private static final String[] ADJECTIVES =
+            {"에센셜", "클래식", "데일리", "릴렉스", "빈티지", "모던", "시그니처", "소프트", "헤비", "라이트"};
+    private static final String[] ALPHA = {"XS", "S", "M", "L", "XL", "XXL"};
+    private static final String[] NUMERIC = {"85", "90", "95", "100", "105", "110"};
+    private static final String[] INCH = {"26", "28", "30", "32", "34", "36"};
+    /** 사이즈 목록에서 기준이 되는 칸(M, 95, 30). 기준 실측값은 이 사이즈의 값이다. */
+    private static final int BASE_SIZE_INDEX = 2;
+
+    /** 세부 유형별 기준 실측값(cm). 순서는 코드 테이블의 필수 실측 항목 순서와 같다. */
+    private static final Map<String, double[]> BASE = Map.ofEntries(
+            Map.entry("SHORT_SLEEVE_TEE", new double[] {70, 48, 53, 22}),
+            Map.entry("LONG_SLEEVE_TEE", new double[] {70, 47, 53, 61}),
+            Map.entry("SHIRT", new double[] {74, 47, 56, 61}),
+            Map.entry("SWEATSHIRT", new double[] {68, 54, 59, 60}),
+            Map.entry("HOODIE", new double[] {69, 56, 61, 61}),
+            Map.entry("KNIT", new double[] {67, 50, 55, 60}),
+            Map.entry("JACKET", new double[] {68, 48, 57, 62}),
+            Map.entry("COAT", new double[] {105, 49, 59, 63}),
+            Map.entry("PADDING", new double[] {70, 54, 65, 63}),
+            Map.entry("JUMPER", new double[] {66, 53, 62, 62}),
+            Map.entry("CARDIGAN", new double[] {66, 50, 56, 60}),
+            Map.entry("VEST", new double[] {65, 42, 55}),
+            Map.entry("DENIM", new double[] {103, 40, 52, 31, 30, 20}),
+            Map.entry("SLACKS", new double[] {102, 40, 51, 31, 30, 19}),
+            Map.entry("COTTON_PANTS", new double[] {102, 40, 52, 32, 30, 20}),
+            Map.entry("TRAINING_PANTS", new double[] {100, 36, 53, 32, 31, 15}),
+            Map.entry("SHORTS", new double[] {48, 40, 54, 32, 30, 29}));
+
+    /** 세부 유형별 정가 범위(천 원). */
+    private static final Map<String, int[]> PRICE = Map.ofEntries(
+            Map.entry("SHORT_SLEEVE_TEE", new int[] {19, 59}),
+            Map.entry("LONG_SLEEVE_TEE", new int[] {25, 69}),
+            Map.entry("SHIRT", new int[] {39, 99}),
+            Map.entry("SWEATSHIRT", new int[] {39, 89}),
+            Map.entry("HOODIE", new int[] {49, 109}),
+            Map.entry("KNIT", new int[] {49, 129}),
+            Map.entry("JACKET", new int[] {89, 249}),
+            Map.entry("COAT", new int[] {149, 399}),
+            Map.entry("PADDING", new int[] {129, 399}),
+            Map.entry("JUMPER", new int[] {79, 229}),
+            Map.entry("CARDIGAN", new int[] {59, 149}),
+            Map.entry("VEST", new int[] {49, 129}),
+            Map.entry("DENIM", new int[] {49, 129}),
+            Map.entry("SLACKS", new int[] {39, 109}),
+            Map.entry("COTTON_PANTS", new int[] {39, 99}),
+            Map.entry("TRAINING_PANTS", new int[] {29, 79}),
+            Map.entry("SHORTS", new int[] {25, 69}));
+
+    private final CodeTable codes;
+    private final long seed;
+    private final int brandCount;
+    private final long topEnd;
+    private final long outerEnd;
+
+    public SeedGenerator(CodeTable codes, long seed, int brandCount, int productCount) {
+        this.codes = codes;
+        this.seed = seed;
+        this.brandCount = brandCount;
+        this.topEnd = productCount * 250L / 600;
+        this.outerEnd = topEnd + productCount * 150L / 600;
+    }
+
+    public List<Brand> brands() {
+        List<Brand> brands = new ArrayList<>();
+        for (int i = 0; i < brandCount; i++) {
+            String name = BRAND_PREFIX[i % BRAND_PREFIX.length] + " "
+                    + BRAND_SUFFIX[(i / BRAND_PREFIX.length) % BRAND_SUFFIX.length]
+                    + (i >= 30 ? " " + (i / 30 + 1) : "");
+            long id = i + 1;
+            brands.add(new Brand(id, name, name + "의 가상 브랜드 소개입니다.", "/images/brands/" + id + ".svg"));
+        }
+        return brands;
+    }
+
+    public ProductDraft product(long id) {
+        Random r = new Random(seed * 1_000_003L + id);
+        Category category = id <= topEnd ? Category.TOP : id <= outerEnd ? Category.OUTER : Category.BOTTOM;
+        List<SubType> candidates = codes.subTypesOf(category);
+        SubType subType = candidates.get(r.nextInt(candidates.size()));
+        Fit fit = Fit.values()[r.nextInt(Fit.values().length)];
+        long brandId = 1 + r.nextInt(brandCount);
+
+        int[] range = PRICE.get(subType.code());
+        int listPrice = (range[0] + r.nextInt(range[1] - range[0] + 1)) * 1000;
+        // 할인 없음 40%, 낮은 할인(5~20) 35%, 높은 할인(30~70) 25%
+        int roll = r.nextInt(100);
+        int discountRate = roll < 40 ? 0 : roll < 75 ? 5 + r.nextInt(16) : 30 + r.nextInt(41);
+        ProductStatus status = id % STOPPED_EVERY == 0 ? ProductStatus.STOPPED : ProductStatus.ON_SALE;
+
+        String name = "%s %s %s %05d".formatted(ADJECTIVES[r.nextInt(ADJECTIVES.length)],
+                fit.displayName(category), subType.name(), id);
+        String description = name + "의 가상 상세 설명입니다.";
+        Instant createdAt = BASE_TIME.plus(Duration.ofMinutes(r.nextInt(300 * 24 * 60)));
+
+        List<ImageDraft> images = List.of(
+                new ImageDraft("MAIN", "/images/products/" + id + "/main.svg", 1),
+                new ImageDraft("SUB", "/images/products/" + id + "/sub.svg", 2),
+                new ImageDraft("DETAIL", "/images/products/" + id + "/detail.svg", 3));
+
+        return new ProductDraft(brandId, category, subType.code(), fit, name, description, listPrice, discountRate,
+                status, createdAt, images, variants(r, id, category, subType.code(), fit, brandBias(brandId)));
+    }
+
+    /** 브랜드마다 고유한 편차(cm). 같은 M이라도 브랜드에 따라 크거나 작게 나온다. */
+    private int brandBias(long brandId) {
+        return new Random(seed + brandId).nextInt(5) - 2;
+    }
+
+    private List<VariantDraft> variants(Random r, long id, Category category, String subType, Fit fit, int bias) {
+        int roll = r.nextInt(100);
+        String[] labels;
+        int start;
+        int count;
+        if (category != Category.BOTTOM && roll >= 95) {
+            // FREE는 옵션이 하나다. 기준 사이즈보다 한 칸 크게 만든다
+            labels = new String[] {"FREE"};
+            start = BASE_SIZE_INDEX + 1;
+            count = 1;
+        } else {
+            String[] scheme = category == Category.BOTTOM ? (roll < 50 ? INCH : ALPHA) : (roll < 65 ? ALPHA : NUMERIC);
+            count = 3 + r.nextInt(4);
+            start = r.nextInt(scheme.length - count + 1);
+            labels = new String[count];
+            System.arraycopy(scheme, start, labels, 0, count);
+        }
+
+        List<MeasurementItem> items = codes.requiredItems(subType);
+        double[] base = BASE.get(subType);
+        List<VariantDraft> variants = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            int offset = start + i - BASE_SIZE_INDEX;
+            Map<MeasurementItem, BigDecimal> measurements = new EnumMap<>(MeasurementItem.class);
+            for (int k = 0; k < items.size(); k++) {
+                MeasurementItem item = items.get(k);
+                double value = base[k] + step(item) * offset + bias * biasWeight(item) + fitOffset(fit, item);
+                // 0.5cm 단위로 맞춘다
+                measurements.put(item, BigDecimal.valueOf(Math.round(value * 2) / 2.0).setScale(1, RoundingMode.HALF_UP));
+            }
+            variants.add(new VariantDraft(labels[i], i + 1, measurements, quantity(r, id)));
+        }
+        return variants;
+    }
+
+    /** 사이즈가 한 칸 커질 때 늘어나는 길이(cm). */
+    private static double step(MeasurementItem item) {
+        return switch (item) {
+            case TOTAL_LENGTH, WAIST, HIP -> 2.0;
+            case CHEST -> 2.5;
+            case SHOULDER -> 1.5;
+            case SLEEVE, THIGH -> 1.0;
+            case RISE, HEM -> 0.5;
+        };
+    }
+
+    private static double biasWeight(MeasurementItem item) {
+        return switch (item) {
+            case TOTAL_LENGTH, CHEST, HIP -> 1.0;
+            default -> 0.5;
+        };
+    }
+
+    /** 핏에 따라 가슴단면과 어깨너비, 하의의 허벅지단면과 밑단단면이 달라진다. */
+    private static double fitOffset(Fit fit, MeasurementItem item) {
+        int level = fit.ordinal() - Fit.REGULAR.ordinal();
+        return switch (item) {
+            case CHEST -> 3.0 * level;
+            case SHOULDER -> 2.0 * level;
+            case THIGH, HEM -> 1.5 * level;
+            default -> 0;
+        };
+    }
+
+    /** 품절 10%, 저재고(1~5) 15%, 그 외 6~100. 번호가 25의 배수인 상품은 전 사이즈 품절. */
+    private static int quantity(Random r, long id) {
+        int roll = r.nextInt(100);
+        int low = 1 + r.nextInt(5);
+        int normal = 6 + r.nextInt(95);
+        if (id % SOLD_OUT_EVERY == 0 || roll < 10) {
+            return 0;
+        }
+        return roll < 25 ? low : normal;
+    }
+}
