@@ -35,6 +35,43 @@ services:
       postgres:
         condition: service_healthy
 
+  product:
+    build: ./services/product
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/product_db
+      DB_USERNAME: product_user
+      DB_PASSWORD: ${PRODUCT_DB_PASSWORD:-product_pw}
+      IMAGE_DIR: /data/images
+      SEED_PRODUCT_COUNT: ${SEED_PRODUCT_COUNT:-600}
+      SEED_WRITE_IMAGES: ${SEED_WRITE_IMAGES:-true}
+      JAVA_TOOL_OPTIONS: -Xmx384m
+    volumes:
+      - product-images:/data/images
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    environment:
+      MEMBER_URL: http://member:8080
+      PRODUCT_URL: http://product:8080
+
+  nginx:
+    image: nginx:1.30-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - product-images:/var/www/images:ro
+    depends_on:
+      - member
+      - product
+      - frontend
+
 volumes:
   postgres-data:
   member-keys:
+  product-images:
