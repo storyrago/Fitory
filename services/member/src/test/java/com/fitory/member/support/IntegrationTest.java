@@ -1,5 +1,6 @@
 package com.fitory.member.support;
 
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,5 +28,11 @@ public abstract class IntegrationTest {
 
     protected TestClient newClient() {
         return new TestClient(port);
+    }
+
+    protected long signUp(String email, String password) {
+        return client.post("/api/members", Map.of(
+                "email", email, "password", password, "name", "홍길동",
+                "phone", "01012345678", "termsAgreed", true)).body().get("id").asLong();
     }
 }
