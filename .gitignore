@@ -4,3 +4,11 @@ docs/scenarios.md
 
 .DS_Store
 .idea/
+
+.env
+build/
+.gradle/
+node_modules/
+.next/
+test-results/
+playwright-report/
