@@ -79,5 +79,6 @@ cd e2e && npm install && npx playwright install chromium && npx playwright test
 ## 문서
 
 - [API 문서](docs/api.md)
+- Swagger: 서버를 띄운 뒤 member는 http://localhost:8081/swagger-ui.html, product는 http://localhost:8082/swagger-ui.html
 - [ERD](docs/erd.md)
 - [상품 목록 조회: 인덱스 유무 비교](docs/performance/1a-product-list-index.md)

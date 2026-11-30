@@ -3,12 +3,16 @@ package com.fitory.product.api;
 import com.fitory.product.application.ProductListResult;
 import com.fitory.product.application.ProductQueryService;
 import com.fitory.product.domain.CodeTable;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "상품", description = "상품 목록과 상세. 로그인 없이 호출한다")
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
@@ -22,14 +26,16 @@ public class ProductController {
     }
 
     /** 조건은 모두 문자열로 받아 서비스가 검사한다. 무엇이 틀렸는지 공통 오류 형식으로 안내하기 위해서다. */
+    @Operation(summary = "상품 목록 (판매 중인 상품만, 한 페이지 20개)")
     @GetMapping
-    ProductListResult list(@RequestParam(required = false) String category,
-                           @RequestParam(required = false) String subType,
-                           @RequestParam(required = false) String sort,
-                           @RequestParam(required = false) String page) {
+    ProductListResult list(@Parameter(description = "TOP, OUTER, BOTTOM 중 하나 (필수)") @RequestParam(required = false) String category,
+                           @Parameter(description = "세부 유형 코드. category에 속하지 않으면 400") @RequestParam(required = false) String subType,
+                           @Parameter(description = "latest, price_asc, price_desc, discount_desc. 기본값 latest") @RequestParam(required = false) String sort,
+                           @Parameter(description = "1 이상의 정수. 기본값 1") @RequestParam(required = false) String page) {
         return queryService.list(category, subType, sort, page);
     }
 
+    @Operation(summary = "상품 상세 (사이즈별 실측표, 사이즈별 재고 상태)")
     @GetMapping("/{id}")
     ProductDetailResponse detail(@PathVariable long id) {
         return ProductDetailResponse.from(queryService.detail(id), codes);

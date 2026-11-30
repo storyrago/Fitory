@@ -2,11 +2,14 @@ package com.fitory.product.api;
 
 import com.fitory.product.domain.Category;
 import com.fitory.product.domain.CodeTable;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "카테고리", description = "카테고리와 세부 유형 코드")
 @RestController
 public class CategoryController {
 
@@ -20,6 +23,7 @@ public class CategoryController {
         this.codes = codes;
     }
 
+    @Operation(summary = "카테고리와 세부 유형 목록")
     @GetMapping("/api/categories")
     List<CategoryResponse> categories() {
         return Arrays.stream(Category.values())

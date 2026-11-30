@@ -21,6 +21,9 @@ services:
 
   member:
     build: ./services/member
+    # Swagger 화면을 보기 위해 이 컴퓨터에서만 열어 둔다. 화면과 API는 nginx(8080)를 거친다
+    ports:
+      - "127.0.0.1:8081:8080"
     environment:
       SPRING_PROFILES_ACTIVE: dev
       SERVER_PORT: 8080
@@ -37,6 +40,9 @@ services:
 
   product:
     build: ./services/product
+    # Swagger 화면을 보기 위해 이 컴퓨터에서만 열어 둔다. 화면과 API는 nginx(8080)를 거친다
+    ports:
+      - "127.0.0.1:8082:8080"
     environment:
       SPRING_PROFILES_ACTIVE: dev
       SERVER_PORT: 8080
