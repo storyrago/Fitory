@@ -34,7 +34,7 @@ public class ControllableGateway implements PaymentGateway {
     /** 기본은 승인, 멈춤 없음, 호출 0회. */
     public void reset() {
         calls.set(0);
-        next = ChargeResult.approved();
+        next = ChargeResult.success();
         gate = new CountDownLatch(0);
         called = new CountDownLatch(1);
     }
