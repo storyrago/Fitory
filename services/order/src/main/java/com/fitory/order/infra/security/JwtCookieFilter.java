@@ -1,0 +1,58 @@
+package com.fitory.order.infra.security;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+import java.util.OptionalLong;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * 쿠키의 토큰이 맞으면 회원 번호를 이 요청의 인증 정보로 등록한다.
+ * member와 달리 회원 상태는 확인하지 않는다. 탈퇴 회원의 주문 생성은 member의 배송지 조회가 막는다.
+ * 빈으로 등록하지 않는다. 빈이면 Spring Boot가 일반 서블릿 필터로도 한 번 더 등록한다.
+ */
+public class JwtCookieFilter extends OncePerRequestFilter {
+
+    public static final String COOKIE_NAME = "access_token";
+
+    private final TokenVerifier verifier;
+
+    public JwtCookieFilter(TokenVerifier verifier) {
+        this.verifier = verifier;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        String token = cookieValue(request);
+        if (token != null) {
+            OptionalLong memberId = verifier.verify(token);
+            if (memberId.isPresent()) {
+                SecurityContext context = SecurityContextHolder.createEmptyContext();
+                context.setAuthentication(
+                        UsernamePasswordAuthenticationToken.authenticated(memberId.getAsLong(), null, List.of()));
+                SecurityContextHolder.setContext(context);
+            }
+        }
+        chain.doFilter(request, response);
+    }
+
+    private static String cookieValue(HttpServletRequest request) {
+        if (request.getCookies() == null) {
+            return null;
+        }
+        for (Cookie cookie : request.getCookies()) {
+            if (COOKIE_NAME.equals(cookie.getName())) {
+                return cookie.getValue();
+            }
+        }
+        return null;
+    }
+}

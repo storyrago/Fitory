@@ -1,0 +1,47 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: order
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/order_db}
+    username: ${DB_USERNAME:order_user}
+    password: ${DB_PASSWORD:order_pw}
+  jpa:
+    # 지연 로딩은 서비스의 트랜잭션 안에서 끝낸다
+    open-in-view: false
+    hibernate:
+      # 스키마는 Flyway가 만든다. JPA는 엔티티와 테이블이 맞는지 확인만 한다
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_batch_fetch_size: 100
+  temporal:
+    namespace: default
+    connection:
+      target: ${TEMPORAL_ADDRESS:localhost:7233}
+    # 이 패키지 아래에서 @WorkflowImpl과 @ActivityImpl이 붙은 것을 찾아 작업자에 등록한다
+    workers-auto-discovery:
+      packages: com.fitory.order
+
+fitory:
+  member-url: ${MEMBER_URL:http://localhost:8081}
+  product-url: ${PRODUCT_URL:http://localhost:8082}
+  shipping:
+    free-threshold: 50000
+    fee: 3000
+  saga:
+    # 이 시간 안에 응답이 없으면 실패로 보고 되돌린다. 결제 시간 초과는 결제 흉내의 최대 지연(3초)보다 길어야 한다
+    stock-timeout: 10s
+    payment-timeout: 15s
+    # 되돌리기는 끝날 때까지 다시 시도한다. 시도 간격은 1초부터 두 배씩 늘어 이 값에서 멈춘다
+    max-retry-interval: 1m
+    # 워크플로를 시작하지 못한 주문을 이 간격으로 찾아 다시 시작한다
+    recovery-delay: 5s
+    # 워크플로 시작 요청을 기다리는 시간. Temporal이 꺼져 있어도 주문 응답이 늦어지지 않게 하고, 시작은 위 재시작에 맡긴다
+    start-timeout: 2s
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
