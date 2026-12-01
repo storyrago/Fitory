@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: payment
+  # HTTP 서버가 없다. Temporal 작업자가 일을 받을 수 있게 프로세스를 유지한다
+  main:
+    keep-alive: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/payment_db}
+    username: ${DB_USERNAME:payment_user}
+    password: ${DB_PASSWORD:payment_pw}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  temporal:
+    namespace: default
+    connection:
+      target: ${TEMPORAL_ADDRESS:localhost:7233}
+    workers-auto-discovery:
+      packages: com.fitory.payment.infra.temporal
+
+fitory:
+  payment:
+    # 결제 흉내. 지연은 이 범위에서 무작위, 실패 확률은 0~1
+    delay-min: ${PAYMENT_DELAY_MIN:0ms}
+    delay-max: ${PAYMENT_DELAY_MAX:3s}
+    failure-rate: ${PAYMENT_FAILURE_RATE:0.1}
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"

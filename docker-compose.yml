@@ -98,6 +98,24 @@ services:
       temporal:
         condition: service_healthy
 
+  payment:
+    build: ./services/payment
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/payment_db
+      DB_USERNAME: payment_user
+      DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment_pw}
+      TEMPORAL_ADDRESS: temporal:7233
+      # 결제 흉내. 실행할 때 바꿀 수 있다. 예: PAYMENT_FAILURE_RATE=1 docker compose up -d payment
+      PAYMENT_DELAY_MIN: ${PAYMENT_DELAY_MIN:-0ms}
+      PAYMENT_DELAY_MAX: ${PAYMENT_DELAY_MAX:-3s}
+      PAYMENT_FAILURE_RATE: ${PAYMENT_FAILURE_RATE:-0.1}
+      JAVA_TOOL_OPTIONS: -Xmx384m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+
   frontend:
     build: ./frontend
     environment:

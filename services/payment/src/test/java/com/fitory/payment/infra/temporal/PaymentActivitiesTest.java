@@ -1,0 +1,68 @@
+package com.fitory.payment.infra.temporal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fitory.payment.application.ChargeResult;
+import com.fitory.payment.support.IntegrationTest;
+import io.temporal.common.metadata.POJOActivityInterfaceMetadata;
+import io.temporal.common.metadata.POJOActivityMethodMetadata;
+import io.temporal.testing.TestActivityEnvironment;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+class PaymentActivitiesTest extends IntegrationTest {
+
+    @Autowired
+    PaymentActivitiesImpl impl;
+
+    private TestActivityEnvironment env;
+    private PaymentActivities activities;
+
+    @BeforeEach
+    void setUp() {
+        env = TestActivityEnvironment.newInstance();
+        env.registerActivitiesImplementations(impl);
+        activities = env.newActivityStub(PaymentActivities.class);
+    }
+
+    @AfterEach
+    void tearDown() {
+        env.close();
+    }
+
+    @Test
+    void 결제가_승인되면_승인_결과를_돌려준다() {
+        PaymentResult result = activities.requestPayment(new RequestPaymentCommand(1, 59000));
+
+        assertThat(result.approved()).isTrue();
+        assertThat(result.declineReason()).isNull();
+    }
+
+    @Test
+    void 결제_거절은_예외가_아니라_결과로_알려_준다() {
+        gateway.willReturn(ChargeResult.declined("CARD_DECLINED"));
+
+        PaymentResult result = activities.requestPayment(new RequestPaymentCommand(1, 59000));
+
+        assertThat(result.approved()).isFalse();
+        assertThat(result.declineReason()).isEqualTo("CARD_DECLINED");
+    }
+
+    @Test
+    void 승인된_결제를_취소하면_환불한다() {
+        activities.requestPayment(new RequestPaymentCommand(1, 59000));
+
+        activities.cancelPayment(1);
+
+        assertThat(status(1)).isEqualTo("REFUNDED");
+    }
+
+    @Test
+    void 액티비티_이름은_order와_맞춘_약속이다() {
+        assertThat(POJOActivityInterfaceMetadata.newInstance(PaymentActivities.class).getMethodsMetadata())
+                .extracting(POJOActivityMethodMetadata::getActivityTypeName)
+                .containsExactlyInAnyOrder("RequestPayment", "CancelPayment");
+    }
+}
