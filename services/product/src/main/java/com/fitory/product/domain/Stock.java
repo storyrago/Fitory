@@ -21,4 +21,22 @@ public class Stock {
 
     public Long getVariantId() { return variantId; }
     public int getQuantity() { return quantity; }
+
+    public boolean canDeduct(int amount) {
+        return amount > 0 && quantity >= amount;
+    }
+
+    public void deduct(int amount) {
+        if (!canDeduct(amount)) {
+            throw new IllegalArgumentException("차감할 수 없는 수량입니다: 재고 " + quantity + ", 요청 " + amount);
+        }
+        quantity -= amount;
+    }
+
+    public void restore(int amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("되돌릴 수량은 1 이상이어야 합니다: " + amount);
+        }
+        quantity += amount;
+    }
 }
