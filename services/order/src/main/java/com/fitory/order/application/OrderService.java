@@ -1,5 +1,7 @@
 package com.fitory.order.application;
 
+import com.fitory.order.domain.CartItemRepository;
+import com.fitory.order.domain.FailureReason;
 import com.fitory.order.domain.Order;
 import com.fitory.order.domain.OrderAmounts;
 import com.fitory.order.domain.OrderLine;
@@ -7,6 +9,7 @@ import com.fitory.order.domain.OrderRepository;
 import com.fitory.order.domain.ShippingAddress;
 import com.fitory.order.domain.ShippingFeePolicy;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -15,7 +18,9 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -27,7 +32,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class OrderService {
 
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
+    private static final int RECOVERY_BATCH = 50;
 
+    private final CartItemRepository cartItems;
     private final OrderRepository orders;
     private final ProductCatalog catalog;
     private final AddressBook addressBook;
@@ -36,9 +43,10 @@ public class OrderService {
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    public OrderService(OrderRepository orders, ProductCatalog catalog, AddressBook addressBook,
-                        OrderWorkflowStarter workflows, ShippingFeePolicy shipping, TransactionTemplate tx,
-                        Clock clock) {
+    public OrderService(CartItemRepository cartItems, OrderRepository orders, ProductCatalog catalog,
+                        AddressBook addressBook, OrderWorkflowStarter workflows, ShippingFeePolicy shipping,
+                        TransactionTemplate tx, Clock clock) {
+        this.cartItems = cartItems;
         this.orders = orders;
         this.catalog = catalog;
         this.addressBook = addressBook;
@@ -106,6 +114,34 @@ public class OrderService {
             log.warn("주문 {}의 워크플로를 시작하지 못했습니다. 잠시 후 다시 시도합니다: {}", order.getId(), e.getMessage());
             return false;
         }
+    }
+
+    /** 주문 워크플로의 마지막 단계. 장바구니에서 주문한 옵션을 같은 트랜잭션에서 지운다. */
+    @Transactional
+    public void markConfirmed(long orderId) {
+        Order order = orders.findWithLinesById(orderId).orElseThrow();
+        if (order.confirm(clock.instant()) && order.isFromCart()) {
+            cartItems.deleteOrdered(order.getMemberId(),
+                    order.getLines().stream().map(OrderLine::getVariantId).toList());
+        }
+    }
+
+    /** 실패가 정해지는 순간 부른다. 돈과 재고 정리는 워크플로가 뒤에서 계속한다. 장바구니는 그대로 둔다. */
+    @Transactional
+    public void markFailed(long orderId, FailureReason reason) {
+        orders.findById(orderId).orElseThrow().fail(reason, clock.instant());
+    }
+
+    /** 저장은 됐는데 워크플로를 시작하지 못한 주문을 다시 시작한다. */
+    public int retryWorkflowStarts(Duration olderThan) {
+        List<Long> ids = orders.findWorkflowNotStarted(clock.instant().minus(olderThan), Limit.of(RECOVERY_BATCH));
+        int started = 0;
+        for (long id : ids) {
+            if (startWorkflow(orders.findWithLinesById(id).orElseThrow())) {
+                started++;
+            }
+        }
+        return started;
     }
 
     private static long ownedBy(Order order, long memberId) {

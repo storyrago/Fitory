@@ -31,6 +31,14 @@ fitory:
   shipping:
     free-threshold: 50000
     fee: 3000
+  saga:
+    # 이 시간 안에 응답이 없으면 실패로 보고 되돌린다. 결제 시간 초과는 결제 흉내의 최대 지연(3초)보다 길어야 한다
+    stock-timeout: 10s
+    payment-timeout: 15s
+    # 되돌리기는 끝날 때까지 다시 시도한다. 시도 간격은 1초부터 두 배씩 늘어 이 값에서 멈춘다
+    max-retry-interval: 1m
+    # 워크플로를 시작하지 못한 주문을 이 간격으로 찾아 다시 시작한다
+    recovery-delay: 5s
 
 logging:
   pattern:

@@ -1,0 +1,44 @@
+package com.fitory.order.infra.temporal;
+
+import com.fitory.order.application.OrderService;
+import com.fitory.order.domain.FailureReason;
+import com.fitory.order.saga.OrderActivities;
+import com.fitory.order.saga.PlaceOrderWorkflowImpl;
+import io.temporal.activity.Activity;
+import io.temporal.spring.boot.ActivityImpl;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+@Component
+@ActivityImpl(taskQueues = PlaceOrderWorkflowImpl.TASK_QUEUE)
+public class OrderActivitiesImpl implements OrderActivities {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderActivitiesImpl.class);
+    private static final int ALERT_ATTEMPT = 5;
+
+    private final OrderService orderService;
+
+    public OrderActivitiesImpl(OrderService orderService) {
+        this.orderService = orderService;
+    }
+
+    @Override
+    public void markConfirmed(long orderId) {
+        alertIfRetriedOften("주문 확정", orderId);
+        orderService.markConfirmed(orderId);
+    }
+
+    @Override
+    public void markFailed(long orderId, FailureReason reason) {
+        alertIfRetriedOften("주문 실패 처리", orderId);
+        orderService.markFailed(orderId, reason);
+    }
+
+    private static void alertIfRetriedOften(String what, long orderId) {
+        int attempt = Activity.getExecutionContext().getInfo().getAttempt();
+        if (attempt >= ALERT_ATTEMPT) {
+            log.error("{}를 {}번째 시도합니다. 주문 {}", what, attempt, orderId);
+        }
+    }
+}

@@ -98,6 +98,26 @@ services:
       temporal:
         condition: service_healthy
 
+  order:
+    build: ./services/order
+    # Swagger 화면을 보기 위해 이 컴퓨터에서만 열어 둔다. 화면과 API는 nginx(8080)를 거친다
+    ports:
+      - "127.0.0.1:8083:8080"
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/order_db
+      DB_USERNAME: order_user
+      DB_PASSWORD: ${ORDER_DB_PASSWORD:-order_pw}
+      MEMBER_URL: http://member:8080
+      PRODUCT_URL: http://product:8080
+      TEMPORAL_ADDRESS: temporal:7233
+      JAVA_TOOL_OPTIONS: -Xmx384m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+
   payment:
     build: ./services/payment
     environment:
@@ -132,6 +152,7 @@ services:
     depends_on:
       - member
       - product
+      - order
       - frontend
 
 volumes:
