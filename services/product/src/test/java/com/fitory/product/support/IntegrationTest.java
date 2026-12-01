@@ -8,7 +8,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Temporal 서버 없이 테스트용 서버를 프로세스 안에 띄운다
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "spring.temporal.test-server.enabled=true")
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
 
