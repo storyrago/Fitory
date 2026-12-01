@@ -18,6 +18,13 @@ spring:
       hibernate:
         # 지연 로딩할 때 한 건씩 읽지 않고 묶어서 읽는다 (사이즈 옵션들의 실측값 등)
         default_batch_fetch_size: 100
+  temporal:
+    namespace: default
+    connection:
+      target: ${TEMPORAL_ADDRESS:localhost:7233}
+    # 이 패키지에서 @ActivityImpl이 붙은 빈을 찾아 작업자에 등록한다
+    workers-auto-discovery:
+      packages: com.fitory.product.infra.temporal
 
 fitory:
   seed:
