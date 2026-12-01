@@ -41,7 +41,7 @@ export default function AddToCart({ stocks }: { stocks: ProductDetail['stocks'] 
     <div className="form">
       <label>
         사이즈
-        <select value={variantId ?? ''} onChange={(e) => setVariantId(e.target.value ? Number(e.target.value) : null)}>
+        <select aria-label="사이즈" value={variantId ?? ''} onChange={(e) => setVariantId(e.target.value ? Number(e.target.value) : null)}>
           <option value="">선택</option>
           {stocks.map((s) => (
             <option key={s.variantId} value={s.variantId} disabled={s.status === 'SOLD_OUT'}>
@@ -53,7 +53,7 @@ export default function AddToCart({ stocks }: { stocks: ProductDetail['stocks'] 
       </label>
       <label>
         수량
-        <select value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>
+        <select aria-label="수량" value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>
           {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
             <option key={n} value={n}>
               {n}
