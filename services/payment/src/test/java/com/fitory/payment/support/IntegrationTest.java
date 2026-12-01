@@ -8,8 +8,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-// payment에는 HTTP API가 없다
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+// payment에는 HTTP API가 없다. Temporal 서버 없이 테스트용 서버를 프로세스 안에 띄운다
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE,
+        properties = "spring.temporal.test-server.enabled=true")
 @Import({TestcontainersConfiguration.class, ControllableGateway.Config.class})
 public abstract class IntegrationTest {
 
