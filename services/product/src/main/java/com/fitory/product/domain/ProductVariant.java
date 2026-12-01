@@ -45,6 +45,7 @@ public class ProductVariant {
     protected ProductVariant() {}
 
     public Long getId() { return id; }
+    public Product getProduct() { return product; }
     public String getSizeLabel() { return sizeLabel; }
     public int getSortOrder() { return sortOrder; }
     public Map<MeasurementItem, BigDecimal> getMeasurements() { return measurements; }
