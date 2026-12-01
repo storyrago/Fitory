@@ -64,6 +64,44 @@ check_down "회원 API는 응답하지 않는다" "$(code $BASE/api/members/emai
 docker compose start member > /dev/null 2>&1
 wait_for "$BASE/api/members/email-availability?email=a@fitory.com"
 
+echo "== order를 내린다 =="
+docker compose stop order > /dev/null 2>&1
+check "상품 목록이 뜬다" 200 "$(code "$BASE/products?category=TOP&sort=latest&page=1")"
+check "로그인이 된다" 204 "$(code -c "$JAR" -X POST $BASE/api/auth/login \
+  -H 'Content-Type: application/json' -d '{"email":"test@fitory.com","password":"Test1234!"}')"
+check "마이페이지가 뜬다" 200 "$(code -b "$JAR" $BASE/mypage)"
+check "장바구니 화면이 뜬다(안내 문구)" 200 "$(code -b "$JAR" $BASE/cart)"
+check_down "주문 API는 응답하지 않는다" "$(code -b "$JAR" $BASE/api/carts/me)"
+docker compose start order > /dev/null 2>&1
+for _ in $(seq 1 60); do [ "$(code -b "$JAR" $BASE/api/carts/me)" = "200" ] && break; sleep 2; done
+
+echo "== Temporal을 내린다 =="
+docker compose stop temporal > /dev/null 2>&1
+check "상품 목록이 뜬다" 200 "$(code "$BASE/products?category=TOP&sort=latest&page=1")"
+check "장바구니 API가 된다" 200 "$(code -b "$JAR" $BASE/api/carts/me)"
+VARIANT=$(docker compose exec -T postgres psql -U postgres -d product_db -Atc "SELECT s.variant_id FROM stocks s
+  JOIN product_variants v ON v.id = s.variant_id JOIN products p ON p.id = v.product_id
+  WHERE p.status = 'ON_SALE' AND s.quantity >= 5 ORDER BY s.variant_id LIMIT 1")
+ADDR=$(curl -s -b "$JAR" $BASE/api/members/me/addresses | python3 -c 'import json,sys; a=json.load(sys.stdin); print(a[0]["id"] if a else "")')
+if [ -z "$ADDR" ]; then
+  ADDR=$(curl -s -b "$JAR" -X POST $BASE/api/members/me/addresses -H 'Content-Type: application/json' \
+    -d '{"label":"집","recipient":"테스트","phone":"01012345678","zipcode":"04524","address1":"서울시 중구 세종대로 110","address2":""}' \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+fi
+TOTAL=$(curl -s -b "$JAR" -X POST $BASE/api/orders/preview -H 'Content-Type: application/json' \
+  -d "{\"items\":[{\"variantId\":$VARIANT,\"quantity\":1}]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["totalAmount"])')
+ORDER=$(curl -s -b "$JAR" -X POST $BASE/api/orders -H 'Content-Type: application/json' \
+  -d "{\"requestId\":\"$(uuidgen)\",\"items\":[{\"variantId\":$VARIANT,\"quantity\":1}],\"addressId\":$ADDR,\"expectedTotalAmount\":$TOTAL,\"fromCart\":false}" \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["orderId"])')
+order_status() { curl -s -b "$JAR" $BASE/api/orders/$ORDER | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])'; }
+check "Temporal이 꺼져 있어도 주문은 접수된다" PROCESSING "$(order_status)"
+docker compose start temporal > /dev/null 2>&1
+for _ in $(seq 1 90); do [ "$(order_status)" != "PROCESSING" ] && break; sleep 2; done
+case "$(order_status)" in
+  CONFIRMED|FAILED) echo "OK   Temporal이 살아나면 접수된 주문이 처리된다" ;;
+  *) echo "FAIL Temporal이 살아난 뒤에도 주문이 처리 중이다"; fail=1 ;;
+esac
+
 rm -f "$JAR"
 [ $fail -eq 0 ] && echo "모두 통과" || echo "실패한 항목이 있습니다"
 exit $fail
