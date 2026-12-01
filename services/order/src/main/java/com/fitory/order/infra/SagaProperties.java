@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("fitory.saga")
 public record SagaProperties(Duration stockTimeout, Duration paymentTimeout, Duration maxRetryInterval,
-                             Duration recoveryDelay) {
+                             Duration recoveryDelay, Duration startTimeout) {
 
     public SagaTimeouts toTimeouts() {
         return new SagaTimeouts(stockTimeout.toMillis(), paymentTimeout.toMillis(), maxRetryInterval.toMillis());

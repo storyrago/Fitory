@@ -39,6 +39,8 @@ fitory:
     max-retry-interval: 1m
     # 워크플로를 시작하지 못한 주문을 이 간격으로 찾아 다시 시작한다
     recovery-delay: 5s
+    # 워크플로 시작 요청을 기다리는 시간. Temporal이 꺼져 있어도 주문 응답이 늦어지지 않게 하고, 시작은 위 재시작에 맡긴다
+    start-timeout: 2s
 
 logging:
   pattern:
