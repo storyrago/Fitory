@@ -20,4 +20,16 @@ public class FakeBeans {
     FakeProductCatalog fakeProductCatalog() {
         return new FakeProductCatalog();
     }
+
+    @Bean
+    @Primary
+    FakeAddressBook fakeAddressBook() {
+        return new FakeAddressBook();
+    }
+
+    @Bean
+    @Primary
+    FakeOrderWorkflowStarter fakeOrderWorkflowStarter() {
+        return new FakeOrderWorkflowStarter();
+    }
 }
