@@ -55,11 +55,14 @@ services:
       IMAGE_DIR: /data/images
       SEED_PRODUCT_COUNT: ${SEED_PRODUCT_COUNT:-600}
       SEED_WRITE_IMAGES: ${SEED_WRITE_IMAGES:-true}
+      TEMPORAL_ADDRESS: temporal:7233
       JAVA_TOOL_OPTIONS: -Xmx384m
     volumes:
       - product-images:/data/images
     depends_on:
       postgres:
+        condition: service_healthy
+      temporal:
         condition: service_healthy
 
   # 사가의 진행 기록과 작업 대기열을 맡는다. 일은 각 서비스의 작업자가 한다.
