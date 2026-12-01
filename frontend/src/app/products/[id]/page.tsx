@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { won } from '@/lib/format';
 import { ApiError, productApi } from '@/lib/server-api';
 import type { ProductDetail } from '@/lib/types';
+import AddToCart from '@/components/AddToCart';
 
 function stockText(stock: ProductDetail['stocks'][number]): string {
   if (stock.status === 'SOLD_OUT') {
@@ -68,6 +69,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               </li>
             ))}
           </ul>
+          {product.status === 'ON_SALE' && product.stocks.some((s) => s.status !== 'SOLD_OUT') && (
+            <AddToCart stocks={product.stocks} />
+          )}
         </div>
       </div>
 

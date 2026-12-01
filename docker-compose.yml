@@ -141,6 +141,7 @@ services:
     environment:
       MEMBER_URL: http://member:8080
       PRODUCT_URL: http://product:8080
+      ORDER_URL: http://order:8080
 
   nginx:
     image: nginx:1.30-alpine
