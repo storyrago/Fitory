@@ -3,6 +3,8 @@ package com.fitory.member.application;
 import com.fitory.member.domain.Address;
 import com.fitory.member.domain.AddressPolicy;
 import com.fitory.member.domain.AddressRepository;
+import com.fitory.member.domain.Member;
+import com.fitory.member.domain.MemberRepository;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -17,16 +19,27 @@ import org.springframework.transaction.annotation.Transactional;
 public class AddressService {
 
     private final AddressRepository addresses;
+    private final MemberRepository members;
     private final Clock clock;
 
-    public AddressService(AddressRepository addresses, Clock clock) {
+    public AddressService(AddressRepository addresses, MemberRepository members, Clock clock) {
         this.addresses = addresses;
+        this.members = members;
         this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public List<Address> list(long memberId) {
         return addresses.findAllOf(memberId);
+    }
+
+    /** order가 주문에 복사할 배송지. 탈퇴한 회원이면 없는 것으로 본다. 탈퇴 회원의 주문은 여기서 막힌다. */
+    @Transactional(readOnly = true)
+    public Address findForOrder(long memberId, long addressId) {
+        if (members.findById(memberId).filter(Member::isActive).isEmpty()) {
+            throw new ApiException(ErrorCode.NOT_FOUND);
+        }
+        return find(memberId, addressId);
     }
 
     @Transactional

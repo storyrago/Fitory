@@ -8,7 +8,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Temporal 서버 없이 테스트용 서버를 프로세스 안에 띄운다
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "spring.temporal.test-server.enabled=true")
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
 
@@ -24,7 +26,8 @@ public abstract class IntegrationTest {
     void setUpBase() {
         // 코드 테이블(sub_types, sub_type_measurement_items)은 지우지 않는다
         jdbc.sql("""
-                TRUNCATE stocks, variant_measurements, product_variants, product_images, products, brands
+                TRUNCATE stock_reservation_items, stock_reservations,
+                         stocks, variant_measurements, product_variants, product_images, products, brands
                 RESTART IDENTITY""").update();
         client = new TestClient(port);
     }

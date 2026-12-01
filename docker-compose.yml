@@ -8,6 +8,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_pw}
       MEMBER_DB_PASSWORD: ${MEMBER_DB_PASSWORD:-member_pw}
       PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD:-product_pw}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:-order_pw}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment_pw}
+      TEMPORAL_DB_PASSWORD: ${TEMPORAL_DB_PASSWORD:-temporal_pw}
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
@@ -52,11 +55,47 @@ services:
       IMAGE_DIR: /data/images
       SEED_PRODUCT_COUNT: ${SEED_PRODUCT_COUNT:-600}
       SEED_WRITE_IMAGES: ${SEED_WRITE_IMAGES:-true}
+      TEMPORAL_ADDRESS: temporal:7233
       JAVA_TOOL_OPTIONS: -Xmx384m
     volumes:
       - product-images:/data/images
     depends_on:
       postgres:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+
+  # 사가의 진행 기록과 작업 대기열을 맡는다. 일은 각 서비스의 작업자가 한다.
+  # auto-setup 이미지는 시작할 때 DB 스키마와 default 네임스페이스를 만든다. DB는 postgres 초기화 스크립트가 미리 만든다
+  temporal:
+    image: temporalio/auto-setup:1.29.7
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_SEEDS: postgres
+      POSTGRES_USER: temporal_user
+      POSTGRES_PWD: ${TEMPORAL_DB_PASSWORD:-temporal_pw}
+      DBNAME: temporal
+      VISIBILITY_DBNAME: temporal_visibility
+      SKIP_DB_CREATE: "true"
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "temporal:7233"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # 워크플로 진행과 재시도 상황을 보는 화면. 이 컴퓨터에서만 열어 둔다
+  temporal-ui:
+    image: temporalio/ui:2.58.1
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+    ports:
+      - "127.0.0.1:8088:8080"
+    depends_on:
+      temporal:
         condition: service_healthy
 
   frontend:
