@@ -43,7 +43,7 @@ async function pickProduct(page: Page): Promise<{ id: number; name: string; size
 /** 상품 상세에서 장바구니에 담고, 장바구니에서 주문해 처리 중 화면까지 간다. */
 async function orderFromCart(page: Page, product: { id: number; name: string; sizeLabel: string }) {
   await page.goto(`/products/${product.id}`);
-  await page.getByLabel('사이즈').selectOption({ label: product.sizeLabel });
+  await page.getByLabel('사이즈', { exact: true }).selectOption({ label: product.sizeLabel });
   await page.getByRole('button', { name: '장바구니 담기' }).click();
   await expect(page.getByText('장바구니에 담았습니다.')).toBeVisible();
 
