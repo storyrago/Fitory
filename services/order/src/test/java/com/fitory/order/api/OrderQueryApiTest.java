@@ -75,6 +75,21 @@ class OrderQueryApiTest extends IntegrationTest {
         assertThat(first.get("lineAmount").asInt()).isEqualTo(40000);
         assertThat(lines.get(1).get("variantId").asLong()).isEqualTo(102);
         assertThat(lines.get(1).get("lineAmount").asInt()).isEqualTo(9000);
+        assertThat(o.get("cancellable").asBoolean()).isFalse();
+        assertThat(o.get("cancellations").isArray()).isTrue();
+        assertThat(o.get("cancellations").size()).isZero();
+    }
+
+    @Test
+    void 확정된_주문은_취소할_수_있다고_보여_준다() {
+        long orderId = insertConfirmedOrder(1, new LineSpec(101, 20000, 2));
+
+        JsonNode o = member1.get(ORDERS + "/" + orderId).body();
+
+        assertThat(o.get("status").asString()).isEqualTo("CONFIRMED");
+        assertThat(o.get("cancellable").asBoolean()).isTrue();
+        assertThat(o.get("cancellations").size()).isZero();
+        assertThat(o.get("lines").get(0).get("cancellableQuantity").asInt()).isEqualTo(2);
     }
 
     @Test
@@ -123,6 +138,7 @@ class OrderQueryApiTest extends IntegrationTest {
         assertThat(newest.get("createdAt").asString()).isNotBlank();
         assertThat(newest.get("firstProductName").asString()).isEqualTo("상품102");
         assertThat(newest.get("lineCount").asInt()).isEqualTo(1);
+        assertThat(newest.get("partiallyCancelled").asBoolean()).isFalse();
         JsonNode second = items.get(1);
         assertThat(second.get("totalAmount").asInt()).isEqualTo(52000);
         assertThat(second.get("firstProductName").asString()).isEqualTo("상품101");
