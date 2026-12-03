@@ -26,9 +26,14 @@ public final class TestKeys {
         return (RSAPublicKey) KEYS.getPublic();
     }
 
-    /** "access_token=토큰" 형태. 2시간 뒤 만료. */
+    /** "access_token=토큰" 형태. 일반 회원(USER). 2시간 뒤 만료. */
     public static String cookieFor(long memberId) {
-        return "access_token=" + token(memberId, Instant.now().plus(Duration.ofHours(2)));
+        return "access_token=" + token(memberId, "USER", Instant.now().plus(Duration.ofHours(2)));
+    }
+
+    /** 관리자(ADMIN) 토큰 쿠키. 2시간 뒤 만료. */
+    public static String adminCookieFor(long memberId) {
+        return "access_token=" + token(memberId, "ADMIN", Instant.now().plus(Duration.ofHours(2)));
     }
 
     public static String expiredCookieFor(long memberId) {
@@ -36,15 +41,24 @@ public final class TestKeys {
     }
 
     public static String token(long memberId, Instant expiresAt) {
-        return sign(memberId, expiresAt, (RSAPrivateKey) KEYS.getPrivate());
+        return token(memberId, "USER", expiresAt);
     }
 
-    public static String sign(long memberId, Instant expiresAt, RSAPrivateKey privateKey) {
+    /** role이 null이면 역할 클레임이 없는 토큰(1-B1에 발급된 것). */
+    public static String token(long memberId, String role, Instant expiresAt) {
+        return sign(memberId, role, expiresAt, (RSAPrivateKey) KEYS.getPrivate());
+    }
+
+    /** role이 null이면 역할 클레임을 넣지 않는다. */
+    public static String sign(long memberId, String role, Instant expiresAt, RSAPrivateKey privateKey) {
         try {
-            JWTClaimsSet claims = new JWTClaimsSet.Builder()
+            JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder()
                     .subject(Long.toString(memberId))
-                    .expirationTime(Date.from(expiresAt))
-                    .build();
+                    .expirationTime(Date.from(expiresAt));
+            if (role != null) {
+                builder.claim("role", role);
+            }
+            JWTClaimsSet claims = builder.build();
             SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);
             jwt.sign(new RSASSASigner(privateKey));
             return jwt.serialize();

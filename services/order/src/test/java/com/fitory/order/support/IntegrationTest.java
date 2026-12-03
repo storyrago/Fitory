@@ -37,6 +37,9 @@ public abstract class IntegrationTest {
     protected FakeOrderWorkflowStarter starter;
 
     @Autowired
+    protected FakeCancellationWorkflowStarter cancellationStarter;
+
+    @Autowired
     protected FakeParticipants.Stock fakeStock;
 
     @Autowired
@@ -52,6 +55,7 @@ public abstract class IntegrationTest {
         catalog.reset();
         addressBook.reset();
         starter.reset();
+        cancellationStarter.reset();
         fakeStock.reset();
         fakePayment.reset();
         client = newClient();
@@ -101,6 +105,19 @@ public abstract class IntegrationTest {
     protected void useFreshOrderIds() {
         long start = 1_000_000 + ORDER_ID_BLOCK.incrementAndGet() * 1_000;
         jdbc.sql("ALTER TABLE orders ALTER COLUMN id RESTART WITH " + start).update();
+    }
+
+    /** useFreshOrderIds와 같은 이유로 취소 번호(cancel-{취소 번호})도 앞선 테스트와 겹치지 않게 한다. */
+    protected void useFreshCancellationIds() {
+        long start = 1_000_000 + ORDER_ID_BLOCK.incrementAndGet() * 1_000;
+        jdbc.sql("ALTER TABLE order_cancellations ALTER COLUMN id RESTART WITH " + start).update();
+    }
+
+    /** 관리자로 로그인한 상태의 클라이언트. */
+    protected TestClient adminClient() {
+        TestClient c = newClient();
+        c.cookie(TestKeys.adminCookieFor(9));
+        return c;
     }
 
     /**

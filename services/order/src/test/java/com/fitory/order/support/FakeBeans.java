@@ -32,4 +32,10 @@ public class FakeBeans {
     FakeOrderWorkflowStarter fakeOrderWorkflowStarter() {
         return new FakeOrderWorkflowStarter();
     }
+
+    @Bean
+    @Primary
+    FakeCancellationWorkflowStarter fakeCancellationWorkflowStarter() {
+        return new FakeCancellationWorkflowStarter();
+    }
 }
