@@ -1,0 +1,132 @@
+package com.fitory.order.application;
+
+import com.fitory.order.domain.CancelReason;
+import com.fitory.order.domain.CancellationLine;
+import com.fitory.order.domain.CancellationStatus;
+import com.fitory.order.domain.Order;
+import com.fitory.order.domain.OrderCancellation;
+import com.fitory.order.domain.OrderCancellationRepository;
+import com.fitory.order.domain.OrderLine;
+import com.fitory.order.domain.OrderRepository;
+import com.fitory.order.domain.RefundPolicy;
+import com.fitory.order.domain.RefundQuote;
+import java.time.Clock;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 취소 신청, 미리보기, 철회(설계서 6장). 수량을 바꾸는 쪽은 모두 주문 행을 먼저 잠근다.
+ * 같은 주문의 신청, 철회, 승인, 거절, 완료가 동시에 와도 하나씩 처리되고, 먼저 상태를 바꾼 쪽만 성공한다.
+ */
+@Service
+public class CancellationService {
+
+    static final List<CancellationStatus> IN_PROGRESS = List.of(CancellationStatus.REQUESTED, CancellationStatus.APPROVED);
+
+    private final OrderRepository orders;
+    private final OrderCancellationRepository cancellations;
+    private final RefundPolicy refundPolicy;
+    private final Clock clock;
+
+    public CancellationService(OrderRepository orders, OrderCancellationRepository cancellations,
+                               RefundPolicy refundPolicy, Clock clock) {
+        this.orders = orders;
+        this.cancellations = cancellations;
+        this.refundPolicy = refundPolicy;
+        this.clock = clock;
+    }
+
+    /** 신청과 같은 검사와 계산만 한다. 저장하지 않고 잠그지 않는다. */
+    @Transactional(readOnly = true)
+    public RefundQuote preview(long memberId, long orderId, List<CancelLineInput> lines) {
+        Order order = orders.findWithLinesByIdAndMemberId(orderId, memberId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ORDER_NOT_FOUND));
+        return quote(order, validate(order, lines));
+    }
+
+    @Transactional
+    public OrderCancellation request(long memberId, long orderId, CancelCommand command) {
+        Order order = orders.findForUpdate(orderId)
+                .filter(o -> o.getMemberId() == memberId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ORDER_NOT_FOUND));
+        Map<Long, Integer> quantities = validate(order, command.lines());
+        String detail = reasonDetail(command.reasonCode(), command.reasonDetail());
+        RefundQuote quote = quote(order, quantities);
+        List<CancellationLine> lines = quantities.entrySet().stream()
+                .map(e -> new CancellationLine(e.getKey(), order.line(e.getKey()).orElseThrow().getVariantId(), e.getValue()))
+                .toList();
+        order.holdForCancellation(lines);
+        try {
+            return cancellations.saveAndFlush(OrderCancellation.request(orderId, memberId, lines,
+                    command.reasonCode(), detail, quote, clock.instant()));
+        } catch (DataIntegrityViolationException e) {
+            // 주문 행 잠금이 먼저 막는다. 잠금을 거치지 않은 코드가 생겨도 부분 유일 인덱스가 막는다
+            throw new ApiException(ErrorCode.CANCELLATION_IN_PROGRESS);
+        }
+    }
+
+    @Transactional
+    public OrderCancellation withdraw(long memberId, long orderId, long cancellationId) {
+        Order order = orders.findForUpdate(orderId)
+                .filter(o -> o.getMemberId() == memberId)
+                .orElseThrow(() -> new ApiException(ErrorCode.CANCELLATION_NOT_FOUND));
+        OrderCancellation cancellation = cancellations.findWithLinesById(cancellationId)
+                .filter(c -> c.getOrderId() == orderId)
+                .orElseThrow(() -> new ApiException(ErrorCode.CANCELLATION_NOT_FOUND));
+        requireRequested(cancellation);
+        cancellation.withdraw(clock.instant());
+        order.releaseCancellationHold(cancellation.getLines());
+        return cancellation;
+    }
+
+    static void requireRequested(OrderCancellation cancellation) {
+        if (!cancellation.isRequested()) {
+            throw new ApiException(ErrorCode.CANCELLATION_ALREADY_DECIDED);
+        }
+    }
+
+    private RefundQuote quote(Order order, Map<Long, Integer> quantities) {
+        return refundPolicy.quote(order, quantities, cancellations.sumCompletedRefunds(order.getId()));
+    }
+
+    /** 설계서 6.1의 검사. 줄 번호 → 수량(요청 순서). */
+    private Map<Long, Integer> validate(Order order, List<CancelLineInput> lines) {
+        if (!order.acceptsCancellation()) {
+            throw new ApiException(ErrorCode.ORDER_NOT_CANCELLABLE);
+        }
+        if (cancellations.existsByOrderIdAndStatusIn(order.getId(), IN_PROGRESS)) {
+            throw new ApiException(ErrorCode.CANCELLATION_IN_PROGRESS);
+        }
+        Map<Long, Integer> quantities = new LinkedHashMap<>();
+        for (CancelLineInput line : lines) {
+            if (quantities.putIfAbsent(line.orderLineId(), line.quantity()) != null) {
+                throw ApiException.field(ErrorCode.INVALID_INPUT, "lines", "같은 상품이 두 번 들어 있습니다.");
+            }
+            if (order.line(line.orderLineId()).isEmpty()) {
+                throw ApiException.field(ErrorCode.INVALID_INPUT, "lines", "주문에 없는 상품입니다.");
+            }
+        }
+        for (CancelLineInput line : lines) {
+            OrderLine orderLine = order.line(line.orderLineId()).orElseThrow();
+            if (line.quantity() < 1 || line.quantity() > orderLine.cancellableQuantity()) {
+                throw new ApiException(ErrorCode.CANCEL_QUANTITY_EXCEEDED);
+            }
+        }
+        return quantities;
+    }
+
+    /** 기타일 때만 내용을 받는다. 다른 사유의 내용은 저장하지 않는다. */
+    private static String reasonDetail(CancelReason reason, String detail) {
+        if (reason != CancelReason.OTHER) {
+            return null;
+        }
+        if (detail == null || detail.isBlank()) {
+            throw ApiException.field(ErrorCode.INVALID_INPUT, "reasonDetail", "취소 사유를 입력해 주세요.");
+        }
+        return detail.trim();
+    }
+}
