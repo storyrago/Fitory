@@ -2,6 +2,7 @@ package com.fitory.member.infra.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fitory.member.domain.MemberRole;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -31,19 +32,19 @@ class TokenServiceTest {
     @Test
     void 발급한_토큰을_검증하면_회원_번호가_나온다() {
         TokenService tokens = service(keys, Clock.systemUTC());
-        assertThat(tokens.verify(tokens.issue(42)).getAsLong()).isEqualTo(42);
+        assertThat(tokens.verify(tokens.issue(42, MemberRole.USER)).getAsLong()).isEqualTo(42);
     }
 
     @Test
     void 다른_키로_서명한_토큰은_거부한다() {
         TokenService other = service(new JwtKeyStore(dir.resolve("b")), Clock.systemUTC());
-        assertThat(service(keys, Clock.systemUTC()).verify(other.issue(42))).isEmpty();
+        assertThat(service(keys, Clock.systemUTC()).verify(other.issue(42, MemberRole.USER))).isEmpty();
     }
 
     @Test
     void 만료된_토큰은_거부한다() {
         Clock past = Clock.fixed(Instant.now().minus(Duration.ofHours(3)), ZoneOffset.UTC);
-        String expired = service(keys, past).issue(42);
+        String expired = service(keys, past).issue(42, MemberRole.USER);
         assertThat(service(keys, Clock.systemUTC()).verify(expired)).isEmpty();
     }
 

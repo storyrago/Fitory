@@ -2,10 +2,13 @@ package com.fitory.product.application;
 
 import com.fitory.product.domain.ReservationStatus;
 import com.fitory.product.domain.ReservedLine;
+import com.fitory.product.domain.RestoredQuantity;
 import com.fitory.product.domain.Stock;
 import com.fitory.product.domain.StockRepository;
 import com.fitory.product.domain.StockReservation;
 import com.fitory.product.domain.StockReservationRepository;
+import com.fitory.product.domain.StockRestoration;
+import com.fitory.product.domain.StockRestorationRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -18,7 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 주문의 재고 차감과 복구. 같은 주문에 대해 여러 번 불려도 결과가 같다(Temporal이 액티비티를 다시 실행할 수 있다).
+ * 주문의 재고 차감과 복구, 취소 건별 복구. 같은 주문에 대해 여러 번 불려도 결과가 같다(Temporal이 액티비티를 다시 실행할 수 있다).
  * 판단 기준은 주문별 기록(stock_reservations) 한 행이다.
  */
 @Service
@@ -26,11 +29,14 @@ public class StockReservationService {
 
     private final StockRepository stocks;
     private final StockReservationRepository reservations;
+    private final StockRestorationRepository restorations;
     private final Clock clock;
 
-    public StockReservationService(StockRepository stocks, StockReservationRepository reservations, Clock clock) {
+    public StockReservationService(StockRepository stocks, StockReservationRepository reservations,
+                                   StockRestorationRepository restorations, Clock clock) {
         this.stocks = stocks;
         this.reservations = reservations;
+        this.restorations = restorations;
         this.clock = clock;
     }
 
@@ -81,5 +87,45 @@ public class StockReservationService {
                 .stream().collect(Collectors.toMap(Stock::getVariantId, Function.identity()));
         reservation.getLines().forEach(line -> locked.get(line.getVariantId()).restore(line.getQuantity()));
         reservation.markRestored(now);
+    }
+
+    /**
+     * 취소 건 하나만큼 재고를 되돌린다. 차감 기록 행을 먼저 잠가 같은 주문의 다른 취소 건과 동시에 검사하지 않는다.
+     * 잠근 뒤 기록을 확인하므로 같은 취소 번호가 두 번 와도 한 번만 되돌린다.
+     */
+    @Transactional
+    public boolean restoreForCancellation(long cancellationId, long orderId, List<ReserveLine> lines) {
+        StockReservation reservation = reservations.findForUpdate(orderId)
+                .orElseThrow(() -> new StockRestoreRejectedException("재고 차감 기록이 없습니다: 주문 " + orderId));
+        if (restorations.existsById(cancellationId)) {
+            return false;
+        }
+        if (reservation.getStatus() != ReservationStatus.DEDUCTED) {
+            throw new StockRestoreRejectedException("차감 상태가 아닌 주문입니다: 주문 " + orderId + " " + reservation.getStatus());
+        }
+        if (lines.isEmpty() || lines.stream().anyMatch(l -> l.quantity() <= 0)) {
+            throw new StockRestoreRejectedException("되돌릴 수량이 올바르지 않습니다: 취소 " + cancellationId);
+        }
+        Map<Long, Integer> wanted = lines.stream()
+                .collect(Collectors.toMap(ReserveLine::variantId, ReserveLine::quantity, Integer::sum, TreeMap::new));
+        Map<Long, Integer> deducted = reservation.getLines().stream()
+                .collect(Collectors.toMap(ReservedLine::getVariantId, ReservedLine::getQuantity));
+        Map<Long, Long> restored = restorations.sumByOrderId(orderId).stream()
+                .collect(Collectors.toMap(RestoredQuantity::getVariantId, RestoredQuantity::getQuantity));
+        wanted.forEach((variantId, quantity) -> {
+            long already = restored.getOrDefault(variantId, 0L);
+            if (already + quantity > deducted.getOrDefault(variantId, 0)) {
+                throw new StockRestoreRejectedException("차감한 수량보다 많이 되돌릴 수 없습니다: 주문 " + orderId
+                        + " 옵션 " + variantId + " 차감 " + deducted.getOrDefault(variantId, 0)
+                        + " 복구 " + already + " 요청 " + quantity);
+            }
+        });
+        Map<Long, Stock> locked = stocks.lockAll(wanted.keySet()).stream()
+                .collect(Collectors.toMap(Stock::getVariantId, Function.identity()));
+        wanted.forEach((variantId, quantity) -> locked.get(variantId).restore(quantity));
+        restorations.save(StockRestoration.record(cancellationId, orderId,
+                wanted.entrySet().stream().map(e -> new ReservedLine(e.getKey(), e.getValue())).toList(),
+                clock.instant()));
+        return true;
     }
 }

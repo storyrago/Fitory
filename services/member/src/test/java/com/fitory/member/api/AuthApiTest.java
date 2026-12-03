@@ -2,6 +2,7 @@ package com.fitory.member.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fitory.member.domain.MemberRole;
 import com.fitory.member.infra.security.JwtKeyStore;
 import com.fitory.member.infra.security.TokenService;
 import com.fitory.member.support.IntegrationTest;
@@ -70,7 +71,7 @@ class AuthApiTest extends IntegrationTest {
         long id = signUp("a@fitory.com", "Test1234!");
         JwtKeyStore other = new JwtKeyStore(dir);
         TokenService forged = new TokenService(other.privateKey(), other.publicKey(), Clock.systemUTC(), ttl);
-        client.cookie("access_token=" + forged.issue(id));
+        client.cookie("access_token=" + forged.issue(id, MemberRole.USER));
         assertThat(client.post("/api/auth/logout", null).status()).isEqualTo(401);
     }
 
@@ -79,7 +80,7 @@ class AuthApiTest extends IntegrationTest {
         long id = signUp("a@fitory.com", "Test1234!");
         Clock past = Clock.fixed(Instant.now().minus(Duration.ofHours(3)), ZoneOffset.UTC);
         TokenService old = new TokenService(keys.privateKey(), keys.publicKey(), past, ttl);
-        client.cookie("access_token=" + old.issue(id));
+        client.cookie("access_token=" + old.issue(id, MemberRole.USER));
         assertThat(client.post("/api/auth/logout", null).status()).isEqualTo(401);
     }
 

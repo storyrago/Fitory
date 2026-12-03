@@ -55,14 +55,13 @@ public class MemberService {
         return !members.existsByEmail(normalize(email));
     }
 
-    /** 이메일과 비밀번호가 맞으면 회원 번호를 돌려준다. 어느 쪽이 틀렸는지는 알려 주지 않는다. */
+    /** 이메일과 비밀번호가 맞으면 회원을 돌려준다. 어느 쪽이 틀렸는지는 알려 주지 않는다. */
     @Transactional(readOnly = true)
-    public long authenticate(String email, String password) {
+    public Member authenticate(String email, String password) {
         return members.findByEmail(normalize(email))
                 .filter(Member::isActive)
                 .filter(m -> encoder.matches(password, m.getPasswordHash()))
-                .orElseThrow(() -> new ApiException(ErrorCode.LOGIN_FAILED))
-                .getId();
+                .orElseThrow(() -> new ApiException(ErrorCode.LOGIN_FAILED));
     }
 
     @Transactional(readOnly = true)
@@ -95,6 +94,20 @@ public class MemberService {
         checkCurrentPassword(member, currentPassword);
         addresses.deleteByMemberId(memberId);
         member.withdraw(clock.instant());
+    }
+
+    /** 그 이메일의 회원이 없을 때만 관리자를 만든다. 이미 있으면 역할을 바꾸지 않는다. */
+    @Transactional
+    public boolean createAdminIfAbsent(String email, String password) {
+        String normalized = normalize(email);
+        if (members.existsByEmail(normalized)) {
+            return false;
+        }
+        if (!PasswordPolicy.isValid(password)) {
+            throw new IllegalArgumentException("관리자 비밀번호가 규칙에 맞지 않습니다. " + PASSWORD_RULE);
+        }
+        members.save(Member.joinAdmin(normalized, encoder.encode(password), clock.instant()));
+        return true;
     }
 
     private void checkCurrentPassword(Member member, String currentPassword) {

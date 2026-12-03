@@ -26,7 +26,7 @@ public abstract class IntegrationTest {
     void setUpBase() {
         // 코드 테이블(sub_types, sub_type_measurement_items)은 지우지 않는다
         jdbc.sql("""
-                TRUNCATE stock_reservation_items, stock_reservations,
+                TRUNCATE stock_restoration_items, stock_restorations, stock_reservation_items, stock_reservations,
                          stocks, variant_measurements, product_variants, product_images, products, brands
                 RESTART IDENTITY""").update();
         client = new TestClient(port);

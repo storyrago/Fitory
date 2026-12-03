@@ -41,7 +41,8 @@ public class MemberSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (members.count() > 0) {
+        // 관리자 계정이 먼저 만들어질 수 있으므로 회원 수가 아니라 테스트 계정으로 판단한다
+        if (members.existsByEmail(TEST_EMAIL)) {
             return;
         }
         // 가상 회원은 모두 같은 비밀번호 해시를 쓴다

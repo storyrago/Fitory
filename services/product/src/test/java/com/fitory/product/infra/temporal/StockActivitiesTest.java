@@ -1,8 +1,11 @@
 package com.fitory.product.infra.temporal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.fitory.product.support.IntegrationTest;
+import io.temporal.failure.ActivityFailure;
+import io.temporal.failure.ApplicationFailure;
 import io.temporal.common.metadata.POJOActivityInterfaceMetadata;
 import io.temporal.common.metadata.POJOActivityMethodMetadata;
 import io.temporal.testing.TestActivityEnvironment;
@@ -81,9 +84,38 @@ class StockActivitiesTest extends IntegrationTest {
     }
 
     @Test
+    void 취소_건만큼_재고를_되돌린다() {
+        long v = variant(productId, "M", 1, 10, Map.of());
+        activities.reserveStock(new ReserveStockCommand(1, List.of(new ReserveStockCommand.Line(v, 3))));
+
+        activities.restoreStockForCancellation(new RestoreStockForCancellationCommand(100, 1,
+                List.of(new RestoreStockForCancellationCommand.Line(v, 2))));
+
+        assertThat(stock(v)).isEqualTo(9);
+    }
+
+    @Test
+    void 차감한_수량보다_많이_되돌리려_하면_재시도하지_않는_실패로_끝난다() {
+        long v = variant(productId, "M", 1, 10, Map.of());
+        activities.reserveStock(new ReserveStockCommand(1, List.of(new ReserveStockCommand.Line(v, 3))));
+        activities.restoreStockForCancellation(new RestoreStockForCancellationCommand(100, 1,
+                List.of(new RestoreStockForCancellationCommand.Line(v, 2))));
+
+        ActivityFailure failure = catchThrowableOfType(ActivityFailure.class, () ->
+                activities.restoreStockForCancellation(new RestoreStockForCancellationCommand(101, 1,
+                        List.of(new RestoreStockForCancellationCommand.Line(v, 2)))));
+
+        assertThat(failure.getCause()).isInstanceOf(ApplicationFailure.class);
+        ApplicationFailure cause = (ApplicationFailure) failure.getCause();
+        assertThat(cause.isNonRetryable()).isTrue();
+        assertThat(cause.getType()).isEqualTo("StockRestoreRejected");
+        assertThat(stock(v)).isEqualTo(9);
+    }
+
+    @Test
     void 액티비티_이름은_order와_맞춘_약속이다() {
         assertThat(POJOActivityInterfaceMetadata.newInstance(StockActivities.class).getMethodsMetadata())
                 .extracting(POJOActivityMethodMetadata::getActivityTypeName)
-                .containsExactlyInAnyOrder("ReserveStock", "RestoreStock");
+                .containsExactlyInAnyOrder("ReserveStock", "RestoreStock", "RestoreStockForCancellation");
     }
 }
