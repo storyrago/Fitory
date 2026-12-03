@@ -21,6 +21,7 @@ export default async function Header() {
       <div className="account">
         {member ? (
           <>
+            {member.role === 'ADMIN' && <Link href="/admin/cancellations">관리자</Link>}
             <Link href="/cart">장바구니</Link>
             <Link href="/mypage">마이페이지</Link>
             <LogoutButton />
