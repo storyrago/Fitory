@@ -9,4 +9,6 @@ public interface StockActivities {
     ReserveStockResult reserveStock(ReserveStockCommand command);
 
     void restoreStock(long orderId);
+
+    void restoreStockForCancellation(RestoreStockForCancellationCommand command);
 }

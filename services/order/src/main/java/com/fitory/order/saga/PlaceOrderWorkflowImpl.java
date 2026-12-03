@@ -1,12 +1,14 @@
 package com.fitory.order.saga;
 
+import static com.fitory.order.saga.SagaActivityOptions.PAYMENT_QUEUE;
+import static com.fitory.order.saga.SagaActivityOptions.PRODUCT_QUEUE;
+import static com.fitory.order.saga.SagaActivityOptions.tryWithin;
+import static com.fitory.order.saga.SagaActivityOptions.untilDone;
+
 import com.fitory.order.domain.FailureReason;
-import io.temporal.activity.ActivityOptions;
-import io.temporal.common.RetryOptions;
 import io.temporal.failure.ActivityFailure;
 import io.temporal.spring.boot.WorkflowImpl;
 import io.temporal.workflow.Workflow;
-import java.time.Duration;
 
 /**
  * 재고 차감 → 결제 → 확정. 실패하면 거꾸로 되돌린다(설계서 7.1).
@@ -18,10 +20,6 @@ import java.time.Duration;
 public class PlaceOrderWorkflowImpl implements PlaceOrderWorkflow {
 
     public static final String TASK_QUEUE = "order";
-    static final String PRODUCT_QUEUE = "product";
-    static final String PAYMENT_QUEUE = "payment";
-
-    private static final Duration UNDO_ATTEMPT_TIMEOUT = Duration.ofSeconds(10);
 
     @Override
     public void placeOrder(PlaceOrderInput in) {
@@ -29,9 +27,9 @@ public class PlaceOrderWorkflowImpl implements PlaceOrderWorkflow {
         long orderId = in.orderId();
         StockActivities stock = Workflow.newActivityStub(StockActivities.class, tryWithin(PRODUCT_QUEUE, t.stockMillis()));
         PaymentActivities payment = Workflow.newActivityStub(PaymentActivities.class, tryWithin(PAYMENT_QUEUE, t.paymentMillis()));
-        StockActivities stockUndo = Workflow.newActivityStub(StockActivities.class, untilDone(PRODUCT_QUEUE, t));
-        PaymentActivities paymentUndo = Workflow.newActivityStub(PaymentActivities.class, untilDone(PAYMENT_QUEUE, t));
-        OrderActivities order = Workflow.newActivityStub(OrderActivities.class, untilDone(TASK_QUEUE, t));
+        StockActivities stockUndo = Workflow.newActivityStub(StockActivities.class, untilDone(PRODUCT_QUEUE, t.maxRetryIntervalMillis()));
+        PaymentActivities paymentUndo = Workflow.newActivityStub(PaymentActivities.class, untilDone(PAYMENT_QUEUE, t.maxRetryIntervalMillis()));
+        OrderActivities order = Workflow.newActivityStub(OrderActivities.class, untilDone(TASK_QUEUE, t.maxRetryIntervalMillis()));
 
         ReserveStockResult reserved;
         try {
@@ -65,31 +63,5 @@ public class PlaceOrderWorkflowImpl implements PlaceOrderWorkflow {
         }
 
         order.markConfirmed(orderId);
-    }
-
-    /** 정해진 시간 안에서만 시도한다. 일시 오류는 그 안에서 다시 시도하고, 시간이 지나면 실패로 본다. */
-    private static ActivityOptions tryWithin(String queue, long timeoutMillis) {
-        return ActivityOptions.newBuilder()
-                .setTaskQueue(queue)
-                .setScheduleToCloseTimeout(Duration.ofMillis(timeoutMillis))
-                .setRetryOptions(RetryOptions.newBuilder()
-                        .setInitialInterval(Duration.ofSeconds(1))
-                        .setBackoffCoefficient(2)
-                        .build())
-                .build();
-    }
-
-    /** 되돌리기와 주문 상태 변경은 포기하지 않는다. 서비스가 꺼져 있으면 대기열에서 기다렸다가 살아나면 처리된다. */
-    private static ActivityOptions untilDone(String queue, SagaTimeouts t) {
-        return ActivityOptions.newBuilder()
-                .setTaskQueue(queue)
-                .setStartToCloseTimeout(UNDO_ATTEMPT_TIMEOUT)
-                .setRetryOptions(RetryOptions.newBuilder()
-                        .setInitialInterval(Duration.ofSeconds(1))
-                        .setBackoffCoefficient(2)
-                        .setMaximumInterval(Duration.ofMillis(t.maxRetryIntervalMillis()))
-                        .setMaximumAttempts(0)
-                        .build())
-                .build();
     }
 }

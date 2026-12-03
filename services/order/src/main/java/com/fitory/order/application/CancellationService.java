@@ -83,6 +83,17 @@ public class CancellationService {
         return cancellation;
     }
 
+    /** 취소 워크플로의 마지막 단계. 잡아 둔 수량을 취소 완료로 옮기고, 전부 취소됐으면 주문을 CANCELLED로 바꾼다. */
+    @Transactional
+    public void markCompleted(long cancellationId) {
+        long orderId = cancellations.findOrderIdById(cancellationId).orElseThrow();
+        Order order = orders.findForUpdate(orderId).orElseThrow();
+        OrderCancellation cancellation = cancellations.findWithLinesById(cancellationId).orElseThrow();
+        if (cancellation.complete(clock.instant())) {
+            order.completeCancellation(cancellation.getLines(), clock.instant());
+        }
+    }
+
     static void requireRequested(OrderCancellation cancellation) {
         if (!cancellation.isRequested()) {
             throw new ApiException(ErrorCode.CANCELLATION_ALREADY_DECIDED);
