@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class OrderTest {
 
@@ -91,5 +92,116 @@ class OrderTest {
         failed.fail(FailureReason.OUT_OF_STOCK, T1);
         assertThatThrownBy(() -> failed.confirm(T1)).isInstanceOf(IllegalStateException.class);
         assertThat(failed.getStatus()).isEqualTo(OrderStatus.FAILED);
+    }
+
+    /** 줄 11(수량 3), 줄 12(수량 1)인 확정 주문. */
+    private static Order confirmedForCancel() {
+        Order order = Order.place(UUID.randomUUID(), 1,
+                List.of(new OrderLine(11, 101, "브랜드A", "셔츠", "M", "/images/products/11.svg", 15000, 3),
+                        new OrderLine(12, 102, "브랜드B", "바지", "L", "/images/products/12.svg", 9000, 1)),
+                SHIPPING, ADDRESS, false, T0);
+        ReflectionTestUtils.setField(order.getLines().get(0), "id", 11L);
+        ReflectionTestUtils.setField(order.getLines().get(1), "id", 12L);
+        order.confirm(T0);
+        return order;
+    }
+
+    @Test
+    void Q1_취소_신청한_수량을_잡아_둔다() {
+        OrderLine line = confirmedForCancel().line(11).orElseThrow();
+
+        line.holdForCancel(2);
+
+        assertThat(line.getCancelRequestedQuantity()).isEqualTo(2);
+        assertThat(line.cancellableQuantity()).isEqualTo(1);
+        assertThat(line.remainingQuantity()).isEqualTo(3);
+    }
+
+    @Test
+    void Q2_신청_가능_수량을_넘거나_0이면_잡을_수_없다() {
+        OrderLine line = confirmedForCancel().line(11).orElseThrow();
+        line.holdForCancel(2);
+
+        assertThatThrownBy(() -> line.holdForCancel(2)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> line.holdForCancel(0)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(line.getCancelRequestedQuantity()).isEqualTo(2);
+    }
+
+    @Test
+    void Q3_잡아_둔_수량을_푼다() {
+        OrderLine line = confirmedForCancel().line(11).orElseThrow();
+        line.holdForCancel(2);
+
+        line.releaseCancelHold(2);
+
+        assertThat(line.getCancelRequestedQuantity()).isZero();
+        assertThat(line.cancellableQuantity()).isEqualTo(3);
+        assertThatThrownBy(() -> line.releaseCancelHold(1)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void Q4_잡아_둔_수량을_취소_완료로_옮긴다() {
+        OrderLine line = confirmedForCancel().line(11).orElseThrow();
+        line.holdForCancel(2);
+
+        line.completeCancel(2);
+
+        assertThat(line.getCancelRequestedQuantity()).isZero();
+        assertThat(line.getCancelledQuantity()).isEqualTo(2);
+        assertThat(line.remainingQuantity()).isEqualTo(1);
+        assertThat(line.cancellableQuantity()).isEqualTo(1);
+        assertThatThrownBy(() -> line.completeCancel(1)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void Q5_한_줄만_전부_취소하면_주문은_확정_그대로이고_일부_취소다() {
+        Order order = confirmedForCancel();
+        List<CancellationLine> cancel = List.of(new CancellationLine(12, 102, 1));
+        order.holdForCancellation(cancel);
+
+        assertThat(order.completeCancellation(cancel, T1)).isFalse();
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+        assertThat(order.isPartiallyCancelled()).isTrue();
+        assertThat(order.acceptsCancellation()).isTrue();
+        assertThat(order.hasCancellableLine()).isTrue();
+        assertThat(order.getUpdatedAt()).isEqualTo(T1);
+    }
+
+    @Test
+    void Q6_모든_줄을_전부_취소하면_주문이_취소된다() {
+        Order order = confirmedForCancel();
+        List<CancellationLine> first = List.of(new CancellationLine(12, 102, 1));
+        order.holdForCancellation(first);
+        order.completeCancellation(first, T1);
+        List<CancellationLine> rest = List.of(new CancellationLine(11, 101, 3));
+        order.holdForCancellation(rest);
+
+        assertThat(order.completeCancellation(rest, T1)).isTrue();
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(order.isPartiallyCancelled()).isFalse();
+        assertThat(order.acceptsCancellation()).isFalse();
+        assertThat(order.hasCancellableLine()).isFalse();
+    }
+
+    @Test
+    void Q7_취소된_주문은_확정하지_않는다() {
+        Order order = confirmedForCancel();
+        List<CancellationLine> all = List.of(new CancellationLine(11, 101, 3), new CancellationLine(12, 102, 1));
+        order.holdForCancellation(all);
+        order.completeCancellation(all, T1);
+
+        assertThat(order.confirm(T1)).isFalse();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void Q8_주문에_없는_줄은_취소할_수_없다() {
+        Order order = confirmedForCancel();
+
+        assertThatThrownBy(() -> order.holdForCancellation(List.of(new CancellationLine(99, 101, 1))))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(order.line(99)).isEmpty();
     }
 }

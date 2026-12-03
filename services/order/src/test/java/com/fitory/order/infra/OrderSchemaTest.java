@@ -114,4 +114,67 @@ class OrderSchemaTest extends IntegrationTest {
         assertThat(first.getQuantity()).isEqualTo(2);
         assertThat(found.getLines().get(1).getImagePath()).isNull();
     }
+
+    private void insertCancellation(long orderId, String status, String reasonCode, String reasonDetail,
+                                    String rejectReason) {
+        jdbc.sql("""
+                INSERT INTO order_cancellations (order_id, member_id, status, reason_code, reason_detail,
+                                                 refund_amount, shipping_fee_deducted, reject_reason,
+                                                 workflow_started, requested_at, created_at, updated_at)
+                VALUES (?, 1, ?, ?, ?, 10000, false, ?, false, now(), now(), now())""")
+                .params(orderId, status, reasonCode, reasonDetail, rejectReason).update();
+    }
+
+    @Test
+    void T1_한_주문에_진행_중인_취소는_하나뿐이다() {
+        long orderId = insertConfirmedOrder(1, new LineSpec(101, 10000, 2));
+        insertCancellation(orderId, "REQUESTED", "CHANGED_MIND", null, null);
+
+        assertThatThrownBy(() -> insertCancellation(orderId, "REQUESTED", "CHANGED_MIND", null, null))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> insertCancellation(orderId, "APPROVED", "CHANGED_MIND", null, null))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void T2_끝난_취소는_진행_중인_취소와_함께_있을_수_있다() {
+        long orderId = insertConfirmedOrder(1, new LineSpec(101, 10000, 2));
+        insertCancellation(orderId, "REQUESTED", "CHANGED_MIND", null, null);
+        insertCancellation(orderId, "COMPLETED", "CHANGED_MIND", null, null);
+        insertCancellation(orderId, "REJECTED", "CHANGED_MIND", null, "재고 이동 중");
+
+        assertThat(jdbc.sql("SELECT count(*) FROM order_cancellations").query(Long.class).single()).isEqualTo(3);
+    }
+
+    @Test
+    void T3_취소한_수량과_신청한_수량의_합은_주문_수량을_넘을_수_없다() {
+        long orderId = insertConfirmedOrder(1, new LineSpec(101, 10000, 1));
+        long lineId = lineIds(orderId).getFirst();
+
+        assertThatThrownBy(() -> jdbc.sql("""
+                UPDATE order_lines SET cancelled_quantity = 1, cancel_requested_quantity = 1 WHERE id = ?""")
+                .param(lineId).update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.sql("UPDATE order_lines SET cancelled_quantity = 1 WHERE id = ?").param(lineId).update();
+    }
+
+    @Test
+    void T4_기타_사유만_상세_사유가_있다() {
+        long orderId = insertConfirmedOrder(1, new LineSpec(101, 10000, 2));
+
+        assertThatThrownBy(() -> insertCancellation(orderId, "REQUESTED", "OTHER", null, null))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> insertCancellation(orderId, "REQUESTED", "CHANGED_MIND", "마음이 바뀜", null))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        insertCancellation(orderId, "REQUESTED", "OTHER", "선물용이었는데 취소", null);
+    }
+
+    @Test
+    void T5_주문은_취소_상태가_될_수_있다() {
+        long orderId = insertConfirmedOrder(1, new LineSpec(101, 10000, 2));
+
+        jdbc.sql("UPDATE orders SET status = 'CANCELLED' WHERE id = ?").param(orderId).update();
+
+        assertThat(orders.findById(orderId).orElseThrow().getStatus()).isEqualTo(OrderStatus.CANCELLED);
+    }
 }
