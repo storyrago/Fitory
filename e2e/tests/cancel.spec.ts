@@ -183,7 +183,7 @@ test('관리자가 사유를 적어 거절하면 고객 상세에 거절 사유�
   await expect(history).toContainText('거절 사유: 이미 출고 준비 중입니다');
 });
 
-test('일반 회원은 관리자 화면에 들어갈 수 없고 관리자만 관리자 메뉴를 본다', async ({ page, browser, baseURL }) => {
+test('일반 회원은 관리자 화면에 들어갈 수 없고 관리자만 관리자 메뉴를 본다 @cancel', async ({ page, browser, baseURL }) => {
   await signUpAndLogin(page, 'cancel-not-admin');
   await expect(page.getByRole('link', { name: '관리자', exact: true })).toHaveCount(0);
 
