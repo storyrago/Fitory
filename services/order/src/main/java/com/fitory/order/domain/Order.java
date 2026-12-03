@@ -13,6 +13,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @Entity
@@ -84,7 +86,7 @@ public class Order {
 
     /** 처리 중이면 확정한다. 이미 확정이면 아무것도 하지 않는다(액티비티가 다시 실행될 수 있다). */
     public boolean confirm(Instant now) {
-        if (status == OrderStatus.CONFIRMED) {
+        if (status == OrderStatus.CONFIRMED || status == OrderStatus.CANCELLED) {
             return false;
         }
         if (status == OrderStatus.FAILED) {
@@ -107,6 +109,46 @@ public class Order {
         failureReason = reason;
         updatedAt = now;
         return true;
+    }
+
+    public boolean acceptsCancellation() {
+        return status == OrderStatus.CONFIRMED;
+    }
+
+    public Optional<OrderLine> line(long orderLineId) {
+        return lines.stream().filter(l -> Objects.equals(l.getId(), orderLineId)).findFirst();
+    }
+
+    public boolean hasCancellableLine() {
+        return lines.stream().anyMatch(l -> l.cancellableQuantity() > 0);
+    }
+
+    public boolean isPartiallyCancelled() {
+        return status == OrderStatus.CONFIRMED && lines.stream().anyMatch(l -> l.getCancelledQuantity() > 0);
+    }
+
+    public void holdForCancellation(List<CancellationLine> cancelled) {
+        cancelled.forEach(c -> requireLine(c).holdForCancel(c.getQuantity()));
+    }
+
+    public void releaseCancellationHold(List<CancellationLine> cancelled) {
+        cancelled.forEach(c -> requireLine(c).releaseCancelHold(c.getQuantity()));
+    }
+
+    /** 잡아 둔 수량을 취소 완료로 옮긴다. 모든 줄이 전부 취소되면 주문을 CANCELLED로 바꾸고 true. */
+    public boolean completeCancellation(List<CancellationLine> cancelled, Instant now) {
+        cancelled.forEach(c -> requireLine(c).completeCancel(c.getQuantity()));
+        updatedAt = now;
+        if (lines.stream().allMatch(l -> l.remainingQuantity() == 0)) {
+            status = OrderStatus.CANCELLED;
+            return true;
+        }
+        return false;
+    }
+
+    private OrderLine requireLine(CancellationLine c) {
+        return line(c.getOrderLineId())
+                .orElseThrow(() -> new IllegalArgumentException("주문에 없는 줄입니다: 주문 " + id + " 줄 " + c.getOrderLineId()));
     }
 
     public Long getId() { return id; }
