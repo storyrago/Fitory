@@ -1,6 +1,7 @@
 package com.fitory.member.api;
 
 import com.fitory.member.application.MemberService;
+import com.fitory.member.domain.Member;
 import com.fitory.member.infra.security.TokenService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -30,8 +31,8 @@ public class AuthController {
     @Operation(summary = "로그인 (쿠키 발급)")
     @PostMapping("/login")
     ResponseEntity<Void> login(@Valid @RequestBody LoginRequest req) {
-        long memberId = memberService.authenticate(req.email(), req.password());
-        String cookie = AuthCookie.issue(tokens.issue(memberId), tokens.ttl()).toString();
+        Member member = memberService.authenticate(req.email(), req.password());
+        String cookie = AuthCookie.issue(tokens.issue(member.getId(), member.getRole()), tokens.ttl()).toString();
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie).build();
     }
 

@@ -21,6 +21,10 @@ fitory:
     ttl: 2h
   seed:
     member-count: ${SEED_MEMBER_COUNT:200}
+  admin:
+    # 둘 다 있을 때만 시작할 때 관리자 계정을 만든다
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
 
 logging:
   pattern:

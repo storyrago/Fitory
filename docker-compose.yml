@@ -34,6 +34,9 @@ services:
       DB_USERNAME: member_user
       DB_PASSWORD: ${MEMBER_DB_PASSWORD:-member_pw}
       JWT_KEY_DIR: /var/lib/member/keys
+      # 관리자 계정. 값은 .env에 둔다(.env.example 참고)
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       JAVA_TOOL_OPTIONS: -Xmx384m
     volumes:
       - member-keys:/var/lib/member/keys

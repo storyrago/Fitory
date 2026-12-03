@@ -1,5 +1,6 @@
 package com.fitory.member.infra.security;
 
+import com.fitory.member.domain.MemberRole;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -15,7 +16,7 @@ import java.time.Duration;
 import java.util.Date;
 import java.util.OptionalLong;
 
-/** RS256 JWT를 발급하고 검증한다. 토큰에는 회원 번호와 만료 시각만 담는다. */
+/** RS256 JWT를 발급하고 검증한다. 토큰에는 회원 번호, 역할, 만료 시각만 담는다. */
 public class TokenService {
 
     private final RSAPrivateKey privateKey;
@@ -32,10 +33,11 @@ public class TokenService {
 
     public Duration ttl() { return ttl; }
 
-    public String issue(long memberId) {
+    public String issue(long memberId, MemberRole role) {
         try {
             JWTClaimsSet claims = new JWTClaimsSet.Builder()
                     .subject(Long.toString(memberId))
+                    .claim("role", role.name())
                     .expirationTime(Date.from(clock.instant().plus(ttl)))
                     .build();
             SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);
