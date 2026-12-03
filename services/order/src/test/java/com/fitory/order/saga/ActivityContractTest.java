@@ -26,9 +26,12 @@ class ActivityContractTest {
 
     @Test
     void N1_액티비티_이름() {
-        assertThat(activityNames(StockActivities.class)).containsExactlyInAnyOrder("ReserveStock", "RestoreStock");
-        assertThat(activityNames(PaymentActivities.class)).containsExactlyInAnyOrder("RequestPayment", "CancelPayment");
-        assertThat(activityNames(OrderActivities.class)).containsExactlyInAnyOrder("MarkConfirmed", "MarkFailed");
+        assertThat(activityNames(StockActivities.class))
+                .containsExactlyInAnyOrder("ReserveStock", "RestoreStock", "RestoreStockForCancellation");
+        assertThat(activityNames(PaymentActivities.class))
+                .containsExactlyInAnyOrder("RequestPayment", "CancelPayment", "RefundPayment");
+        assertThat(activityNames(OrderActivities.class))
+                .containsExactlyInAnyOrder("MarkConfirmed", "MarkFailed", "MarkCancellationCompleted");
     }
 
     @Test
@@ -38,5 +41,9 @@ class ActivityContractTest {
         assertThat(fieldNames(ReserveStockResult.class)).containsExactly("reserved", "shortVariantIds");
         assertThat(fieldNames(RequestPaymentCommand.class)).containsExactly("orderId", "amount");
         assertThat(fieldNames(PaymentResult.class)).containsExactly("approved", "declineReason");
+        assertThat(fieldNames(RefundPaymentCommand.class)).containsExactly("cancellationId", "orderId", "amount");
+        assertThat(fieldNames(RestoreStockForCancellationCommand.class))
+                .containsExactly("cancellationId", "orderId", "lines");
+        assertThat(fieldNames(RestoreStockForCancellationCommand.Line.class)).containsExactly("variantId", "quantity");
     }
 }
