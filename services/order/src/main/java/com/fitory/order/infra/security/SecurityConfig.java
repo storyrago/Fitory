@@ -32,12 +32,15 @@ public class SecurityConfig {
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
                 .logout(logout -> logout.disable())
-                // 어느 주소가 로그인이 필요한지는 여기 한 곳에만 적는다. order의 공개 API는 모두 로그인이 필요하다
+                // 어느 주소가 로그인이 필요한지는 여기 한 곳에만 적는다. 관리자 API는 ADMIN 역할만 쓴다
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .addFilterBefore(new JwtCookieFilter(verifier), UsernamePasswordAuthenticationFilter.class)
-                .exceptionHandling(handling -> handling.authenticationEntryPoint(new LoginRequiredEntryPoint()))
+                .exceptionHandling(handling -> handling
+                        .authenticationEntryPoint(new LoginRequiredEntryPoint())
+                        .accessDeniedHandler(new AdminOnlyHandler()))
                 .build();
     }
 }

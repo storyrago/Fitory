@@ -11,12 +11,17 @@ import com.fitory.order.domain.OrderRepository;
 import com.fitory.order.domain.RefundPolicy;
 import com.fitory.order.domain.RefundQuote;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 취소 신청, 미리보기, 철회(설계서 6장). 수량을 바꾸는 쪽은 모두 주문 행을 먼저 잠근다.
@@ -25,18 +30,26 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CancellationService {
 
+    private static final Logger log = LoggerFactory.getLogger(CancellationService.class);
+    private static final int RECOVERY_BATCH = 50;
+
     static final List<CancellationStatus> IN_PROGRESS = List.of(CancellationStatus.REQUESTED, CancellationStatus.APPROVED);
 
     private final OrderRepository orders;
     private final OrderCancellationRepository cancellations;
     private final RefundPolicy refundPolicy;
+    private final CancellationWorkflowStarter workflows;
+    private final TransactionTemplate tx;
     private final Clock clock;
 
     public CancellationService(OrderRepository orders, OrderCancellationRepository cancellations,
-                               RefundPolicy refundPolicy, Clock clock) {
+                               RefundPolicy refundPolicy, CancellationWorkflowStarter workflows,
+                               TransactionTemplate tx, Clock clock) {
         this.orders = orders;
         this.cancellations = cancellations;
         this.refundPolicy = refundPolicy;
+        this.workflows = workflows;
+        this.tx = tx;
         this.clock = clock;
     }
 
@@ -92,6 +105,58 @@ public class CancellationService {
         if (cancellation.complete(clock.instant())) {
             order.completeCancellation(cancellation.getLines(), clock.instant());
         }
+    }
+
+    /** 승인을 커밋한 뒤 워크플로를 시작한다. 시작에 실패해도 승인은 성공이고, 복구 스케줄러가 다시 시작한다. */
+    public OrderCancellation approve(long cancellationId) {
+        OrderCancellation approved = tx.execute(status -> {
+            OrderCancellation c = lockAndFind(cancellationId);
+            requireRequested(c);
+            c.approve(clock.instant());
+            return c;
+        });
+        startWorkflow(approved);
+        return approved;
+    }
+
+    @Transactional
+    public OrderCancellation reject(long cancellationId, String reason) {
+        OrderCancellation c = lockAndFind(cancellationId);
+        requireRequested(c);
+        c.reject(reason.trim(), clock.instant());
+        orders.findForUpdate(c.getOrderId()).orElseThrow().releaseCancellationHold(c.getLines());
+        return c;
+    }
+
+    public boolean startWorkflow(OrderCancellation cancellation) {
+        try {
+            workflows.start(cancellation);
+            tx.executeWithoutResult(status -> cancellations.markWorkflowStarted(cancellation.getId(), clock.instant()));
+            return true;
+        } catch (RuntimeException e) {
+            log.warn("취소 {}의 워크플로를 시작하지 못했습니다. 잠시 후 다시 시도합니다: {}", cancellation.getId(), e.getMessage());
+            return false;
+        }
+    }
+
+    /** 승인은 됐는데 워크플로를 시작하지 못한 취소를 다시 시작한다. */
+    public int retryWorkflowStarts(Duration olderThan) {
+        List<Long> ids = cancellations.findWorkflowNotStarted(clock.instant().minus(olderThan), Limit.of(RECOVERY_BATCH));
+        int started = 0;
+        for (long id : ids) {
+            if (startWorkflow(cancellations.findWithLinesById(id).orElseThrow())) {
+                started++;
+            }
+        }
+        return started;
+    }
+
+    /** 주문 행을 잠근 뒤 취소 건을 읽는다. 잠그기 전에 읽으면 다른 트랜잭션이 바꾼 상태를 놓친다. */
+    private OrderCancellation lockAndFind(long cancellationId) {
+        long orderId = cancellations.findOrderIdById(cancellationId)
+                .orElseThrow(() -> new ApiException(ErrorCode.CANCELLATION_NOT_FOUND));
+        orders.findForUpdate(orderId).orElseThrow();
+        return cancellations.findWithLinesById(cancellationId).orElseThrow();
     }
 
     static void requireRequested(OrderCancellation cancellation) {

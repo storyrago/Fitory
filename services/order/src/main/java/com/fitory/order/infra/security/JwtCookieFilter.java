@@ -7,8 +7,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
-import java.util.OptionalLong;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -33,13 +33,12 @@ public class JwtCookieFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String token = cookieValue(request);
         if (token != null) {
-            OptionalLong memberId = verifier.verify(token);
-            if (memberId.isPresent()) {
+            verifier.verify(token).ifPresent(verified -> {
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
-                context.setAuthentication(
-                        UsernamePasswordAuthenticationToken.authenticated(memberId.getAsLong(), null, List.of()));
+                context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(verified.memberId(), null,
+                        List.of(new SimpleGrantedAuthority("ROLE_" + verified.role()))));
                 SecurityContextHolder.setContext(context);
-            }
+            });
         }
         chain.doFilter(request, response);
     }
