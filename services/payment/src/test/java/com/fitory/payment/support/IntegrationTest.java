@@ -22,7 +22,7 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void setUpBase() {
-        jdbc.sql("TRUNCATE payments").update();
+        jdbc.sql("TRUNCATE refunds, payments").update();
         gateway.reset();
     }
 
