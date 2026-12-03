@@ -102,6 +102,37 @@ case "$(order_status)" in
   *) echo "FAIL Temporal이 살아난 뒤에도 주문이 처리 중이다"; fail=1 ;;
 esac
 
+echo "== payment를 내린 채 취소를 승인한다 =="
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
+ADMIN_JAR=$(mktemp)
+curl -s -o /dev/null -c "$ADMIN_JAR" -X POST $BASE/api/auth/login -H 'Content-Type: application/json' \
+  -d "{\"email\":\"${ADMIN_EMAIL:-}\",\"password\":\"${ADMIN_PASSWORD:-}\"}"
+# 결제 흉내가 무작위로 거절할 수 있으므로 확정될 때까지 주문을 다시 만든다
+for _ in 1 2 3 4 5; do
+  ORDER=$(curl -s -b "$JAR" -X POST $BASE/api/orders -H 'Content-Type: application/json' \
+    -d "{\"requestId\":\"$(uuidgen)\",\"items\":[{\"variantId\":$VARIANT,\"quantity\":1}],\"addressId\":$ADDR,\"expectedTotalAmount\":$TOTAL,\"fromCart\":false}" \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)["orderId"])')
+  for _ in $(seq 1 30); do [ "$(order_status)" != "PROCESSING" ] && break; sleep 1; done
+  [ "$(order_status)" = "CONFIRMED" ] && break
+done
+LINE=$(curl -s -b "$JAR" $BASE/api/orders/$ORDER | python3 -c 'import json,sys; print(json.load(sys.stdin)["lines"][0]["orderLineId"])')
+CID=$(curl -s -b "$JAR" -X POST $BASE/api/orders/$ORDER/cancellations -H 'Content-Type: application/json' \
+  -d "{\"lines\":[{\"orderLineId\":$LINE,\"quantity\":1}],\"reasonCode\":\"CHANGED_MIND\"}" \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+cancel_status() {
+  curl -s -b "$JAR" $BASE/api/orders/$ORDER \
+    | python3 -c "import json,sys; print(next(c['status'] for c in json.load(sys.stdin)['cancellations'] if c['id'] == $CID))"
+}
+docker compose stop payment > /dev/null 2>&1
+check "payment가 꺼져 있어도 승인된다" 200 "$(code -b "$ADMIN_JAR" -X POST $BASE/api/admin/cancellations/$CID/approve)"
+sleep 5
+check "환불하지 못하는 동안 취소는 처리 중으로 남는다" APPROVED "$(cancel_status)"
+docker compose start payment > /dev/null 2>&1
+for _ in $(seq 1 90); do [ "$(cancel_status)" = "COMPLETED" ] && break; sleep 2; done
+check "payment가 살아나면 취소가 끝난다" COMPLETED "$(cancel_status)"
+check "주문이 취소 완료된다" CANCELLED "$(order_status)"
+rm -f "$ADMIN_JAR"
+
 rm -f "$JAR"
 [ $fail -eq 0 ] && echo "모두 통과" || echo "실패한 항목이 있습니다"
 exit $fail

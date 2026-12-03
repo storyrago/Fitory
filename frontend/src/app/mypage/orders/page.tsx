@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireMember } from '@/lib/auth';
 import { won } from '@/lib/format';
-import { failureMessage, statusText } from '@/lib/order-status';
+import { failureMessage, listStatusText } from '@/lib/order-status';
 import { orderApi } from '@/lib/server-api';
 import type { OrderPage } from '@/lib/types';
 
@@ -22,7 +22,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               {o.lineCount > 1 && ` 외 ${o.lineCount - 1}건`}
             </Link>
             <p>
-              {won(o.totalAmount)} / {statusText(o.status)}
+              {won(o.totalAmount)} / {listStatusText(o)}
               {o.status === 'FAILED' && ` (${failureMessage(o.failureReason)})`}
             </p>
           </li>

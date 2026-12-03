@@ -26,3 +26,12 @@ export async function requireMember(path: string): Promise<Member> {
     throw e;
   }
 }
+
+/** 관리자 화면에서 쓴다. 비로그인이면 로그인 화면으로, 관리자가 아니면 홈으로 보낸다. */
+export async function requireAdmin(path: string): Promise<Member> {
+  const member = await requireMember(path);
+  if (member.role !== 'ADMIN') {
+    redirect('/');
+  }
+  return member;
+}

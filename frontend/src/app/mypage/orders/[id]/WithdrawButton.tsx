@@ -1,0 +1,36 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { redirectToLoginIfExpired, request } from '@/lib/client-api';
+
+export default function WithdrawButton({ orderId, cancellationId }: { orderId: number; cancellationId: number }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function withdraw() {
+    setBusy(true);
+    const result = await request('POST', `/api/orders/${orderId}/cancellations/${cancellationId}/withdraw`);
+    setBusy(false);
+    if (redirectToLoginIfExpired(result)) {
+      return;
+    }
+    // 이미 승인이나 거절된 경우에도 최신 상태를 보여 준다
+    setError(result.ok ? '' : result.error.message);
+    router.refresh();
+  }
+
+  return (
+    <>
+      <button type="button" className="secondary" onClick={withdraw} disabled={busy}>
+        신청 철회
+      </button>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}

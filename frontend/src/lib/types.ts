@@ -1,7 +1,9 @@
 export type FieldError = { field: string; message: string };
 export type ErrorBody = { code: string; message: string; fieldErrors: FieldError[]; detail?: unknown };
 
-export type Member = { id: number; email: string; name: string; phone: string; createdAt: string };
+export type MemberRole = 'USER' | 'ADMIN';
+
+export type Member = { id: number; email: string; name: string; phone: string; createdAt: string; role: MemberRole };
 
 export type Address = {
   id: number;
@@ -90,10 +92,11 @@ export type QuoteLine = {
 
 export type Quote = { lines: QuoteLine[]; itemsAmount: number; shippingFee: number; totalAmount: number };
 
-export type OrderStatus = 'PROCESSING' | 'CONFIRMED' | 'FAILED';
+export type OrderStatus = 'PROCESSING' | 'CONFIRMED' | 'FAILED' | 'CANCELLED';
 export type FailureReason = 'OUT_OF_STOCK' | 'PAYMENT_DECLINED' | 'TIMEOUT';
 
 export type OrderLine = {
+  orderLineId: number;
   variantId: number;
   productId: number;
   brandName: string;
@@ -103,6 +106,9 @@ export type OrderLine = {
   unitPrice: number;
   quantity: number;
   lineAmount: number;
+  cancelledQuantity: number;
+  cancelRequestedQuantity: number;
+  cancellableQuantity: number;
 };
 
 export type OrderDetail = {
@@ -119,6 +125,8 @@ export type OrderDetail = {
   address2: string | null;
   createdAt: string;
   lines: OrderLine[];
+  cancellable: boolean;
+  cancellations: Cancellation[];
 };
 
 export type OrderSummary = {
@@ -129,6 +137,35 @@ export type OrderSummary = {
   createdAt: string;
   firstProductName: string;
   lineCount: number;
+  partiallyCancelled: boolean;
 };
 
 export type OrderPage = { items: OrderSummary[]; totalCount: number; totalPages: number; page: number };
+
+export type CancelReason = 'CHANGED_MIND' | 'WRONG_SIZE_OR_COLOR' | 'WRONG_PRODUCT' | 'FOUND_CHEAPER' | 'OTHER';
+export type CancellationStatus = 'REQUESTED' | 'APPROVED' | 'COMPLETED' | 'REJECTED' | 'WITHDRAWN';
+export type CancelLine = { orderLineId: number; quantity: number };
+
+export type Cancellation = {
+  id: number;
+  status: CancellationStatus;
+  reasonCode: CancelReason;
+  reasonDetail: string | null;
+  refundAmount: number;
+  shippingFeeDeducted: boolean;
+  rejectReason: string | null;
+  requestedAt: string;
+  decidedAt: string | null;
+  completedAt: string | null;
+  lines: CancelLine[];
+};
+
+export type RefundQuote = { cancelItemsAmount: number; refundAmount: number; shippingFeeDeducted: boolean };
+
+export type AdminCancellation = Omit<Cancellation, 'lines'> & {
+  orderId: number;
+  memberId: number;
+  lines: { orderLineId: number; productName: string; sizeLabel: string; unitPrice: number; quantity: number }[];
+};
+
+export type AdminCancellationPage = { items: AdminCancellation[]; totalCount: number; totalPages: number; page: number };

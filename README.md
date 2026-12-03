@@ -35,9 +35,10 @@
 
 ## 실행
 
-Docker가 필요합니다.
+Docker가 필요합니다. 관리자 계정은 `.env`로 만듭니다.
 
 ```bash
+cp .env.example .env
 docker compose up -d --build
 ```
 
@@ -48,7 +49,14 @@ docker compose up -d --build
 | 이메일 | `test@fitory.com` |
 | 비밀번호 | `Test1234!` |
 
-Temporal UI는 http://127.0.0.1:8088 입니다. 주문마다 `place-order-{주문 번호}` 워크플로의 단계와 재시도 기록을 볼 수 있습니다.
+| 관리자 계정 | |
+|---|---|
+| 이메일 | `.env`의 `ADMIN_EMAIL` (예시 `admin@fitory.com`) |
+| 비밀번호 | `.env`의 `ADMIN_PASSWORD` (예시 `Admin1234!`) |
+
+관리자로 로그인하면 상단에 "관리자" 메뉴가 생기고 취소 신청을 승인하거나 거절할 수 있습니다.
+
+Temporal UI는 http://127.0.0.1:8088 입니다. 주문마다 `place-order-{주문 번호}`, 승인된 취소마다 `cancel-{취소 번호}` 워크플로의 단계와 재시도 기록을 볼 수 있습니다.
 
 결제 흉내는 환경 변수로 바꿀 수 있습니다.
 
@@ -83,13 +91,14 @@ cd frontend && npm install && npm run test:unit
 # 화면 흐름 테스트 (전체 시스템이 떠 있어야 한다)
 cd e2e && npm install && npx playwright install chromium && npx playwright test
 ./scripts/e2e-order.sh     # 결제 결과를 고정해 주문 완료와 결제 거절 화면을 확인
+./scripts/e2e-cancel.sh    # 결제를 고정해 취소 신청·철회·승인·거절 화면과 환불·재고 합계를 확인
 
 # 장애 확인 (전체 시스템이 떠 있어야 한다)
 ./scripts/check-isolation.sh   # 서비스 하나를 내려도 다른 화면이 동작하는지
 ./scripts/check-saga.sh        # 결제 지연, order 재시작, payment 중단에서 돈과 재고가 맞는지
 ```
 
-`e2e/tests/order.spec.ts`는 결제 결과를 고정해야 하므로 `./scripts/e2e-order.sh`로 실행합니다. `npx playwright test --grep-invert @confirm\|@declined`로 나머지만 실행할 수 있습니다.
+`e2e/tests/order.spec.ts`와 `e2e/tests/cancel.spec.ts`는 결제 결과를 고정해야 하므로 `./scripts/e2e-order.sh`, `./scripts/e2e-cancel.sh`로 실행합니다. `npx playwright test --grep-invert "@confirm|@declined|@cancel"`로 나머지만 실행할 수 있습니다.
 
 ## 설정
 
@@ -123,6 +132,36 @@ reserveStock (product)
 | 되돌리기가 계속 실패함 | 끝날 때까지 재시도(최대 1분 간격), 5번째부터 ERROR 로그, Temporal UI에서 확인 |
 | 마지막 한 벌을 두 주문이 동시에 삼 | 재고 행 잠금과 "재고 ≥ 수량일 때만 차감" |
 | 결제하기를 두 번 누름 | 주문서가 만든 요청 번호의 유일 제약 |
+
+## 주문 취소
+
+확정된 주문을 수량 단위로 취소 신청하고, 관리자가 사유를 보고 승인하거나 거절합니다. 승인 전에는 고객이 철회할 수 있습니다.
+
+```
+REQUESTED ─ 관리자 승인 → APPROVED ─ 환불·재고 복구 → COMPLETED
+          ├ 관리자 거절 → REJECTED
+          └ 고객 철회   → WITHDRAWN
+```
+
+승인하면 `cancel-{취소 번호}` 워크플로가 시작됩니다.
+
+```
+refundPayment (payment)            ← 환불액이 0이면 건너뜀
+  → restoreStockForCancellation (product)
+  → markCancellationCompleted (order)   ← 전부 취소되면 주문 CANCELLED
+```
+
+환불액은 "지금까지 받은 돈 − 취소 후 받아야 할 돈"입니다. 무료배송 주문이 부분 취소로 50,000원 아래로 내려가면 배송비 3,000원을 빼고 돌려줍니다. 나눠 취소해도 환불액의 합은 결제액과 같습니다.
+
+| 상황 | 막는 장치 |
+|---|---|
+| 같은 수량을 두 번 신청 | 주문 행 잠금과 신청 가능 수량 검사 |
+| 한 주문에 취소 두 건이 동시에 진행 | 주문 행 잠금, 부분 유일 인덱스 |
+| 승인과 철회(또는 거절)가 동시에 옴 | 주문 행 잠금 뒤 REQUESTED인지 확인. 먼저 바꾼 쪽만 성공 |
+| 승인 뒤 워크플로 시작 실패 | workflow_started와 복구 스케줄러(5초) |
+| 환불이나 복구 액티비티가 재시도로 두 번 실행 | 취소 번호를 기본 키로 한 환불·복구 기록 |
+| 환불 합계가 결제액을 넘음 | payment의 합계 검사. 재시도하지 않는 실패로 끝내고 ERROR 로그 |
+| payment나 product가 꺼져 있음 | 끝날 때까지 재시도. 취소 건은 APPROVED로 남고 화면은 "취소 처리 중" |
 
 ## 문서
 
