@@ -32,4 +32,9 @@ public class PaymentService {
     public void cancel(long orderId) {
         ledger.cancel(orderId);
     }
+
+    /** 부분 환불. 흉내라 기록만 남긴다. 실제 결제사라면 기록이 새로 생긴 경우에만 부분 취소 API를 부른다. */
+    public boolean refund(long cancellationId, long orderId, int amount) {
+        return ledger.refund(cancellationId, orderId, amount);
+    }
 }
