@@ -10,4 +10,6 @@ public interface OrderActivities {
     void markConfirmed(long orderId);
 
     void markFailed(long orderId, FailureReason reason);
+
+    void markCancellationCompleted(long cancellationId);
 }

@@ -1,6 +1,8 @@
 package com.fitory.order.domain;
 
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -9,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -23,6 +26,17 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @EntityGraph(attributePaths = "lines")
     Optional<Order> findWithLinesByIdAndMemberId(long id, long memberId);
+
+    /**
+     * 주문 행을 잠그고 읽는다. 취소 건과 품목의 취소 수량을 바꾸는 트랜잭션은 모두 이것을 먼저 부른다.
+     * 품목을 함께 읽으면 PostgreSQL이 외부 조인에 FOR UPDATE를 걸지 못하므로 품목은 지연 로딩한다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from Order o where o.id = :id")
+    Optional<Order> findForUpdate(@Param("id") long id);
+
+    @EntityGraph(attributePaths = "lines")
+    List<Order> findWithLinesByIdIn(Collection<Long> ids);
 
     Page<Order> findByMemberIdOrderByCreatedAtDescIdDesc(long memberId, Pageable pageable);
 

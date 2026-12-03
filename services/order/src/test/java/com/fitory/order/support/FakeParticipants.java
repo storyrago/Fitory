@@ -2,9 +2,11 @@ package com.fitory.order.support;
 
 import com.fitory.order.saga.PaymentActivities;
 import com.fitory.order.saga.PaymentResult;
+import com.fitory.order.saga.RefundPaymentCommand;
 import com.fitory.order.saga.RequestPaymentCommand;
 import com.fitory.order.saga.ReserveStockCommand;
 import com.fitory.order.saga.ReserveStockResult;
+import com.fitory.order.saga.RestoreStockForCancellationCommand;
 import com.fitory.order.saga.StockActivities;
 import io.temporal.spring.boot.ActivityImpl;
 import java.util.List;
@@ -25,6 +27,7 @@ public final class FakeParticipants {
 
         private final List<Long> reserved = new CopyOnWriteArrayList<>();
         private final List<Long> restored = new CopyOnWriteArrayList<>();
+        private final List<RestoreStockForCancellationCommand> restoredForCancellation = new CopyOnWriteArrayList<>();
         private volatile boolean outOfStock;
 
         public void outOfStock(boolean outOfStock) {
@@ -41,9 +44,15 @@ public final class FakeParticipants {
             return List.copyOf(restored);
         }
 
+        /** restoreStockForCancellation을 받은 요청. 받은 순서대로. */
+        public List<RestoreStockForCancellationCommand> restoredForCancellation() {
+            return List.copyOf(restoredForCancellation);
+        }
+
         public void reset() {
             reserved.clear();
             restored.clear();
+            restoredForCancellation.clear();
             outOfStock = false;
         }
 
@@ -61,6 +70,11 @@ public final class FakeParticipants {
         public void restoreStock(long orderId) {
             restored.add(orderId);
         }
+
+        @Override
+        public void restoreStockForCancellation(RestoreStockForCancellationCommand command) {
+            restoredForCancellation.add(command);
+        }
     }
 
     @Component
@@ -69,6 +83,7 @@ public final class FakeParticipants {
 
         private final List<Long> requested = new CopyOnWriteArrayList<>();
         private final List<Long> cancelled = new CopyOnWriteArrayList<>();
+        private final List<RefundPaymentCommand> refunded = new CopyOnWriteArrayList<>();
         private volatile boolean decline;
 
         public void decline(boolean decline) {
@@ -83,9 +98,15 @@ public final class FakeParticipants {
             return List.copyOf(cancelled);
         }
 
+        /** refundPayment를 받은 요청. 받은 순서대로. */
+        public List<RefundPaymentCommand> refunded() {
+            return List.copyOf(refunded);
+        }
+
         public void reset() {
             requested.clear();
             cancelled.clear();
+            refunded.clear();
             decline = false;
         }
 
@@ -98,6 +119,11 @@ public final class FakeParticipants {
         @Override
         public void cancelPayment(long orderId) {
             cancelled.add(orderId);
+        }
+
+        @Override
+        public void refundPayment(RefundPaymentCommand command) {
+            refunded.add(command);
         }
     }
 }

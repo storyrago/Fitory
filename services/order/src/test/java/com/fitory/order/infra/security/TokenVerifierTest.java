@@ -21,14 +21,23 @@ class TokenVerifierTest {
     }
 
     @Test
-    void 서명과_만료가_맞으면_회원_번호를_돌려준다() {
-        assertThat(verifier.verify(inOneHour(7))).hasValue(7);
+    void 서명과_만료가_맞으면_회원_번호와_역할을_돌려준다() {
+        assertThat(verifier.verify(inOneHour(7))).hasValue(new VerifiedToken(7, "USER"));
+        assertThat(verifier.verify(TestKeys.token(9, "ADMIN", Instant.now().plus(Duration.ofHours(1)))))
+                .hasValue(new VerifiedToken(9, "ADMIN"));
+    }
+
+    @Test
+    void 역할_클레임이_없는_토큰은_USER로_본다() {
+        String noRole = TestKeys.token(7, null, Instant.now().plus(Duration.ofHours(1)));
+
+        assertThat(verifier.verify(noRole)).hasValue(new VerifiedToken(7, "USER"));
     }
 
     @Test
     void 만료되었거나_다른_키로_서명했거나_형식이_틀리면_빈_값이다() {
         String expired = TestKeys.token(7, Instant.now().minus(Duration.ofMinutes(1)));
-        String otherKey = TestKeys.sign(7, Instant.now().plus(Duration.ofHours(1)),
+        String otherKey = TestKeys.sign(7, "USER", Instant.now().plus(Duration.ofHours(1)),
                 (RSAPrivateKey) TestKeys.generate().getPrivate());
 
         assertThat(verifier.verify(expired)).isEmpty();

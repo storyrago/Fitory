@@ -37,6 +37,9 @@ public abstract class IntegrationTest {
     protected FakeOrderWorkflowStarter starter;
 
     @Autowired
+    protected FakeCancellationWorkflowStarter cancellationStarter;
+
+    @Autowired
     protected FakeParticipants.Stock fakeStock;
 
     @Autowired
@@ -48,10 +51,11 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void setUpBase() {
-        jdbc.sql("TRUNCATE order_lines, orders, cart_items RESTART IDENTITY").update();
+        jdbc.sql("TRUNCATE order_cancellation_lines, order_cancellations, order_lines, orders, cart_items RESTART IDENTITY").update();
         catalog.reset();
         addressBook.reset();
         starter.reset();
+        cancellationStarter.reset();
         fakeStock.reset();
         fakePayment.reset();
         client = newClient();
@@ -103,6 +107,19 @@ public abstract class IntegrationTest {
         jdbc.sql("ALTER TABLE orders ALTER COLUMN id RESTART WITH " + start).update();
     }
 
+    /** useFreshOrderIds와 같은 이유로 취소 번호(cancel-{취소 번호})도 앞선 테스트와 겹치지 않게 한다. */
+    protected void useFreshCancellationIds() {
+        long start = 1_000_000 + ORDER_ID_BLOCK.incrementAndGet() * 1_000;
+        jdbc.sql("ALTER TABLE order_cancellations ALTER COLUMN id RESTART WITH " + start).update();
+    }
+
+    /** 관리자로 로그인한 상태의 클라이언트. */
+    protected TestClient adminClient() {
+        TestClient c = newClient();
+        c.cookie(TestKeys.adminCookieFor(9));
+        return c;
+    }
+
     /**
      * 주문을 DB에 직접 넣는다. 품목은 옵션마다 10000원 1개, 배송비 3000원. 실패 상태는 넣지 않는다.
      * status는 PROCESSING 또는 CONFIRMED.
@@ -128,6 +145,39 @@ public abstract class IntegrationTest {
                     .update();
         }
         return orderId;
+    }
+
+    /** 품목 한 줄. 상품 번호는 옵션 × 10. */
+    public record LineSpec(long variantId, int unitPrice, int quantity) {}
+
+    /** 확정된 주문을 넣는다. 배송비는 ShippingFeePolicy(50000, 3000)와 같은 규칙으로 계산한다. 줄 번호는 lineIds로 읽는다. */
+    protected long insertConfirmedOrder(long memberId, LineSpec... lines) {
+        int items = java.util.Arrays.stream(lines).mapToInt(l -> l.unitPrice() * l.quantity()).sum();
+        int fee = items >= 50000 ? 0 : 3000;
+        long orderId = jdbc.sql("""
+                INSERT INTO orders (request_id, member_id, status, items_amount, shipping_fee, total_amount,
+                                    from_cart, workflow_started, recipient, phone, zipcode, address1, address2,
+                                    created_at, updated_at)
+                VALUES (?, ?, 'CONFIRMED', ?, ?, ?, false, true, '홍길동', '01012345678', '04524',
+                        '서울시 중구 세종대로 110', '101호', now(), now())
+                RETURNING id""")
+                .params(UUID.randomUUID(), memberId, items, fee, items + fee)
+                .query(Long.class).single();
+        for (LineSpec l : lines) {
+            jdbc.sql("""
+                    INSERT INTO order_lines (order_id, product_id, variant_id, brand_name, product_name, size_label,
+                                             image_path, unit_price, quantity)
+                    VALUES (?, ?, ?, ?, ?, 'M', ?, ?, ?)""")
+                    .params(orderId, l.variantId() * 10, l.variantId(), "브랜드" + l.variantId(), "상품" + l.variantId(),
+                            "/images/products/" + l.variantId() * 10 + "/main.svg", l.unitPrice(), l.quantity())
+                    .update();
+        }
+        return orderId;
+    }
+
+    /** 주문의 줄 번호. 넣은 순서대로. */
+    protected List<Long> lineIds(long orderId) {
+        return jdbc.sql("SELECT id FROM order_lines WHERE order_id = ? ORDER BY id").param(orderId).query(Long.class).list();
     }
 
     protected void cartItem(long memberId, long variantId) {

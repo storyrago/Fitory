@@ -9,4 +9,6 @@ public interface PaymentActivities {
     PaymentResult requestPayment(RequestPaymentCommand command);
 
     void cancelPayment(long orderId);
+
+    void refundPayment(RefundPaymentCommand command);
 }

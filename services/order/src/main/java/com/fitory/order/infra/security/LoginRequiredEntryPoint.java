@@ -4,8 +4,6 @@ import com.fitory.order.application.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 
@@ -18,11 +16,6 @@ public class LoginRequiredEntryPoint implements AuthenticationEntryPoint {
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException e)
             throws IOException {
-        ErrorCode code = ErrorCode.LOGIN_REQUIRED;
-        response.setStatus(code.status());
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.getWriter().write(
-                "{\"code\":\"%s\",\"message\":\"%s\",\"fieldErrors\":[]}".formatted(code.name(), code.message()));
+        SecurityErrorResponses.write(response, ErrorCode.LOGIN_REQUIRED);
     }
 }

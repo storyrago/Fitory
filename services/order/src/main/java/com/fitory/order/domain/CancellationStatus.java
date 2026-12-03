@@ -1,0 +1,6 @@
+package com.fitory.order.domain;
+
+/** REQUESTED → APPROVED → COMPLETED, REQUESTED → REJECTED, REQUESTED → WITHDRAWN. */
+public enum CancellationStatus {
+    REQUESTED, APPROVED, COMPLETED, REJECTED, WITHDRAWN
+}

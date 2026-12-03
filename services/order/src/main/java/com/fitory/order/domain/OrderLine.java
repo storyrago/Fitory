@@ -31,6 +31,10 @@ public class OrderLine {
     private int unitPrice;
     private int quantity;
 
+    /** 신청됐거나 처리 중인 취소가 잡아 둔 수량. */
+    private int cancelRequestedQuantity;
+    private int cancelledQuantity;
+
     protected OrderLine() {}
 
     public OrderLine(long productId, long variantId, String brandName, String productName, String sizeLabel,
@@ -58,6 +62,36 @@ public class OrderLine {
         this.order = order;
     }
 
+    public int cancellableQuantity() {
+        return quantity - cancelledQuantity - cancelRequestedQuantity;
+    }
+
+    public int remainingQuantity() {
+        return quantity - cancelledQuantity;
+    }
+
+    void holdForCancel(int n) {
+        if (n < 1 || n > cancellableQuantity()) {
+            throw new IllegalArgumentException("취소할 수 없는 수량입니다: 줄 " + id + " 신청 가능 " + cancellableQuantity() + " 요청 " + n);
+        }
+        cancelRequestedQuantity += n;
+    }
+
+    void releaseCancelHold(int n) {
+        if (n < 1 || n > cancelRequestedQuantity) {
+            throw new IllegalStateException("잡아 둔 수량보다 많이 풀 수 없습니다: 줄 " + id);
+        }
+        cancelRequestedQuantity -= n;
+    }
+
+    void completeCancel(int n) {
+        if (n < 1 || n > cancelRequestedQuantity) {
+            throw new IllegalStateException("잡아 둔 수량보다 많이 취소할 수 없습니다: 줄 " + id);
+        }
+        cancelRequestedQuantity -= n;
+        cancelledQuantity += n;
+    }
+
     public Long getId() { return id; }
     public Order getOrder() { return order; }
     public Long getProductId() { return productId; }
@@ -68,4 +102,6 @@ public class OrderLine {
     public String getImagePath() { return imagePath; }
     public int getUnitPrice() { return unitPrice; }
     public int getQuantity() { return quantity; }
+    public int getCancelRequestedQuantity() { return cancelRequestedQuantity; }
+    public int getCancelledQuantity() { return cancelledQuantity; }
 }

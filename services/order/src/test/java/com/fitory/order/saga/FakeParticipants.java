@@ -2,6 +2,7 @@ package com.fitory.order.saga;
 
 import com.fitory.order.domain.FailureReason;
 import io.temporal.activity.Activity;
+import io.temporal.failure.ApplicationFailure;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -66,6 +67,11 @@ class FakeParticipants {
             failFirst(restoreAttempts, restoreFailures);
             calls.add("restoreStock");
         }
+
+        @Override
+        public void restoreStockForCancellation(RestoreStockForCancellationCommand command) {
+            calls.add("restoreStockForCancellation");
+        }
     }
 
     class FakePayment implements PaymentActivities {
@@ -73,6 +79,10 @@ class FakeParticipants {
         Behavior request = Behavior.OK;
         int cancelFailures;
         final AtomicInteger cancelAttempts = new AtomicInteger();
+        int refundFailures;
+        /** 기록과 맞지 않는 환불처럼 재시도하지 않을 실패로 끝낸다 */
+        boolean refundRejected;
+        final AtomicInteger refundAttempts = new AtomicInteger();
 
         @Override
         public PaymentResult requestPayment(RequestPaymentCommand command) {
@@ -89,6 +99,15 @@ class FakeParticipants {
             failFirst(cancelAttempts, cancelFailures);
             calls.add("cancelPayment");
         }
+
+        @Override
+        public void refundPayment(RefundPaymentCommand command) {
+            failFirst(refundAttempts, refundFailures);
+            if (refundRejected) {
+                throw ApplicationFailure.newNonRetryableFailure("환불 거부", "RefundRejected");
+            }
+            calls.add("refundPayment");
+        }
     }
 
     class FakeOrder implements OrderActivities {
@@ -101,6 +120,11 @@ class FakeParticipants {
         @Override
         public void markFailed(long orderId, FailureReason reason) {
             calls.add("markFailed:" + reason.name());
+        }
+
+        @Override
+        public void markCancellationCompleted(long cancellationId) {
+            calls.add("markCancellationCompleted");
         }
     }
 }

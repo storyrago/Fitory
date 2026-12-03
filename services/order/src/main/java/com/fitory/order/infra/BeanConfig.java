@@ -1,5 +1,6 @@
 package com.fitory.order.infra;
 
+import com.fitory.order.domain.RefundPolicy;
 import com.fitory.order.domain.ShippingFeePolicy;
 import java.net.http.HttpClient;
 import java.time.Clock;
@@ -25,6 +26,11 @@ public class BeanConfig {
     ShippingFeePolicy shippingFeePolicy(@Value("${fitory.shipping.free-threshold}") int freeThreshold,
                                         @Value("${fitory.shipping.fee}") int fee) {
         return new ShippingFeePolicy(freeThreshold, fee);
+    }
+
+    @Bean
+    RefundPolicy refundPolicy(ShippingFeePolicy shipping) {
+        return new RefundPolicy(shipping);
     }
 
     @Bean
