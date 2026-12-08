@@ -84,6 +84,21 @@ public class SeedGenerator {
             Map.entry("TRAINING_PANTS", new int[] {29, 79}),
             Map.entry("SHORTS", new int[] {25, 69}));
 
+    /** 세부 유형별 가슴단면의 한 칸 간격(cm). 옷마다 사이즈가 커지는 폭이 다르다. */
+    private static final Map<String, Double> CHEST_STEP = Map.ofEntries(
+            Map.entry("SHORT_SLEEVE_TEE", 2.5),
+            Map.entry("LONG_SLEEVE_TEE", 2.5),
+            Map.entry("SHIRT", 2.0),
+            Map.entry("SWEATSHIRT", 3.0),
+            Map.entry("HOODIE", 3.0),
+            Map.entry("KNIT", 3.0),
+            Map.entry("JACKET", 2.5),
+            Map.entry("COAT", 3.0),
+            Map.entry("PADDING", 3.5),
+            Map.entry("JUMPER", 3.0),
+            Map.entry("CARDIGAN", 3.0),
+            Map.entry("VEST", 2.5));
+
     /** 트레이닝 팬츠가 조거가 아닐 때 고르는 실루엣. */
     private static final Silhouette[] NOT_JOGGER =
             {Silhouette.STRAIGHT, Silhouette.TAPERED, Silhouette.BOOTCUT, Silhouette.BALLOON};
@@ -199,7 +214,7 @@ public class SeedGenerator {
             Map<MeasurementItem, BigDecimal> measurements = new EnumMap<>(MeasurementItem.class);
             for (int k = 0; k < items.size(); k++) {
                 MeasurementItem item = items.get(k);
-                double value = base[k] + step(item) * offset + bias * biasWeight(item) + fitOffset(fit, item);
+                double value = base[k] + step(subType, fit, item) * offset + bias * biasWeight(item) + fitOffset(fit, item);
                 // 0.5cm 단위로 맞춘다
                 measurements.put(item, BigDecimal.valueOf(Math.round(value * 2) / 2.0).setScale(1, RoundingMode.HALF_UP));
             }
@@ -208,13 +223,24 @@ public class SeedGenerator {
         return variants;
     }
 
-    /** 사이즈가 한 칸 커질 때 늘어나는 길이(cm). */
-    private static double step(MeasurementItem item) {
+    /**
+     * 사이즈가 한 칸 커질 때 늘어나는 길이(cm). 가슴은 세부 유형마다 다르고, 가슴·어깨·허벅지는 핏이 넓을수록
+     * 간격도 넓다. 값은 모두 0.5의 배수라 0.5 단위로 반올림한 뒤에도 이웃 사이즈의 차이가 이 값 그대로다.
+     */
+    static double step(String subType, Fit fit, MeasurementItem item) {
+        double wide = switch (fit) {
+            case SEMI_OVER -> 0.5;
+            case OVER -> 1.0;
+            default -> 0;
+        };
         return switch (item) {
-            case TOTAL_LENGTH, WAIST, HIP -> 2.0;
-            case CHEST -> 2.5;
-            case SHOULDER -> 1.5;
-            case SLEEVE, THIGH -> 1.0;
+            case CHEST -> CHEST_STEP.get(subType) + wide;
+            case SHOULDER -> 1.5 + wide;
+            case THIGH -> 1.0 + wide;
+            case WAIST -> "TRAINING_PANTS".equals(subType) ? 3.0 : 2.5;
+            case TOTAL_LENGTH -> "COAT".equals(subType) ? 2.5 : 2.0;
+            case HIP -> 2.0;
+            case SLEEVE -> 1.0;
             case RISE, HEM -> 0.5;
         };
     }
