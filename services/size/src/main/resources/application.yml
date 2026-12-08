@@ -1,0 +1,38 @@
+server:
+  port: ${SERVER_PORT:8085}
+
+spring:
+  application:
+    name: size
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/size_db}
+    username: ${DB_USERNAME:size_user}
+    password: ${DB_PASSWORD:size_pw}
+  jpa:
+    # 지연 로딩은 서비스의 트랜잭션 안에서 끝낸다
+    open-in-view: false
+    hibernate:
+      # 스키마는 Flyway가 만든다. JPA는 엔티티와 테이블이 맞는지 확인만 한다
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_batch_fetch_size: 100
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: size-service
+      # 처음 붙는 소비자 그룹은 토픽의 처음부터 읽는다. size가 늦게 떠도 그동안의 주문을 놓치지 않는다
+      auto-offset-reset: earliest
+
+fitory:
+  member-url: ${MEMBER_URL:http://localhost:8081}
+  product-url: ${PRODUCT_URL:http://localhost:8082}
+  kafka:
+    retry:
+      # 이벤트 처리가 실패하면 이 간격부터 두 배씩 늘려 max-retries번 다시 한다(1초, 2초, 4초). 그래도 실패하면 DLT로 보낸다
+      initial-interval: 1s
+      max-retries: 3
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"

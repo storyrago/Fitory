@@ -25,6 +25,8 @@ create_user order_user "$ORDER_DB_PASSWORD"
 create_db order_db order_user
 create_user payment_user "$PAYMENT_DB_PASSWORD"
 create_db payment_db payment_user
+create_user size_user "$SIZE_DB_PASSWORD"
+create_db size_db size_user
 
 # Temporal 서버의 기록용 DB 두 개. 스키마는 Temporal 컨테이너가 시작할 때 만든다
 create_user temporal_user "$TEMPORAL_DB_PASSWORD"
