@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * 시드 실측이 사이즈 추천의 계산 규칙(설계서 6.3, 11장)과 맞는지 본다. 기본 설정(600개)으로 만든 상품 전체를 쓴다.
+ * 시드 실측이 사이즈 추천의 계산 규칙과 맞는지 본다. 기본 설정(600개)으로 만든 상품 전체를 쓴다.
  * 평균은 기준 사이즈(L, 100, 32)의 값으로 잰다.
  */
 class SeedMeasurementTest extends IntegrationTest {
