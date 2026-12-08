@@ -37,6 +37,10 @@ public class HttpProductSizeClient implements ProductSizeClient {
     @Override
     public VariantSizeInfo variant(long variantId) {
         VariantBody b = fetch("/internal/variants/{id}/size-info", variantId, VariantBody.class);
+        require(b.category(), "category");
+        require(b.subType(), "subType");
+        require(b.fit(), "fit");
+        require(b.sizeLabel(), "sizeLabel");
         return new VariantSizeInfo(b.productId(), b.variantId(), b.brandName(), b.productName(), b.category(),
                 b.subType(), b.fit(), b.shoulderType(), b.silhouette(), b.sizeLabel(), toMap(b.measurements()));
     }
@@ -44,8 +48,18 @@ public class HttpProductSizeClient implements ProductSizeClient {
     @Override
     public ProductSizeInfo product(long productId) {
         ProductBody b = fetch("/internal/products/{id}/size-info", productId, ProductBody.class);
-        List<SizeOption> sizes = b.sizes() == null ? List.of() : b.sizes().stream()
-                .map(s -> new SizeOption(s.variantId(), s.sizeLabel(), toMap(s.measurements())))
+        require(b.category(), "category");
+        require(b.subType(), "subType");
+        require(b.fit(), "fit");
+        if (b.sizes() == null || b.sizes().isEmpty()) {
+            throw new ProductUnavailableException("product 응답에 sizes가 비어 있습니다");
+        }
+        List<SizeOption> sizes = b.sizes().stream()
+                .map(s -> {
+                    require(s, "sizes 항목");
+                    require(s.sizeLabel(), "sizes.sizeLabel");
+                    return new SizeOption(s.variantId(), s.sizeLabel(), toMap(s.measurements()));
+                })
                 .toList();
         return new ProductSizeInfo(b.productId(), b.brandName(), b.productName(), b.category(), b.subType(), b.fit(),
                 b.shoulderType(), b.silhouette(), sizes);
@@ -70,10 +84,20 @@ public class HttpProductSizeClient implements ProductSizeClient {
         Map<MeasurementItem, BigDecimal> map = new EnumMap<>(MeasurementItem.class);
         if (measurements != null) {
             for (MeasurementBody m : measurements) {
+                require(m, "measurements 항목");
+                require(m.item(), "measurements.item");
+                require(m.valueCm(), "measurements.valueCm");
                 map.put(m.item(), m.valueCm());
             }
         }
         return map;
+    }
+
+    // 형태가 어긋난 응답은 늦게 NPE로 터지기 전에 여기서 막는다
+    private static void require(Object value, String field) {
+        if (value == null) {
+            throw new ProductUnavailableException("product 응답에 " + field + " 값이 없습니다");
+        }
     }
 
     record MeasurementBody(MeasurementItem item, BigDecimal valueCm) {

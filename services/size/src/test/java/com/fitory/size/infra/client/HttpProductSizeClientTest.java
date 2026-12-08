@@ -118,4 +118,53 @@ class HttpProductSizeClientTest {
         assertThatThrownBy(() -> clientAt(product.baseUrl()).variant(45))
                 .isInstanceOf(ProductUnavailableException.class);
     }
+
+    @Test
+    void 측정값의_item이_null이면_ProductUnavailableException이다() {
+        product.respond(200, VARIANT.replace("\"item\": \"CHEST\"", "\"item\": null"));
+
+        assertThatThrownBy(() -> clientAt(product.baseUrl()).variant(45))
+                .isInstanceOf(ProductUnavailableException.class)
+                .hasMessageContaining("item");
+    }
+
+    @Test
+    void 측정값의_valueCm이_null이면_ProductUnavailableException이다() {
+        product.respond(200, VARIANT.replace("\"valueCm\": 55.0", "\"valueCm\": null"));
+
+        assertThatThrownBy(() -> clientAt(product.baseUrl()).variant(45))
+                .isInstanceOf(ProductUnavailableException.class)
+                .hasMessageContaining("valueCm");
+    }
+
+    @Test
+    void category가_없으면_ProductUnavailableException이다() {
+        product.respond(200, VARIANT.replace("\"category\": \"TOP\",", ""));
+
+        assertThatThrownBy(() -> clientAt(product.baseUrl()).variant(45))
+                .isInstanceOf(ProductUnavailableException.class)
+                .hasMessageContaining("category");
+    }
+
+    @Test
+    void sizeLabel이_없으면_ProductUnavailableException이다() {
+        product.respond(200, VARIANT.replace("\"sizeLabel\": \"L\",", ""));
+
+        assertThatThrownBy(() -> clientAt(product.baseUrl()).variant(45))
+                .isInstanceOf(ProductUnavailableException.class)
+                .hasMessageContaining("sizeLabel");
+    }
+
+    @Test
+    void 상품의_sizes가_비었거나_없으면_ProductUnavailableException이다() {
+        product.respond(200, PRODUCT.replaceAll("(?s)\"sizes\": \\[.*\\]", "\"sizes\": []"));
+        assertThatThrownBy(() -> clientAt(product.baseUrl()).product(20))
+                .isInstanceOf(ProductUnavailableException.class)
+                .hasMessageContaining("sizes");
+
+        product.respond(200, PRODUCT.replaceAll("(?s)\"sizes\": \\[.*\\]", "\"sizes\": null"));
+        assertThatThrownBy(() -> clientAt(product.baseUrl()).product(20))
+                .isInstanceOf(ProductUnavailableException.class)
+                .hasMessageContaining("sizes");
+    }
 }
