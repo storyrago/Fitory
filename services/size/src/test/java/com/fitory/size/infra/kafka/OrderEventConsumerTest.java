@@ -202,6 +202,23 @@ class OrderEventConsumerTest extends IntegrationTest {
     }
 
     @Test
+    void 없는_상품의_확정_이벤트는_재시도하지_않고_DLT로_간다(CapturedOutput output) throws Exception {
+        long orderId = nextId();
+        UUID eventId = UUID.randomUUID();
+        // 가짜 product에 넣지 않은 variant라 404(ProductNotFoundException)가 난다
+        String json = confirmedJson(eventId, orderId, new ConfirmedLine(nextId(), 404_404, 1));
+
+        send(orderId, json);
+
+        assertThat(awaitDeadLetter(Long.toString(orderId)).value()).isEqualTo(json);
+        await().atMost(WAIT).until(() -> deadLetterErrorLogged(output, orderId));
+        assertThat(products.variantCalls()).isEqualTo(1);
+        assertThat(output.getAll()).doesNotContainPattern("주문 이벤트 처리 실패 (?:[2-9]|\\d{2,})번째\\. 키 " + orderId + ":");
+        assertThat(processedCount(eventId)).isZero();
+        assertThat(garments.count()).isZero();
+    }
+
+    @Test
     void 기준_옷이_없는_취소_이벤트는_DLT로_간다() throws Exception {
         long orderId = nextId();
         UUID eventId = UUID.randomUUID();
