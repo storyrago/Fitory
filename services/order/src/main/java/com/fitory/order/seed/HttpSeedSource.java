@@ -65,7 +65,8 @@ public class HttpSeedSource implements SeedSource {
     @Override
     public boolean productsReady() {
         ProductPage result = productClient.get()
-                .uri(uri -> uri.path("/api/products").queryParam("page", 1).build())
+                // 목록 API는 카테고리가 필수다. 시드는 한 트랜잭션이라 어느 카테고리로 봐도 같다
+                .uri(uri -> uri.path("/api/products").queryParam("category", "TOP").queryParam("page", 1).build())
                 .retrieve()
                 .body(ProductPage.class);
         return result != null && result.items() != null && !result.items().isEmpty();
