@@ -47,7 +47,9 @@ class RecommenderPropertyTest {
 
     /**
      * 시도마다 정답 위치를 1.0~4.0 사이에서 고르고, 옷마다 가슴과 총장을 정답 실측에서 표준편차 1.5cm로 흔든다.
-     * 핏과 세부 유형도 섞되 실측은 그 핏으로 환산한 값으로 만든다. 전체 위치와 정답 위치의 차이 평균을 돌려준다.
+     * 옷은 상품과 같은 레귤러 핏이다. 핏 환산을 거친 옷을 정답에 맞춰 만들면 규칙 값(핏 단계)으로 규칙을 확인하게
+     * 되므로 여기서는 섞지 않는다. 핏 관계는 RecommenderMetamorphicTest가 정답 없이 본다.
+     * 세부 유형은 반팔티와 긴팔티를 섞는다(긴팔티는 세부 유형이 달라 총장을 빼고 가슴만 잰다).
      */
     private double meanAbsoluteError(Random random, int garmentCount) {
         double sum = 0;
@@ -57,11 +59,9 @@ class RecommenderPropertyTest {
             double trueLength = 66 + 2 * truth;
             List<Candidate> garments = new ArrayList<>();
             for (int g = 0; g < garmentCount; g++) {
-                Fit fit = random.nextBoolean() ? Fit.REGULAR : Fit.OVER;
-                double fitShift = fit == Fit.OVER ? 9.5 : 0;
-                SubType subType = random.nextBoolean() ? SubType.SHORT_SLEEVE_TEE : SubType.SWEATSHIRT;
-                garments.add(garment(g + 1, subType, fit, cm(
-                        CHEST, round1(trueChest + fitShift + random.nextGaussian() * 1.5),
+                SubType subType = random.nextBoolean() ? SubType.SHORT_SLEEVE_TEE : SubType.LONG_SLEEVE_TEE;
+                garments.add(garment(g + 1, subType, Fit.REGULAR, cm(
+                        CHEST, round1(trueChest + random.nextGaussian() * 1.5),
                         TOTAL_LENGTH, round1(trueLength + random.nextGaussian() * 1.5))));
             }
             RecommendationResult r = recommender.recommend(PRODUCT, garments, Optional.empty());

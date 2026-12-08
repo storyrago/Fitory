@@ -31,7 +31,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 성질 테스트. 정확도가 아니라 계산이 말이 되는지를 본다.
- * 상품표와 옷은 고정한 난수로 만든다. 시드(SeedGenerator)의 상수를 쓰지 않는다.
+ * 상품표와 옷은 고정한 난수로 만든다. 시드(SeedGenerator)의 상수도, 추천 규칙의 상수(핏 단계, 셔츠 보정)도 쓰지 않는다.
+ * 옷의 실측은 핏으로 환산하지 않은 원래 값을 난수로 만들고, 결과가 실측을 따라 움직이는 방향만 본다.
  */
 class RecommenderInvariantTest {
 
@@ -47,11 +48,12 @@ class RecommenderInvariantTest {
         Random random = new Random(SEED);
         for (int t = 0; t < 200; t++) {
             RandomTable table = RandomTable.of(random);
-            Fit fit = random.nextBoolean() ? Fit.REGULAR : Fit.OVER;
+            Fit fit = pick(random, Fit.values());
+            SubType subType = pick(random, TOP_SUB_TYPES);
             double length = table.lengthAt(random.nextDouble() * (table.size() - 1));
             double previous = Double.NEGATIVE_INFINITY;
             for (double chest : table.chestSweep()) {
-                double rank = rank(recommend(table, List.of(tee(1, fit, chest, length))), table.labels());
+                double rank = rank(recommend(table, List.of(wornTop(1, subType, fit, chest, length))), table.labels());
                 assertThat(rank).as("표 %d, 가슴 %.1f", t, chest).isGreaterThanOrEqualTo(previous);
                 previous = rank;
             }
@@ -84,9 +86,10 @@ class RecommenderInvariantTest {
             double length = table.lengthAt(random.nextDouble() * (table.size() - 1));
             List<Double> sweep = table.chestSweep();
             for (int i = 0; i + 5 < sweep.size(); i++) {
-                double a = rank(recommend(table, List.of(tee(1, Fit.REGULAR, sweep.get(i), length))), table.labels());
-                double b = rank(recommend(table, List.of(tee(1, Fit.REGULAR, sweep.get(i + 5), length))),
-                        table.labels());
+                double a = rank(recommend(table, List.of(wornTop(1, SubType.SHORT_SLEEVE_TEE, Fit.REGULAR, sweep.get(i),
+                        length))), table.labels());
+                double b = rank(recommend(table, List.of(wornTop(1, SubType.SHORT_SLEEVE_TEE, Fit.REGULAR,
+                        sweep.get(i + 5), length))), table.labels());
                 assertThat(Math.abs(b - a)).as("표 %d, 가슴 %.1f → %.1f", t, sweep.get(i), sweep.get(i + 5))
                         .isLessThan(2.0);
             }
@@ -235,22 +238,33 @@ class RecommenderInvariantTest {
         return recommender.recommend(table.product(), candidates, Optional.empty());
     }
 
-    private static Candidate tee(long id, Fit fit, double regularChest, double length) {
-        double fitShift = fit == Fit.OVER ? 9.5 : 0; // 레귤러 → 오버 단면 차이 4.5 + 5
-        return garment(id, SubType.SHORT_SLEEVE_TEE, fit,
-                cm(CHEST, round1(regularChest + fitShift), TOTAL_LENGTH, round1(length)));
+    private static final List<SubType> TOP_SUB_TYPES = java.util.Arrays.stream(SubType.values())
+            .filter(s -> s.category() == Category.TOP).toList();
+
+    private static <T> T pick(Random random, T[] values) {
+        return values[random.nextInt(values.length)];
     }
 
-    /** 표 안팎에 흩어진 기준 옷 3벌. 핏과 세부 유형을 섞는다. */
+    private static <T> T pick(Random random, List<T> values) {
+        return values.get(random.nextInt(values.size()));
+    }
+
+    /** 가슴과 총장을 잰 상의 한 벌. 실측은 그 옷의 핏 그대로의 값이다(환산하지 않는다). */
+    private static Candidate wornTop(long id, SubType subType, Fit fit, double chest, double length) {
+        return garment(id, subType, fit, cm(CHEST, round1(chest), TOTAL_LENGTH, round1(length)));
+    }
+
+    /**
+     * 기준 옷 3벌. 위치는 사다리 한 칸 반 아래부터 반 칸 위까지(사다리 밖 포함), 핏 4종, 상의 세부 유형 6종을 섞는다.
+     * 가슴에는 옷마다 다른 여유(0~12cm)를 더한다. 이 여유는 규칙의 핏 단계와 상관없는 난수다.
+     */
     private static List<Candidate> threeGarments(Random random, RandomTable table) {
         List<Candidate> out = new ArrayList<>();
         for (int g = 0; g < 3; g++) {
-            double p = -0.4 + random.nextDouble() * (table.size() - 0.2);
-            Fit fit = random.nextBoolean() ? Fit.REGULAR : Fit.OVER;
-            SubType subType = random.nextBoolean() ? SubType.SHORT_SLEEVE_TEE : SubType.SWEATSHIRT;
-            double fitShift = fit == Fit.OVER ? 9.5 : 0;
-            out.add(garment(g + 1, subType, fit,
-                    cm(CHEST, round1(table.chestAt(p) + fitShift), TOTAL_LENGTH, round1(table.lengthAt(p)))));
+            double p = -1.5 + random.nextDouble() * (table.size() + 1.0);
+            double looseness = random.nextDouble() * 12;
+            out.add(wornTop(g + 1, pick(random, TOP_SUB_TYPES), pick(random, Fit.values()),
+                    table.chestAt(p) + looseness, table.lengthAt(p)));
         }
         return out;
     }
@@ -303,10 +317,10 @@ class RecommenderInvariantTest {
             return labels.size();
         }
 
-        /** 표 아래 5cm부터 위 5cm까지 0.1cm 간격. */
+        /** 표 아래 15cm부터 위 15cm까지 0.1cm 간격. 핏이 넓은 옷도 사다리 안팎을 지나가도록 넓게 잡는다. */
         List<Double> chestSweep() {
             List<Double> out = new ArrayList<>();
-            for (double cm = chest[0] - 5; cm <= chest[chest.length - 1] + 5 + EPS; cm = round1(cm + 0.1)) {
+            for (double cm = chest[0] - 15; cm <= chest[chest.length - 1] + 15 + EPS; cm = round1(cm + 0.1)) {
                 out.add(cm);
             }
             return out;
