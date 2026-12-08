@@ -10,6 +10,7 @@ import com.fitory.order.domain.ShippingAddress;
 import com.fitory.order.domain.ShippingFeePolicy;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -42,10 +43,11 @@ public class OrderService {
     private final ShippingFeePolicy shipping;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final OrderEventOutbox events;
 
     public OrderService(CartItemRepository cartItems, OrderRepository orders, ProductCatalog catalog,
                         AddressBook addressBook, OrderWorkflowStarter workflows, ShippingFeePolicy shipping,
-                        TransactionTemplate tx, Clock clock) {
+                        TransactionTemplate tx, Clock clock, OrderEventOutbox events) {
         this.cartItems = cartItems;
         this.orders = orders;
         this.catalog = catalog;
@@ -54,6 +56,7 @@ public class OrderService {
         this.shipping = shipping;
         this.tx = tx;
         this.clock = clock;
+        this.events = events;
     }
 
     /** 현재 판매가로 주문서를 계산한다. 품절은 막지 않는다. 재고 판단은 사가에서 product만 한다. */
@@ -116,14 +119,20 @@ public class OrderService {
         }
     }
 
-    /** 주문 워크플로의 마지막 단계. 장바구니에서 주문한 옵션을 같은 트랜잭션에서 지운다. */
+    /** 주문 워크플로의 마지막 단계. 장바구니 정리와 확정 이벤트 기록을 같은 트랜잭션에서 한다. */
     @Transactional
     public void markConfirmed(long orderId) {
         Order order = orders.findWithLinesById(orderId).orElseThrow();
-        if (order.confirm(clock.instant()) && order.isFromCart()) {
+        Instant now = clock.instant();
+        if (!order.confirm(now)) {
+            // 액티비티가 다시 실행됐다. 장바구니도 이벤트도 이미 처리했다
+            return;
+        }
+        if (order.isFromCart()) {
             cartItems.deleteOrdered(order.getMemberId(),
                     order.getLines().stream().map(OrderLine::getVariantId).toList());
         }
+        events.orderConfirmed(order, now);
     }
 
     /** 실패가 정해지는 순간 부른다. 돈과 재고 정리는 워크플로가 뒤에서 계속한다. 장바구니는 그대로 둔다. */
