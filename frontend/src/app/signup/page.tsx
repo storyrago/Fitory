@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { Field } from '@/components/Field';
 import { fieldErrors, request } from '@/lib/client-api';
+import { safeRedirect } from '@/lib/redirect';
 
 // 입력 중 안내용이다. 최종 검사는 서버가 한다
 const PASSWORD_RULES = [
@@ -42,6 +43,14 @@ export default function SignupPage() {
     }
   }
 
+  /** 가입한 계정으로 바로 로그인하고 평소 사이즈 입력으로 보낸다. 입력을 마치면 원래 가려던 곳으로 간다. */
+  async function startOnboarding() {
+    const next = safeRedirect(new URLSearchParams(window.location.search).get('redirect'));
+    const onboarding = `/onboarding/size?next=${encodeURIComponent(next)}`;
+    const login = await request('POST', '/api/auth/login', { email: form.email, password: form.password });
+    window.location.href = login.ok ? onboarding : `/login?redirect=${encodeURIComponent(onboarding)}`;
+  }
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (form.password !== form.passwordConfirm) {
@@ -55,11 +64,12 @@ export default function SignupPage() {
       phone: form.phone,
       termsAgreed,
     });
-    setSubmitting(false);
     if (result.ok) {
-      window.location.href = '/login';
+      // 이동할 때까지 버튼을 막아 두 번 가입하지 않게 한다
+      await startOnboarding();
       return;
     }
+    setSubmitting(false);
     setErrors(fieldErrors(result.error));
     setFormError(result.error.fieldErrors.length > 0 ? '' : result.error.message);
   }

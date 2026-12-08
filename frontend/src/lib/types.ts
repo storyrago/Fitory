@@ -42,6 +42,7 @@ export type ProductDetail = {
   subTypeName: string;
   fit: string;
   fitName: string;
+  silhouette: string | null;
   listPrice: number;
   discountRate: number;
   salePrice: number;

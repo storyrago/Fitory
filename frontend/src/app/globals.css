@@ -64,3 +64,21 @@ th { background: #f7f7f7; }
 .address-list { list-style: none; padding: 0; }
 .address-list li { border: 1px solid #ddd; padding: 12px; margin-bottom: 8px; }
 .address-list .actions { display: flex; gap: 8px; margin-top: 8px; }
+.field select { width: 100%; padding: 10px; border: 1px solid #ccc; background: #fff; }
+.form-actions { display: flex; gap: 8px; }
+.form-actions .secondary, .form a.secondary { padding: 12px 20px; display: inline-block; }
+.muted { color: #666; font-size: 13px; }
+
+.size-card { border: 1px solid #ddd; padding: 16px; margin: 24px 0; }
+.size-card h2 { margin: 0 0 8px; font-size: 16px; }
+.size-card p { margin: 6px 0; }
+.size-card .headline strong { font-size: 18px; }
+.size-card .choices { display: flex; gap: 8px; margin: 8px 0; }
+.size-card .choices button { background: #fff; border: 1px solid #111; padding: 6px 12px; }
+.size-card .choices button[aria-pressed='true'] { background: #111; color: #fff; }
+.size-card .differences { margin: 6px 0; padding-left: 18px; font-size: 14px; }
+.size-change { border-top: 1px solid #eee; margin-top: 12px; padding-top: 8px; }
+.size-ladder { display: block; width: 100%; max-width: 320px; margin: 8px 0; }
+.garment-list { list-style: none; padding: 0; margin: 8px 0; }
+.garment-list li { padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+.garment-list input { margin-right: 6px; }

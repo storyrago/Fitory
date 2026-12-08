@@ -4,6 +4,7 @@ import type { ErrorBody } from './types';
 const MEMBER_URL = process.env.MEMBER_URL ?? 'http://localhost:8081';
 const PRODUCT_URL = process.env.PRODUCT_URL ?? 'http://localhost:8082';
 const ORDER_URL = process.env.ORDER_URL ?? 'http://localhost:8083';
+const SIZE_URL = process.env.SIZE_URL ?? 'http://localhost:8085';
 
 export class ApiError extends Error {
   constructor(
@@ -44,4 +45,8 @@ export function productApi<T>(path: string): Promise<T> {
 
 export function orderApi<T>(path: string): Promise<T> {
   return call<T>(ORDER_URL, path);
+}
+
+export function sizeApi<T>(path: string): Promise<T> {
+  return call<T>(SIZE_URL, path);
 }

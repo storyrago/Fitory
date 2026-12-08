@@ -206,6 +206,7 @@ services:
       MEMBER_URL: http://member:8080
       PRODUCT_URL: http://product:8080
       ORDER_URL: http://order:8080
+      SIZE_URL: http://size:8080
 
   nginx:
     image: nginx:1.30-alpine
@@ -218,6 +219,7 @@ services:
       - member
       - product
       - order
+      - size
       - frontend
 
 volumes:

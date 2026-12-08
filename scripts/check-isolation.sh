@@ -143,6 +143,17 @@ check "payment가 살아나면 취소가 끝난다" COMPLETED "$(cancel_status)"
 check "주문이 취소 완료된다" CANCELLED "$(order_status)"
 rm -f "$ADMIN_JAR"
 
+echo "== size를 내린다 =="
+PRODUCT_ID=$(curl -s "$BASE/api/products?category=TOP&sort=latest&page=1" \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["items"][0]["id"])')
+docker compose stop size > /dev/null 2>&1
+check "상품 상세가 뜬다" 200 "$(code -b "$JAR" $BASE/products/$PRODUCT_ID)"
+check "사이즈 관리 화면이 뜬다" 200 "$(code -b "$JAR" $BASE/mypage/size)"
+check "평소 사이즈 입력 화면이 뜬다" 200 "$(code -b "$JAR" "$BASE/onboarding/size?next=%2F")"
+check_down "추천 API는 응답하지 않는다" "$(code -b "$JAR" "$BASE/api/sizes/recommendations?productId=$PRODUCT_ID")"
+docker compose start size > /dev/null 2>&1
+wait_for "$BASE/api/sizes/recommendations?productId=$PRODUCT_ID"
+
 rm -f "$JAR"
 [ $fail -eq 0 ] && echo "모두 통과" || echo "실패한 항목이 있습니다"
 exit $fail
