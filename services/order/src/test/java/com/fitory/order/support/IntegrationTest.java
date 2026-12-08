@@ -51,7 +51,7 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void setUpBase() {
-        jdbc.sql("TRUNCATE order_cancellation_lines, order_cancellations, order_lines, orders, cart_items RESTART IDENTITY").update();
+        jdbc.sql("TRUNCATE order_outbox, order_cancellation_lines, order_cancellations, order_lines, orders, cart_items RESTART IDENTITY").update();
         catalog.reset();
         addressBook.reset();
         starter.reset();
