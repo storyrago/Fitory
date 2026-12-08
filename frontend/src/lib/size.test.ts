@@ -153,7 +153,7 @@ test('U7 사다리: 눈금 위치, 끝 밖 자르기, 겹치는 점은 윗줄로
 });
 
 test('U8 평소 사이즈만 쓴 바지는 추천 사이즈의 허벅지 단면을 보여 준다', () => {
-  const chart = [
+  const chart: { label: string; values: Record<string, number> }[] = [
     { label: '30', values: { WAIST: 40, THIGH: 30 } },
     { label: '32', values: { WAIST: 42, THIGH: 31.5 } },
     { label: '34', values: { WAIST: 44 } },
