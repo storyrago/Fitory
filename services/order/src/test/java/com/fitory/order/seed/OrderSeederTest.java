@@ -1,0 +1,148 @@
+package com.fitory.order.seed;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fitory.order.application.ProductCatalog;
+import com.fitory.order.support.IntegrationTest;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** 설계서 11장. 여러 벌 구매 회원의 확정 주문과 그 이벤트를 넣는다. */
+class OrderSeederTest extends IntegrationTest {
+
+    private static final String DEMO_EMAIL = "demo-multi@fitory.com";
+    private static final long MEMBER = 77;
+
+    private final JsonMapper mapper = new JsonMapper();
+
+    @Autowired
+    ProductCatalog productCatalog;
+
+    @Autowired
+    OrderSeedWriter writer;
+
+    private FakeSeedSource source;
+
+    @BeforeEach
+    void setUp() {
+        source = new FakeSeedSource();
+    }
+
+    private OrderSeeder seeder() {
+        return new OrderSeeder(source, productCatalog, writer, DEMO_EMAIL, Duration.ofMillis(10), Duration.ofSeconds(1));
+    }
+
+    /** 모든 품목에 501부터 옵션 번호를 붙이고 catalog에도 넣는다. */
+    private void givenAllVariants() {
+        long next = 501;
+        for (OrderSeeder.DemoOrder order : OrderSeeder.DEMO_ORDERS) {
+            for (OrderSeeder.Pick pick : order.picks()) {
+                source.variant(pick.subType(), pick.fit(), next);
+                catalog.put(variantInfo(next, 20000, "ON_SALE", "AVAILABLE"));
+                next++;
+            }
+        }
+    }
+
+    private int count(String sql) {
+        return jdbc.sql(sql).query(Integer.class).single();
+    }
+
+    @Test
+    void D1_여러_벌_구매_회원의_확정_주문과_확정_이벤트를_넣는다() {
+        source.member(DEMO_EMAIL, MEMBER);
+        givenAllVariants();
+
+        assertThat(seeder().seedOnce()).isTrue();
+
+        assertThat(count("SELECT count(*) FROM orders WHERE member_id = 77")).isEqualTo(8);
+        assertThat(count("SELECT count(*) FROM orders WHERE status = 'CONFIRMED' AND workflow_started AND NOT from_cart"))
+                .isEqualTo(8);
+        assertThat(jdbc.sql("SELECT min(created_at) FROM orders").query(OffsetDateTime.class).single().toInstant())
+                .isEqualTo(Instant.parse("2026-03-02T01:00:00Z"));
+        assertThat(count("SELECT count(*) FROM order_lines")).isEqualTo(9);
+        assertThat(count("SELECT count(*) FROM order_lines WHERE quantity = 2")).isEqualTo(1);
+
+        List<Map<String, Object>> events = jdbc.sql(
+                "SELECT aggregate_id, type, payload::text AS payload, published_at FROM order_outbox").query().listOfRows();
+        assertThat(events).hasSize(8);
+        for (Map<String, Object> e : events) {
+            assertThat(e.get("type")).isEqualTo("ORDER_CONFIRMED");
+            assertThat(e.get("published_at")).isNull();
+            JsonNode p = mapper.readTree((String) e.get("payload"));
+            assertThat(p.get("memberId").asLong()).isEqualTo(MEMBER);
+            int lines = jdbc.sql("SELECT count(*) FROM order_lines WHERE order_id = ?")
+                    .param(e.get("aggregate_id")).query(Integer.class).single();
+            assertThat(p.get("lines").size()).isEqualTo(lines);
+        }
+        assertThat(Set.copyOf(source.requestedCategories)).containsExactlyInAnyOrder("TOP", "BOTTOM", "OUTER");
+    }
+
+    @Test
+    void D2_두_번_실행해도_한_번만_넣는다() {
+        source.member(DEMO_EMAIL, MEMBER);
+        givenAllVariants();
+        seeder().seedOnce();
+
+        assertThat(seeder().seedOnce()).isTrue();
+
+        assertThat(count("SELECT count(*) FROM orders")).isEqualTo(8);
+        assertThat(count("SELECT count(*) FROM order_outbox")).isEqualTo(8);
+    }
+
+    @Test
+    void D3_시연_회원이_아직_없으면_넣지_않는다() {
+        givenAllVariants();
+
+        assertThat(seeder().seedOnce()).isFalse();
+
+        assertThat(count("SELECT count(*) FROM orders")).isZero();
+        assertThat(count("SELECT count(*) FROM order_outbox")).isZero();
+    }
+
+    @Test
+    void D4_상품을_하나라도_찾지_못하면_넣지_않는다() {
+        source.member(DEMO_EMAIL, MEMBER);
+        givenAllVariants();
+        source.removeVariant("JACKET", "REGULAR");
+
+        assertThat(seeder().seedOnce()).isFalse();
+
+        assertThat(count("SELECT count(*) FROM orders")).isZero();
+        assertThat(count("SELECT count(*) FROM order_outbox")).isZero();
+    }
+
+    @Test
+    void D5_옵션_정보를_받지_못하면_넣지_않는다() {
+        source.member(DEMO_EMAIL, MEMBER);
+        givenAllVariants();
+        catalog.remove(501);
+
+        assertThat(seeder().seedOnce()).isFalse();
+
+        assertThat(count("SELECT count(*) FROM orders")).isZero();
+    }
+
+    @Test
+    void D6_시연_주문은_세_카테고리와_여러_핏과_셔츠를_섞는다() {
+        List<OrderSeeder.Pick> picks = OrderSeeder.DEMO_ORDERS.stream()
+                .flatMap(o -> o.picks().stream()).toList();
+
+        assertThat(picks.stream().map(OrderSeeder.Pick::category).collect(Collectors.toSet()))
+                .containsExactlyInAnyOrder("TOP", "BOTTOM", "OUTER");
+        assertThat(picks.stream().map(OrderSeeder.Pick::fit).collect(Collectors.toSet())).hasSizeGreaterThanOrEqualTo(3);
+        assertThat(picks).extracting(OrderSeeder.Pick::subType).contains("SHIRT");
+        assertThat(OrderSeeder.DEMO_ORDERS).extracting(OrderSeeder.DemoOrder::no)
+                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8);
+    }
+}
