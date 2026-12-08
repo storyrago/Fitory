@@ -106,6 +106,82 @@ class RecommenderTest {
         assertThat(r.sizes()).containsExactly("XL");
     }
 
+    /** 가슴과 총장이 모두 한 칸 2cm인 반팔티 레귤러. 위치 p인 옷은 가슴 50 + 2p, 총장 68 + 2p. */
+    private static final TargetProduct TWO_ITEM_TEE = top(SubType.SHORT_SLEEVE_TEE, Fit.REGULAR,
+            sizes("S", "M", "L", "XL").item(CHEST, 50, 52, 54, 56).item(TOTAL_LENGTH, 68, 70, 72, 74).build());
+
+    private static Candidate tee(long id, double chest, double length) {
+        return garment(id, SubType.SHORT_SLEEVE_TEE, Fit.REGULAR, cm(CHEST, chest, TOTAL_LENGTH, length));
+    }
+
+    @Test
+    void 한_부위가_끝에서_한_칸_넘게_벗어나면_한_칸으로_자른다() {
+        // 총장 44는 S보다 12칸 아래지만 -1로 잘린다. 가슴은 1.5 → (1.5 - 1) ÷ 2
+        RecommendationResult below = recommend(TWO_ITEM_TEE, tee(1, 53, 44));
+        // 총장 100은 XL보다 13칸 위지만 XL + 1 = 4로 잘린다 → (1.5 + 4) ÷ 2
+        RecommendationResult above = recommend(TWO_ITEM_TEE, tee(1, 53, 100));
+
+        assertThat(below.ladder().position()).isCloseTo(0.25, within(1e-9));
+        assertThat(below.status()).isEqualTo(RecommendationStatus.RECOMMENDED);
+        assertThat(below.sizes()).containsExactly("S");
+        assertThat(above.ladder().position()).isCloseTo(2.75, within(1e-9));
+    }
+
+    @Test
+    void 끝에서_정확히_한_칸까지는_자르지_않는다() {
+        RecommendationResult r = recommend(TWO_ITEM_TEE, tee(1, 53, 76));
+
+        assertThat(r.ladder().position()).isCloseTo((1.5 + 4.0) / 2, within(1e-9));
+    }
+
+    @Test
+    void 모든_부위가_끝에서_멀리_벗어나면_옷_위치는_끝에서_한_칸이고_범위_밖이다() {
+        // 가슴과 총장이 모두 XL + 3칸. 부위마다 XL + 1로 잘려도 0.5칸을 넘으므로 범위 밖 판정은 그대로 나온다
+        RecommendationResult tooSmall = recommend(TWO_ITEM_TEE, tee(1, 62, 80));
+        // 모두 S - 3칸
+        RecommendationResult tooLarge = recommend(TWO_ITEM_TEE, tee(1, 44, 62));
+
+        assertThat(tooSmall.ladder().position()).isCloseTo(4.0, within(1e-9));
+        assertThat(tooSmall.status()).isEqualTo(RecommendationStatus.TOO_SMALL);
+        assertThat(tooSmall.sizes()).containsExactly("XL");
+        assertThat(tooLarge.ladder().position()).isCloseTo(-1.0, within(1e-9));
+        assertThat(tooLarge.status()).isEqualTo(RecommendationStatus.TOO_LARGE);
+        assertThat(tooLarge.sizes()).containsExactly("S");
+    }
+
+    @Test
+    void 자르는_칸_수는_설정값을_따른다() {
+        RecommendationPolicy d = RecommendationPolicy.defaults();
+        Recommender wide = new Recommender(new RecommendationPolicy(d.closeFractionMin(), d.closeFractionMax(),
+                d.closeWeightShare(), d.outOfRangeSteps(), d.minStepCm(), d.shirtChestCm(), 2.0,
+                d.fitSteps(), d.weights()));
+
+        RecommendationResult r = wide.recommend(TWO_ITEM_TEE, List.of(tee(1, 53, 44)), Optional.empty());
+
+        assertThat(r.ladder().position()).isCloseTo((1.5 - 2.0) / 2, within(1e-9));
+    }
+
+    @Test
+    void 재킷_기록으로_코트를_보면_총장을_빼고_잰다() {
+        // 통합 환경에서 본 사례. 총장을 넣으면 (69 - 100.5) ÷ 2.5 = -12.6칸이 되어 "S도 큼"이 나왔다
+        TargetProduct coat = new TargetProduct(Category.OUTER, SubType.COAT, Fit.REGULAR, ShoulderType.NORMAL, null,
+                sizes("S", "M", "L", "XL", "XXL")
+                        .item(TOTAL_LENGTH, 100.5, 103, 105.5, 108, 110.5)
+                        .item(SHOULDER, 46.5, 48, 49.5, 51, 52.5)
+                        .item(CHEST, 54, 57, 60, 63, 66)
+                        .item(SLEEVE, 61, 62, 63, 64, 65).build());
+        Candidate jacket = garment(9, SubType.JACKET, Fit.REGULAR,
+                cm(CHEST, 58.5, SHOULDER, 49.0, SLEEVE, 62.5, TOTAL_LENGTH, 69.0));
+
+        RecommendationResult r = recommend(coat, jacket);
+
+        // 가슴 1.5, 어깨 1.667, 소매 1.5의 평균
+        assertThat(r.ladder().position()).isCloseTo(14.0 / 9, within(1e-9));
+        assertThat(r.status()).isEqualTo(RecommendationStatus.CLOSE);
+        assertThat(r.sizes()).containsExactly("M", "L");
+        assertThat(r.missingItems()).containsExactly(TOTAL_LENGTH);
+    }
+
     @Test
     void 간격이_0인_부위는_쓰지_않고_비교하지_못한_항목으로_알린다() {
         TargetProduct product = top(SubType.SHORT_SLEEVE_TEE, Fit.REGULAR, sizes("S", "M", "L", "XL")

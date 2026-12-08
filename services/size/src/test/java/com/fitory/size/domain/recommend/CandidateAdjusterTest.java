@@ -207,6 +207,21 @@ class CandidateAdjusterTest {
         assertThat(adjuster.adjust(shortSleeve, tee(Fit.REGULAR)).values()).containsOnlyKeys(CHEST, SLEEVE);
     }
 
+    @Test
+    void 둘_중_하나만_코트이면_총장을_뺀다() {
+        Candidate jacket = garment(1, SubType.JACKET, Fit.REGULAR, cm(CHEST, 58.5, TOTAL_LENGTH, 69.0));
+        Candidate coat = garment(2, SubType.COAT, Fit.REGULAR, cm(CHEST, 60.0, TOTAL_LENGTH, 105.5));
+        TargetProduct coatProduct = new TargetProduct(Category.OUTER, SubType.COAT, Fit.REGULAR,
+                ShoulderType.NORMAL, null, ANY_TOP);
+        TargetProduct jacketProduct = new TargetProduct(Category.OUTER, SubType.JACKET, Fit.REGULAR,
+                ShoulderType.NORMAL, null, ANY_TOP);
+
+        assertThat(adjuster.adjust(jacket, coatProduct).values()).containsOnlyKeys(CHEST);
+        assertThat(adjuster.adjust(coat, jacketProduct).values()).containsOnlyKeys(CHEST);
+        assertThat(adjuster.adjust(coat, coatProduct).values()).containsOnlyKeys(CHEST, TOTAL_LENGTH);
+        assertThat(adjuster.adjust(jacket, jacketProduct).values()).containsOnlyKeys(CHEST, TOTAL_LENGTH);
+    }
+
     // 가중치 (6.5)
 
     @Test
