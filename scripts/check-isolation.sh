@@ -75,6 +75,16 @@ check_down "주문 API는 응답하지 않는다" "$(code -b "$JAR" $BASE/api/ca
 docker compose start order > /dev/null 2>&1
 for _ in $(seq 1 60); do [ "$(code -b "$JAR" $BASE/api/carts/me)" = "200" ] && break; sleep 2; done
 
+echo "== size를 내린다 =="
+docker compose stop size > /dev/null 2>&1
+check "상품 목록이 뜬다" 200 "$(code "$BASE/products?category=TOP&sort=latest&page=1")"
+check "상품 상세가 뜬다" 200 "$(code $BASE/products/1)"
+check "로그인이 된다" 204 "$(code -c "$JAR" -X POST $BASE/api/auth/login \
+  -H 'Content-Type: application/json' -d '{"email":"test@fitory.com","password":"Test1234!"}')"
+check "장바구니 API가 된다" 200 "$(code -b "$JAR" $BASE/api/carts/me)"
+docker compose start size > /dev/null 2>&1
+for _ in $(seq 1 60); do [ "$(code http://localhost:8085/api/sizes/profile/options)" = "200" ] && break; sleep 2; done
+
 echo "== Temporal을 내린다 =="
 docker compose stop temporal > /dev/null 2>&1
 check "상품 목록이 뜬다" 200 "$(code "$BASE/products?category=TOP&sort=latest&page=1")"
