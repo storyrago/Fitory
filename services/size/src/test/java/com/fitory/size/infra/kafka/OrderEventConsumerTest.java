@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -98,6 +99,12 @@ class OrderEventConsumerTest extends IntegrationTest {
             });
             return found.getFirst();
         }
+    }
+
+    /** DeadLetterLogger의 ERROR 한 줄에 이 키가 들어 있는지 본다. 줄 하나 안에서 함께 맞아야 한다. */
+    private static boolean deadLetterErrorLogged(CapturedOutput output, long orderId) {
+        return Pattern.compile("(?m)^.*ERROR.*DeadLetterLogger.*DLT로 보냈습니다.*키 " + orderId + ",.*$")
+                .matcher(output.getAll()).find();
     }
 
     @Test
@@ -184,8 +191,7 @@ class OrderEventConsumerTest extends IntegrationTest {
         assertThat(products.variantCalls()).isEqualTo(4);
         assertThat(processedCount(eventId)).isZero();
         assertThat(garments.count()).isZero();
-        await().atMost(WAIT).until(() -> output.getAll().contains("DLT로 보냈습니다")
-                && output.getAll().contains("키 " + orderId));
+        await().atMost(WAIT).until(() -> deadLetterErrorLogged(output, orderId));
 
         products.down(false);
         products.put(OrderEventHandlerTest.tee(45));
@@ -208,12 +214,15 @@ class OrderEventConsumerTest extends IntegrationTest {
     }
 
     @Test
-    void 깨진_JSON은_재시도하지_않고_DLT로_간다() throws Exception {
+    void 깨진_JSON은_재시도하지_않고_DLT로_간다(CapturedOutput output) throws Exception {
         long orderId = nextId();
 
         send(orderId, "{깨진");
 
         assertThat(awaitDeadLetter(Long.toString(orderId)).value()).isEqualTo("{깨진");
+        await().atMost(WAIT).until(() -> deadLetterErrorLogged(output, orderId));
+        // 재시도 WARN은 첫 실패에도 한 번(1번째) 남는다. 다시 시도했다면 간격(100ms) 뒤에 2번째 이상이 DLT보다 먼저 남는다
+        assertThat(output.getAll()).doesNotContainPattern("주문 이벤트 처리 실패 (?:[2-9]|\\d{2,})번째\\. 키 " + orderId + ":");
         assertThat(products.variantCalls()).isZero();
     }
 }
