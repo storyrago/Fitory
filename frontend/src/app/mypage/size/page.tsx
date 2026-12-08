@@ -30,8 +30,8 @@ export default async function SizeManagePage() {
       <section aria-labelledby="garments-heading">
         <h2 id="garments-heading">내 기준 옷</h2>
         <p className="muted">
-          구매한 옷은 모두 사이즈 추천에 쓰입니다. 지금 몸에 맞지 않는 옷은 체크를 해제하세요. 모두 취소된 옷은 쓰지
-          않습니다.
+          구매한 옷은 모두 사이즈 추천에 쓰입니다. 지금 몸에 맞지 않는 옷은 체크를 해제하세요. 모두 취소된 옷은 목록에
+          나오지 않습니다.
         </p>
         {CATEGORIES.map((c) => (
           <div key={c}>

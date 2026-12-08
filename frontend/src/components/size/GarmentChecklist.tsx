@@ -7,7 +7,7 @@ import type { CategoryCode } from '@/lib/types';
 
 type Props = { category: CategoryCode; onChanged?: () => void };
 
-/** 같은 카테고리의 기준 옷. 체크를 해제한 옷은 추천에 쓰지 않는다. 모두 취소된 옷은 바꿀 수 없다. */
+/** 같은 카테고리의 기준 옷. 체크를 해제한 옷은 추천에 쓰지 않는다. 모두 취소된 옷은 size가 목록에서 빼고 준다. */
 export default function GarmentChecklist({ category, onChanged }: Props) {
   const [garments, setGarments] = useState<ReferenceGarment[] | null>(null);
   const [error, setError] = useState('');
@@ -63,14 +63,13 @@ export default function GarmentChecklist({ category, onChanged }: Props) {
         {garments.map((g) => (
           <li key={g.id}>
             <label>
-              <input type="checkbox" id={`garment-${g.id}`} checked={g.included && g.remainingQuantity > 0}
-                     disabled={g.remainingQuantity === 0} onChange={(e) => toggle(g, e.target.checked)} />
+              <input type="checkbox" id={`garment-${g.id}`} checked={g.included}
+                     onChange={(e) => toggle(g, e.target.checked)} />
               {garmentLabel(g)}
             </label>
             <span className="muted">
               {' '}
               · {fitLabel(category, g.fit)} · {g.purchasedAt.slice(0, 10)} 구매
-              {g.remainingQuantity === 0 && ' · 모두 취소되어 추천에 쓰지 않음'}
             </span>
           </li>
         ))}
