@@ -1,5 +1,5 @@
 -- 표준 사이즈표. 몸 둘레 cm.
--- 근거: docs/superpowers/research/size-standards.md 1.2절, 6절. KS K 0050 표 원문은 보지 못했고 논문 재인용 값이다.
+-- 근거: README의 사이즈 추천 근거 표. KS K 0050 표 원문은 보지 못했고 논문 재인용 값이다.
 -- 문자 호칭은 KS K 0050에 있는 M·L·XL만 둔다(S·XXL은 표준에 없다).
 -- 값을 바꾸면 README 근거 표를 먼저 고친다.
 INSERT INTO size_charts (system, label, item, min_cm, max_cm, source) VALUES
@@ -31,7 +31,7 @@ INSERT INTO size_charts (system, label, item, min_cm, max_cm, source) VALUES
     ('KR_BOTTOM_INCH', '35', 'WAIST', 87.6, 90.2, '라벨 목록·입력 검사용(라벨 인치 × 2.54 ± 1.27). KS에는 인치 표기가 없다. 계산 식 (라벨 + 1.75) × 2.54 ÷ 2는 가설'),
     ('KR_BOTTOM_INCH', '36', 'WAIST', 90.2, 92.7, '라벨 목록·입력 검사용(라벨 인치 × 2.54 ± 1.27). KS에는 인치 표기가 없다. 계산 식 (라벨 + 1.75) × 2.54 ÷ 2는 가설');
 
--- 둘레 여유분 cm. 근거: docs/superpowers/research/size-standards.md 3절.
+-- 둘레 여유분 cm. 근거: README의 사이즈 추천 근거 표.
 -- 출처가 없는 칸은 설계서 6.3의 핏 단계 차이(단면 cm)를 둘레(×2)로 바꿔 쌓았다. hypothesis = true
 INSERT INTO fit_eases (category, fit, item, ease_cm, source, hypothesis) VALUES
     ('TOP', 'SLIM',      'CHEST',  6.0, '셔츠 슬림핏 가슴 여유 기준 6. 김민정·김미올·박선경 2014, 복식문화연구 22(2)', false),
