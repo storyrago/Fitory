@@ -7,9 +7,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-// 이벤트 재시도 간격을 줄여 DLT 테스트가 오래 걸리지 않게 한다. 횟수(3번)는 실제 설정 그대로다
+// 이벤트 재시도 간격을 줄여 DLT 테스트와 product 장애 테스트가 오래 걸리지 않게 한다. 횟수(3번)는 실제 설정 그대로다
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "fitory.kafka.retry.initial-interval=100ms")
+        properties = {
+                "fitory.kafka.retry.initial-interval=100ms",
+                "size.events.unavailable-retry.initial-interval=50ms",
+                "size.events.unavailable-retry.max-interval=200ms"})
 @Import({TestcontainersConfiguration.class, FakeBeans.class})
 public abstract class IntegrationTest {
 

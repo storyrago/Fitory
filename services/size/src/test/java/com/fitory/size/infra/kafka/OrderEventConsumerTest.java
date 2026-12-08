@@ -101,6 +101,22 @@ class OrderEventConsumerTest extends IntegrationTest {
         }
     }
 
+    /** DLT를 처음부터 읽어 주어진 시간 안에 이 키의 메시지가 보이는지 본다. */
+    private boolean deadLetterArrives(String key, Duration within) {
+        try (Consumer<String, String> consumer = consumerFactory.createConsumer("test-dlt-" + UUID.randomUUID(), null)) {
+            consumer.subscribe(List.of(KafkaTopics.ORDER_EVENTS_DLT));
+            long deadline = System.nanoTime() + within.toNanos();
+            while (System.nanoTime() < deadline) {
+                for (ConsumerRecord<String, String> r : consumer.poll(Duration.ofMillis(200))) {
+                    if (key.equals(r.key())) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+    }
+
     /** DeadLetterLogger의 ERROR 한 줄에 이 키가 들어 있는지 본다. 줄 하나 안에서 함께 맞아야 한다. */
     private static boolean deadLetterErrorLogged(CapturedOutput output, long orderId) {
         return Pattern.compile("(?m)^.*ERROR.*DeadLetterLogger.*DLT로 보냈습니다.*키 " + orderId + ",.*$")
@@ -178,27 +194,32 @@ class OrderEventConsumerTest extends IntegrationTest {
     }
 
     @Test
-    void product가_계속_실패하면_DLT로_가고_다음_이벤트는_처리된다(CapturedOutput output) throws Exception {
+    void product가_오래_실패해도_DLT로_가지_않고_살아나면_처리된다(CapturedOutput output) throws Exception {
         products.down(true);
         long orderId = nextId();
         UUID eventId = UUID.randomUUID();
-        String json = confirmedJson(eventId, orderId, new ConfirmedLine(nextId(), 45, 1));
-
-        send(orderId, json);
-        ConsumerRecord<String, String> dead = awaitDeadLetter(Long.toString(orderId));
-
-        assertThat(dead.value()).isEqualTo(json);
-        assertThat(products.variantCalls()).isEqualTo(4);
-        assertThat(processedCount(eventId)).isZero();
-        assertThat(garments.count()).isZero();
-        await().atMost(WAIT).until(() -> deadLetterErrorLogged(output, orderId));
-
-        products.down(false);
-        products.put(OrderEventHandlerTest.tee(45));
         UUID next = UUID.randomUUID();
-        send(orderId, confirmedJson(next, orderId, new ConfirmedLine(nextId(), 45, 1)));
+
+        send(orderId, confirmedJson(eventId, orderId, new ConfirmedLine(nextId(), 45, 1)));
+        // 같은 키라 같은 파티션으로 간다. 앞 이벤트가 재시도하는 동안 기다려야 한다
+        send(orderId, confirmedJson(next, orderId, new ConfirmedLine(nextId(), 46, 1)));
+
+        // 예전 한도(처음 1번 + 재시도 3번 = 4번)를 넘겨도 계속 다시 시도한다
+        await().atMost(WAIT).until(() -> products.variantCalls() >= 8);
+        assertThat(processedCount(eventId)).isZero();
+        assertThat(processedCount(next)).isZero();
+        assertThat(garments.count()).isZero();
+        assertThat(output.getAll()).containsPattern("WARN.*주문 이벤트 처리 실패 5번째\\. 키 " + orderId + ":.*다음 간격 200ms");
+
+        products.put(OrderEventHandlerTest.tee(45));
+        products.put(OrderEventHandlerTest.tee(46));
+        products.down(false);
+
+        awaitProcessed(eventId);
         awaitProcessed(next);
-        assertThat(garments.count()).isEqualTo(1);
+        assertThat(garments.count()).isEqualTo(2);
+        assertThat(deadLetterArrives(Long.toString(orderId), Duration.ofSeconds(2))).isFalse();
+        assertThat(deadLetterErrorLogged(output, orderId)).isFalse();
     }
 
     @Test
@@ -219,7 +240,7 @@ class OrderEventConsumerTest extends IntegrationTest {
     }
 
     @Test
-    void 기준_옷이_없는_취소_이벤트는_DLT로_간다() throws Exception {
+    void 기준_옷이_없는_취소_이벤트는_세_번_다시_한_뒤_DLT로_간다(CapturedOutput output) throws Exception {
         long orderId = nextId();
         UUID eventId = UUID.randomUUID();
         String json = cancelledJson(eventId, orderId, 9, nextId(), 1);
@@ -227,6 +248,10 @@ class OrderEventConsumerTest extends IntegrationTest {
         send(orderId, json);
 
         assertThat(awaitDeadLetter(Long.toString(orderId)).value()).isEqualTo(json);
+        await().atMost(WAIT).until(() -> deadLetterErrorLogged(output, orderId));
+        // 처음 1번 + 재시도 3번 = 실패 4번. 그 뒤로는 다시 하지 않는다
+        assertThat(output.getAll()).containsPattern("주문 이벤트 처리 실패 4번째\\. 키 " + orderId + ":");
+        assertThat(output.getAll()).doesNotContainPattern("주문 이벤트 처리 실패 5번째\\. 키 " + orderId + ":");
         assertThat(processedCount(eventId)).isZero();
     }
 
