@@ -91,7 +91,7 @@ export default function SizeProfileForm({ options, initial, next }: Props) {
       <SizeSelect id="topSize" label="상의 사이즈" value={top} onChange={setTop} systems={TOP_SYSTEMS} options={options} />
       <SizeSelect id="bottomSize" label="바지 사이즈" value={bottom} onChange={setBottom} systems={BOTTOM_SYSTEMS}
                   options={options} />
-      {/* 문자 표기는 KS K 0050에 있는 M·L·XL만 받는다(설계서 1.3). */}
+      {/* 문자 표기는 KS K 0050에 있는 M·L·XL만 받는다. */}
       <p className="muted">S나 XXL을 입는다면 상의는 숫자(90, 110), 바지는 허리 인치로 고릅니다.</p>
       <div className="field">
         <label htmlFor="usualFit">주로 입는 핏 (선택)</label>

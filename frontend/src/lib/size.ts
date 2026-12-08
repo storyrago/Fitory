@@ -60,7 +60,7 @@ export type LadderDot = { key: string; x: number; row: number; hollow: boolean; 
 
 const CATEGORY: Record<CategoryCode, string> = { TOP: '상의', OUTER: '아우터', BOTTOM: '바지' };
 
-// 설계서 3.2. fit 값은 같고 바지만 이름이 다르다
+// fit 값은 같고 바지만 이름이 다르다
 const FIT_TOP: Record<Fit, string> = { SLIM: '슬림', REGULAR: '레귤러', SEMI_OVER: '세미오버', OVER: '오버' };
 const FIT_BOTTOM: Record<Fit, string> = { SLIM: '슬림', REGULAR: '레귤러', SEMI_OVER: '세미와이드', OVER: '와이드' };
 
@@ -196,8 +196,10 @@ export function headline(rec: Recommendation): string {
   }
 }
 
-/** 카드 첫 줄의 근거 부분. 평소 사이즈만 썼으면 길이(바지는 허벅지·길이)를 반영하지 못했다고 알린다. */
-export function basisText(rec: Recommendation, category: CategoryCode): string {
+/**
+ * 카드 첫 줄의 근거 부분. 평소 사이즈만 쓴 경우 반영하지 못한 부위는 missingText가 따로 알린다.
+ */
+export function basisText(rec: Recommendation): string {
   const basis = rec.basis;
   if (!basis) {
     return '';
@@ -207,12 +209,36 @@ export function basisText(rec: Recommendation, category: CategoryCode): string {
       ? `구매한 옷 ${basis.garmentCount}벌과 평소 사이즈 기준`
       : `구매한 옷 ${basis.garmentCount}벌 기준`;
   }
-  if (basis.usesUsualSize) {
-    return category === 'BOTTOM'
-      ? '평소 사이즈 기준 · 허벅지·길이는 구매 기록이 생기면 반영'
-      : '평소 사이즈 기준 · 길이는 구매 기록이 생기면 반영';
+  return basis.usesUsualSize ? '평소 사이즈 기준' : '';
+}
+
+/** 기준 옷 없이 평소 사이즈만 썼는가. */
+export function usesUsualSizeOnly(rec: Recommendation): boolean {
+  return rec.basis !== null && rec.basis.garmentCount === 0 && rec.basis.usesUsualSize;
+}
+
+/**
+ * 비교하지 못한 부위. missingItems는 쓰인 기록 중 어느 것과도 비교하지 못한 부위만 담는다.
+ * 한 벌이라도 비교한 부위는 여기 나오지 않는다.
+ */
+export function missingText(rec: Recommendation): string {
+  const missing = rec.missingItems ?? [];
+  if (missing.length === 0) {
+    return '';
   }
-  return '';
+  const items = missing.map(itemLabel).join(', ');
+  return usesUsualSizeOnly(rec)
+    ? `평소 사이즈로는 비교하지 못한 항목: ${items} · 구매 기록이 생기면 반영`
+    : `어느 기록과도 비교하지 못한 항목: ${items}`;
+}
+
+/** FREE 상품의 cm 차이 앞에 붙는 말. 무엇과 비교했는지는 근거에 따라 다르다. */
+export function differenceIntro(rec: Recommendation): string {
+  const basis = rec.basis;
+  if (!basis || basis.garmentCount === 0) {
+    return basis?.usesUsualSize ? '이 상품이 평소 사이즈보다' : '';
+  }
+  return basis.usesUsualSize ? '이 상품이 구매한 옷과 평소 사이즈보다' : '이 상품이 구매한 옷보다';
 }
 
 function cmText(value: number): string {
@@ -232,7 +258,19 @@ export function summaryText(summary: RecommendationSummary): string {
   return `작은 쪽 ${summary.smallerCount}벌 / 큰 쪽 ${summary.largerCount}벌`;
 }
 
-export function noDataText(reason: NoDataReason | null): string {
+/** [바꾸기]의 "작은 쪽 n벌 / 큰 쪽 m벌"을 보여 줄지. 기준 옷 없이 평소 사이즈만 썼으면 셀 옷이 없다. */
+export function showsSummary(rec: Recommendation): boolean {
+  return rec.summary !== null && (rec.basis?.garmentCount ?? 0) > 0;
+}
+
+/**
+ * 추천하지 않는 이유. hasGarments는 이 카테고리에 구매한 옷이 있는지(추천에서 뺀 옷 포함)다.
+ * 옷이 있는데 후보가 비었다면 모두 추천에서 뺀 것이다.
+ */
+export function noDataText(reason: NoDataReason | null, hasGarments = false): string {
+  if (hasGarments && (reason === 'NO_PROFILE' || reason === 'OUTER_NEEDS_PURCHASE')) {
+    return '구매한 옷을 모두 추천에서 뺐습니다. [바꾸기]에서 다시 넣을 수 있습니다';
+  }
   switch (reason) {
     case 'NO_PROFILE':
       return '평소 사이즈를 입력하면 추천합니다';
@@ -243,22 +281,57 @@ export function noDataText(reason: NoDataReason | null): string {
   }
 }
 
+/** 평소 사이즈 입력 링크를 보여 줄지. 구매한 옷을 모두 뺀 사람에게는 [바꾸기]를 먼저 안내한다. */
+export function showsProfileLink(rec: Recommendation, hasGarments = false): boolean {
+  return rec.status === 'NO_DATA' && rec.noDataReason === 'NO_PROFILE' && !hasGarments;
+}
+
 /**
  * [바꾸기]를 보여 줄지. 기준 옷을 모두 뺀 사람이 다시 넣을 수 있도록 추천하지 않는 경우에도 보여 준다.
- * 평소 사이즈도 기록도 없는 사람(NO_PROFILE)과 비로그인에는 보여 주지 않는다.
+ * 구매한 옷이 하나도 없는 NO_PROFILE과 비로그인에는 보여 주지 않는다.
  */
-export function showsChangeButton(rec: Recommendation): boolean {
+export function showsChangeButton(rec: Recommendation, hasGarments = false): boolean {
   if (rec.status === 'LOGIN_REQUIRED') {
     return false;
   }
-  return !(rec.status === 'NO_DATA' && rec.noDataReason === 'NO_PROFILE');
+  return !(rec.status === 'NO_DATA' && rec.noDataReason === 'NO_PROFILE' && !hasGarments);
+}
+
+/** 한계 문구를 고르는 데 쓰는, 추천에 쓰인 기준 옷의 세부 유형. */
+export type LimitContext = { category: CategoryCode; productSubType: string; includedSubTypes: string[] };
+
+const BANDING_SUB_TYPE = 'TRAINING_PANTS';
+
+/**
+ * 규칙이 보정하지 못하는 조합이면 카드 아래에 붙일 한계 문구. 추천은 그대로 보여 주고 문구만 더한다.
+ * - 아우터: 기준 옷 중 세부 유형이 다른 옷이 있으면 종류마다 품이 달라 결과가 어긋날 수 있다.
+ * - 바지: 보는 상품이나 기준 옷 중 한쪽만 밴딩 허리(트레이닝 팬츠)이거나, 평소 사이즈로 트레이닝 팬츠를 보면
+ *   늘어나기 전 허리 실측을 비교한 것이다.
+ */
+export function limitNotes(rec: Recommendation, ctx: LimitContext): string[] {
+  if (!isLadderStatus(rec.status) && rec.status !== 'SINGLE_SIZE') {
+    return [];
+  }
+  const notes: string[] = [];
+  if (ctx.category === 'OUTER' && ctx.includedSubTypes.some((s) => s !== ctx.productSubType)) {
+    notes.push('다른 종류의 아우터 기록이 섞여 있습니다. 패딩·점퍼·베스트처럼 종류마다 품이 달라 결과가 어긋날 수 있습니다');
+  }
+  if (ctx.category === 'BOTTOM') {
+    const productBanding = ctx.productSubType === BANDING_SUB_TYPE;
+    const mixed = ctx.includedSubTypes.some((s) => (s === BANDING_SUB_TYPE) !== productBanding);
+    const usualOnBanding = productBanding && (rec.basis?.usesUsualSize ?? false);
+    if (mixed || usualOnBanding) {
+      notes.push('밴딩 허리는 늘어나기 전 실측이라 허리 비교가 실제와 다를 수 있습니다');
+    }
+  }
+  return notes;
 }
 
 export function garmentLabel(g: ReferenceGarment): string {
   return `${g.brandName} ${g.productName} (${g.sizeLabel})`;
 }
 
-/** 평소 사이즈만으로 바지를 추천할 때, 추천 사이즈의 허벅지 단면을 보여 준다(설계서 8장). */
+/** 평소 사이즈만으로 바지를 추천할 때, 추천 사이즈의 허벅지 단면을 보여 준다. */
 export function thighNotes(sizes: string[], chart: { label: string; values: Record<string, number> }[]): string[] {
   return sizes.flatMap((size) => {
     const thigh = chart.find((row) => row.label === size)?.values.THIGH;
@@ -304,4 +377,30 @@ export function ladderDots(ladder: Ladder, width = LADDER.width): LadderDot[] {
         name: point.name,
       };
     });
+}
+
+/** 카드에 보이는 글을 한곳에서 정한다. 화면과 문구 매트릭스 테스트가 같이 쓴다. */
+export type CardTexts = {
+  headline: string;
+  basis: string;
+  noData: string;
+  changeButton: boolean;
+  profileLink: boolean;
+  summary: boolean;
+  differenceIntro: string;
+  missing: string;
+};
+
+export function cardTexts(rec: Recommendation, hasGarments: boolean): CardTexts {
+  const noData = rec.status === 'NO_DATA';
+  return {
+    headline: headline(rec),
+    basis: noData ? '' : basisText(rec),
+    noData: noData ? noDataText(rec.noDataReason, hasGarments) : '',
+    changeButton: showsChangeButton(rec, hasGarments),
+    profileLink: showsProfileLink(rec, hasGarments),
+    summary: !noData && showsSummary(rec),
+    differenceIntro: rec.status === 'SINGLE_SIZE' && (rec.differences ?? []).length > 0 ? differenceIntro(rec) : '',
+    missing: noData ? '' : missingText(rec),
+  };
 }

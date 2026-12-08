@@ -114,7 +114,7 @@ test('가입하고 평소 사이즈를 넣으면 상품 상세에 평소 사이�
   await page.getByRole('button', { name: '가입하기' }).click();
 
   await expect(page).toHaveURL(/\/onboarding\/size\?next=%2F$/);
-  // 문자 표기는 M·L·XL만 있다(설계서 1.3).
+  // 문자 표기는 M·L·XL만 있다.
   await expect(page.getByLabel('상의 사이즈').locator('option[value="KR_TOP_LETTER:S"]')).toHaveCount(0);
   await expect(page.getByLabel('상의 사이즈').locator('option[value="KR_TOP_LETTER:XXL"]')).toHaveCount(0);
   await expect(page.getByLabel('바지 사이즈').locator('option[value="KR_BOTTOM_LETTER:S"]')).toHaveCount(0);
@@ -126,7 +126,7 @@ test('가입하고 평소 사이즈를 넣으면 상품 상세에 평소 사이�
 
   await page.goto(`/products/${await firstProductId(page, 'TOP')}`);
   await expect(card(page)).toContainText('평소 사이즈 기준');
-  await expect(card(page)).toContainText('길이는 구매 기록이 생기면 반영');
+  await expect(card(page)).toContainText('평소 사이즈로는 비교하지 못한 항목: 총장');
   await expect(card(page).locator('.ladder-dot[data-usual="true"]')).toHaveCount(1);
 
   await page.goto('/mypage');

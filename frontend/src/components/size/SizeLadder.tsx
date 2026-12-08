@@ -1,7 +1,7 @@
 import { LADDER, ladderDots, ladderTicks, type Ladder } from '@/lib/size';
 
 /**
- * 상품 사이즈표를 가로 눈금으로 그리고, 옷 한 벌당 점 하나를 그 위치에 찍는다(설계서 6.7).
+ * 상품 사이즈표를 가로 눈금으로 그리고, 옷 한 벌당 점 하나를 그 위치에 찍는다.
  * 채운 점은 구매한 옷, 빈 점은 평소 사이즈다. 위치 숫자는 쓰지 않는다.
  */
 export default function SizeLadder({ ladder, highlighted }: { ladder: Ladder; highlighted: string[] }) {

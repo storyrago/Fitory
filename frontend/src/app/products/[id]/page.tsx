@@ -73,7 +73,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           {product.status === 'ON_SALE' && product.stocks.some((s) => s.status !== 'SOLD_OUT') && (
             <AddToCart stocks={product.stocks} />
           )}
-          <SizeRecommendation productId={product.id} category={product.category} sizeChart={product.sizeChart} />
+          <SizeRecommendation productId={product.id} category={product.category} subType={product.subType} sizeChart={product.sizeChart} />
         </div>
       </div>
 
