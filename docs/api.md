@@ -1,6 +1,6 @@
 # API 문서
 
-1-A 단계에서 제공하는 API입니다. 모든 주소는 nginx(`http://localhost:8080`)를 거칩니다. 응답 예시는 시드 데이터로 띄운 서버에서 실제로 받은 값입니다(회원가입 응답의 번호만 예시입니다).
+1-A 단계의 API와 2-A 단계의 사이즈 API입니다. 모든 주소는 nginx(`http://localhost:8080`)를 거칩니다. 응답 예시는 시드 데이터로 띄운 서버에서 실제로 받은 값입니다(회원가입 응답의 번호만 예시입니다).
 
 ## 공통
 
@@ -321,6 +321,126 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | `sizeChart.sizes[].values` | 실측값. 단위는 cm |
 | `stocks[].status` | 재고가 0이면 `SOLD_OUT`, 1~5이면 `LOW`, 6 이상이면 `AVAILABLE` |
 | `stocks[].remaining` | `LOW`일 때만 남은 수량. 그 외에는 null |
+
+## 사이즈 (size 서비스)
+
+사이즈 추천과 그 입력(평소 사이즈, 기준 옷, 근소할 때의 선호)입니다. 계산 방식은 README의 "사이즈 추천"에 있습니다. 추천을 뺀 나머지는 로그인 필요입니다. 오류 형식은 위와 같고, size 서비스의 code는 아래와 같습니다.
+
+| 상태 코드 | code | 경우 |
+|---|---|---|
+| 400 | `INVALID_INPUT` | 입력값이 규칙에 맞지 않음(사이즈표에 없는 라벨, 표기와 라벨 중 하나만 보냄 등) |
+| 401 | `LOGIN_REQUIRED` | 로그인이 필요하거나 만료됨 |
+| 404 | `PRODUCT_NOT_FOUND` | 추천을 요청한 상품이 없음 |
+| 404 | `GARMENT_NOT_FOUND` | 없는 기준 옷이거나 남의 기준 옷 |
+| 503 | `DEPENDENCY_UNAVAILABLE` | 추천 계산 중 product 서비스가 응답하지 않음. 상품 화면은 추천 카드에만 "추천을 불러오지 못했습니다"를 보여 줌 |
+
+### GET /api/sizes/profile
+
+로그인 필요. 내 평소 사이즈입니다. 입력한 적이 없으면 모든 값이 null입니다.
+
+응답 200:
+
+```json
+{ "topSystem": "KR_TOP_LETTER", "topLabel": "L", "bottomSystem": "KR_BOTTOM_INCH", "bottomLabel": "32", "usualFit": null }
+```
+
+| 항목 | 설명 |
+|---|---|
+| `topSystem` | `KR_TOP_LETTER`(M·L·XL) 또는 `KR_TOP_NUMBER`(85~110) |
+| `bottomSystem` | `KR_BOTTOM_LETTER`(M·L·XL) 또는 `KR_BOTTOM_INCH`(28~36) |
+| `usualFit` | 주로 입는 핏. `SLIM`, `REGULAR`, `SEMI_OVER`, `OVER`. null이면 레귤러로 계산 |
+
+### PUT /api/sizes/profile
+
+로그인 필요. 평소 사이즈를 통째로 바꿉니다. 모든 항목을 비울 수 있고, 표기와 라벨은 함께 보냅니다. 라벨은 `GET /api/sizes/profile/options`에 있는 값만 받습니다. 본문과 응답은 위 GET과 같은 모양입니다.
+
+### GET /api/sizes/profile/options
+
+로그인 불필요. 표기별로 고를 수 있는 라벨입니다.
+
+응답 200:
+
+```json
+{
+  "KR_TOP_LETTER": ["M", "L", "XL"],
+  "KR_TOP_NUMBER": ["85", "90", "95", "100", "105", "110"],
+  "KR_BOTTOM_LETTER": ["M", "L", "XL"],
+  "KR_BOTTOM_INCH": ["28", "29", "30", "31", "32", "33", "34", "35", "36"]
+}
+```
+
+### GET /api/sizes/garments?category=
+
+로그인 필요. 내 기준 옷(확정된 주문에서 저장한 구매한 옷) 중 `category`(`TOP`, `OUTER`, `BOTTOM`)에 속한 것을 최근 구매 순으로 줍니다. 모두 취소된 옷은 나오지 않습니다.
+
+응답 200 (일부):
+
+```json
+[
+  {
+    "id": 7,
+    "brandName": "그레이 스튜디오",
+    "productName": "데일리 세미오버 니트 00039",
+    "sizeLabel": "L",
+    "subType": "KNIT",
+    "fit": "SEMI_OVER",
+    "purchasedAt": "2026-05-21T01:02:00Z",
+    "remainingQuantity": 1,
+    "included": true
+  }
+]
+```
+
+| 항목 | 설명 |
+|---|---|
+| `remainingQuantity` | 부분 취소 뒤 남은 수량 |
+| `included` | 추천 계산에 넣는지. false면 계산에서 뺀다 |
+
+### PATCH /api/sizes/garments/{garmentId}
+
+로그인 필요. 기준 옷을 추천 계산에 넣거나 뺍니다. 본문 `{ "included": false }`. 응답은 바뀐 기준 옷 하나(위 목록의 원소와 같은 모양)입니다. 남의 옷이면 404 `GARMENT_NOT_FOUND`입니다.
+
+### PUT /api/sizes/preferences/{category}
+
+로그인 필요. 추천이 두 사이즈 사이(근소)일 때 어느 쪽을 보여 줄지 카테고리별로 저장합니다. 본문 `{ "preference": "SNUG" }`(딱 맞게 = 작은 쪽) 또는 `"ROOMY"`(넉넉하게 = 큰 쪽). 응답 204.
+
+### GET /api/sizes/recommendations?productId=
+
+로그인하지 않아도 부를 수 있고, 그때는 `{"status":"LOGIN_REQUIRED", ...}`만 줍니다(나머지는 null 또는 빈 목록). 보고 있는 상품과 카테고리가 같은 기준 옷(`included`가 true인 것)과 평소 사이즈로 계산합니다.
+
+응답 200 (평소 사이즈 상의 L만 있는 회원, 상품 1):
+
+```json
+{
+  "status": "CLOSE",
+  "category": "TOP",
+  "sizes": ["M", "L"],
+  "preference": null,
+  "basis": { "garmentCount": 0, "usesUsualSize": true },
+  "ladder": {
+    "sizeLabels": ["S", "M", "L", "XL", "XXL"],
+    "position": 1.43,
+    "points": [{ "garmentId": null, "name": "평소 사이즈 L", "usualSize": true, "position": 1.43 }]
+  },
+  "summary": { "smallerCount": 0, "largerCount": 0, "closestGarmentName": null },
+  "differences": [],
+  "missingItems": ["TOTAL_LENGTH", "SHOULDER", "SLEEVE"],
+  "noDataReason": null
+}
+```
+
+| 항목 | 설명 |
+|---|---|
+| `status` | `RECOMMENDED`(한 사이즈), `CLOSE`(두 사이즈 사이, `sizes`에 작은 쪽·큰 쪽), `TOO_SMALL`(상품의 가장 큰 사이즈도 작음), `TOO_LARGE`(상품의 가장 작은 사이즈도 큼), `SINGLE_SIZE`(사이즈가 하나인 상품, `differences`로 cm 차이만), `NO_DATA`(추천하지 않음, 이유는 `noDataReason`), `LOGIN_REQUIRED` |
+| `sizes` | 추천 사이즈. `TOO_SMALL`은 가장 큰 사이즈, `TOO_LARGE`는 가장 작은 사이즈 하나 |
+| `preference` | `CLOSE`일 때 저장된 선호(`SNUG`/`ROOMY`). 없으면 null |
+| `basis` | 계산에 쓴 기준 옷 수(평소 사이즈는 세지 않음)와 평소 사이즈를 썼는지 |
+| `ladder.position` | 상품 사이즈 사다리 위의 전체 위치. 0이 가장 작은 사이즈, 1이 그다음 사이즈. 소수 둘째 자리까지 |
+| `ladder.points` | 옷 한 벌(평소 사이즈 포함)마다의 위치. 평소 사이즈는 `garmentId`가 null이고 `usualSize`가 true |
+| `summary` | 보여 주는 추천 사이즈보다 작은 쪽·큰 쪽에 있는 기준 옷 수와 가장 가까운 기준 옷. 평소 사이즈는 세지 않음. 사다리가 없는 상태에서는 null |
+| `differences` | `SINGLE_SIZE`일 때만. 상품 실측 − 기록의 가중 평균(cm, 0.5 단위). 양수면 상품이 더 큼. 상의·아우터는 가슴·총장, 바지는 허리·허벅지 |
+| `missingItems` | 상품 사이즈표에는 있지만 계산에 쓴 기록 **어느 것과도** 비교하지 못한 부위. 한 벌이라도 비교한 부위는 나오지 않음 |
+| `noDataReason` | `NO_PROFILE`(상의·바지에서 쓸 기록과 평소 사이즈가 없음. 기준 옷을 모두 뺀 경우도 포함), `OUTER_NEEDS_PURCHASE`(아우터에서 쓸 기록이 없음. 아우터는 평소 사이즈를 쓰지 않음. 모두 뺀 경우도 포함), `NO_COMPARABLE_ITEMS`(기록은 있지만 비교할 수 있는 부위가 없음) |
 
 ## 이미지
 
