@@ -124,7 +124,8 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      # 토픽은 order가 만든다. 다른 서비스가 먼저 건드려도 파티션 수가 같도록 기본값을 3으로 둔다
+      # 토픽은 order가 기동할 때 만든다. 다른 서비스가 먼저 구독해도 브로커가 대신 만들지 않게 자동 생성을 끈다
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_NUM_PARTITIONS: 3
       KAFKA_HEAP_OPTS: -Xmx512m -Xms512m
     healthcheck:
