@@ -43,7 +43,7 @@ public class UsualSizeConverter {
         };
     }
 
-    /** usualFit이 null이면 REGULAR. 표에 없는 라벨이거나 카테고리와 표기가 맞지 않으면 빈 값. */
+    /** usualFit이 null이면 REGULAR. 카테고리와 표기가 맞지 않으면 빈 값. 표 기반 표기에서 표에 없는 라벨은 해당 항목을 만들지 못해 빈 값이 되고, 인치 바지는 숫자로 읽히는 라벨이면 표 없이 계산한다(라벨은 프로필을 저장할 때 검증한다). */
     public Optional<Candidate> toCandidate(SizeSystem system, String label, Category category, Fit usualFit) {
         if (system == null || label == null || category == Category.OUTER) {
             return Optional.empty();

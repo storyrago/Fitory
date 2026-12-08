@@ -242,14 +242,14 @@ public class Recommender {
 
     /** 0.5cm 단위로 반올림한다. 0.25는 0.5로, −0.25는 −0.5로. */
     private static double roundToHalf(double cm) {
-        return roundHalfUp(cm * 2, 0) / 2;
+        return roundHalfUpAwayFromZero(cm * 2, 0) / 2;
     }
 
     /**
      * 소수 scale 자리까지 HALF_UP으로 반올림한다. 경계값이 부동소수 오차로 반대쪽에 떨어지지 않게
      * 0에서 먼 쪽으로 EPS만큼 밀고 나서 반올림한다. 결과가 0이면 -0.0이 아니라 0.0이다.
      */
-    public static double roundHalfUp(double value, int scale) {
+    public static double roundHalfUpAwayFromZero(double value, int scale) {
         double snapped = value + Math.copySign(EPS, value);
         return BigDecimal.valueOf(snapped).setScale(scale, RoundingMode.HALF_UP).doubleValue() + 0.0;
     }

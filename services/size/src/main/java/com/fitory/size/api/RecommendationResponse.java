@@ -35,6 +35,6 @@ public record RecommendationResponse(RecommendationStatus status, Category categ
     }
 
     private static double round2(double value) {
-        return Recommender.roundHalfUp(value, 2);
+        return Recommender.roundHalfUpAwayFromZero(value, 2);
     }
 }

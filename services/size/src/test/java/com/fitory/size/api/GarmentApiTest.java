@@ -80,6 +80,20 @@ class GarmentApiTest extends IntegrationTest {
     }
 
     @Test
+    void G2b_기준에서_뺀_옷도_목록에는_included_false로_남는다() {
+        long id = insertGarment(jdbc, 1, "브랜드A", "반팔티", "L", SubType.SHORT_SLEEVE_TEE, "REGULAR",
+                Instant.parse("2026-11-01T00:00:00Z"), CHEST, 55.0);
+        member1.patch("/api/sizes/garments/" + id, Map.of("included", false));
+
+        Res r = member1.get("/api/sizes/garments?category=TOP");
+
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.body()).hasSize(1);
+        assertThat(r.body().get(0).get("id").asLong()).isEqualTo(id);
+        assertThat(r.body().get(0).get("included").asBoolean()).isFalse();
+    }
+
+    @Test
     void G3_다른_회원의_옷을_바꾸면_404이고_그대로다() {
         long others = insertGarment(jdbc, 2, "브랜드A", "반팔티", "L", SubType.SHORT_SLEEVE_TEE, "REGULAR",
                 Instant.parse("2026-11-01T00:00:00Z"), CHEST, 55.0);

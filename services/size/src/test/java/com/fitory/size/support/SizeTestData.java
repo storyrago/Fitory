@@ -17,7 +17,7 @@ public final class SizeTestData {
 
     /**
      * 수량 1, 포함된 기준 옷. 카테고리는 세부 유형에서 정하고, 상의·아우터는 어깨 NORMAL, 바지는 실루엣 STRAIGHT.
-     * 상품 번호는 900, 옵션 번호는 901. 실측은 measure(CHEST, 54.0, TOTAL_LENGTH, 71.0)처럼 항목과 값을 번갈아 쓴다.
+     * 상품 번호는 900, 옵션 번호는 901. 실측은 마지막 가변 인자에 항목과 값을 번갈아 쓴다(예: CHEST, 54.0, TOTAL_LENGTH, 71.0).
      */
     public static long insertGarment(JdbcClient jdbc, long memberId, String brandName, String productName,
                                      String sizeLabel, SubType subType, String fit, Instant purchasedAt,

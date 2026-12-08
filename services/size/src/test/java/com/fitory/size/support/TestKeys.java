@@ -15,7 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 
-/** member 대신 토큰을 발급한다. order는 이 키 쌍의 공개 키로 서명을 확인한다(FakePublicKeySource). */
+/** member 대신 토큰을 발급한다. size는 이 키 쌍의 공개 키로 서명을 확인한다(FakePublicKeySource). */
 public final class TestKeys {
 
     private static final KeyPair KEYS = generate();
