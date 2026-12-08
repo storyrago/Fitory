@@ -289,6 +289,8 @@ cm 대신 칸을 쓰는 이유: 부위마다 사이즈 간격이 다릅니다. �
 
 모든 설정값은 size 서비스의 `size.recommendation.*` 설정으로 바꿀 수 있습니다.
 
+부위 위치를 자르는 칸 수는 `size.recommendation.item-position-clamp-steps`(기본 1.0)입니다. 이 값은 범위 밖 경계인 `size.recommendation.out-of-range-steps`(기본 0.5)보다 커야 하고, 그렇지 않으면 size가 기동하지 않습니다.
+
 ### 값의 출처 등급
 
 계산에 쓰는 숫자마다 등급을 붙였습니다. 코드의 상수와 설정 옆에는 "값을 바꾸면 README 근거 표를 먼저 고친다"고 적어 두었습니다.
