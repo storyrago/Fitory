@@ -38,6 +38,14 @@ public class Product {
     @Enumerated(EnumType.STRING)
     private Fit fit;
 
+    /** 상의·아우터만 값이 있다. 바지는 null이다. */
+    @Enumerated(EnumType.STRING)
+    private ShoulderType shoulderType;
+
+    /** 바지만 값이 있다. 상의·아우터는 null이다. */
+    @Enumerated(EnumType.STRING)
+    private Silhouette silhouette;
+
     private String name;
     private String description;
     private int listPrice;
@@ -68,6 +76,8 @@ public class Product {
     public Category getCategory() { return category; }
     public String getSubType() { return subType; }
     public Fit getFit() { return fit; }
+    public ShoulderType getShoulderType() { return shoulderType; }
+    public Silhouette getSilhouette() { return silhouette; }
     public String getName() { return name; }
     public String getDescription() { return description; }
     public int getListPrice() { return listPrice; }

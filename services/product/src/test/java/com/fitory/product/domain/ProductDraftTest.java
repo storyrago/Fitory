@@ -12,9 +12,12 @@ import org.junit.jupiter.api.Test;
 class ProductDraftTest {
 
     private final CodeTable codes = new CodeTable(
-            List.of(new SubType("SHIRT", Category.TOP, "셔츠", 3), new SubType("VEST", Category.OUTER, "베스트", 12)),
+            List.of(new SubType("SHIRT", Category.TOP, "셔츠", 3), new SubType("VEST", Category.OUTER, "베스트", 12),
+                    new SubType("DENIM", Category.BOTTOM, "데님", 13)),
             Map.of("SHIRT", List.of(MeasurementItem.TOTAL_LENGTH, MeasurementItem.SHOULDER, MeasurementItem.CHEST, MeasurementItem.SLEEVE),
-                    "VEST", List.of(MeasurementItem.TOTAL_LENGTH, MeasurementItem.SHOULDER, MeasurementItem.CHEST)));
+                    "VEST", List.of(MeasurementItem.TOTAL_LENGTH, MeasurementItem.SHOULDER, MeasurementItem.CHEST),
+                    "DENIM", List.of(MeasurementItem.TOTAL_LENGTH, MeasurementItem.WAIST, MeasurementItem.HIP,
+                            MeasurementItem.THIGH, MeasurementItem.RISE, MeasurementItem.HEM)));
 
     private Map<MeasurementItem, BigDecimal> measurements(MeasurementItem... items) {
         Map<MeasurementItem, BigDecimal> m = new EnumMap<>(MeasurementItem.class);
@@ -24,9 +27,23 @@ class ProductDraftTest {
         return m;
     }
 
+    /** 어깨 구조와 실루엣은 카테고리의 기본값(상의·아우터 NORMAL, 바지 STRAIGHT)으로 넣는다. */
     private ProductDraft draft(Category category, String subType, int listPrice, int discountRate, VariantDraft... variants) {
-        return new ProductDraft(1L, category, subType, Fit.REGULAR, "상품", "설명", listPrice, discountRate,
-                ProductStatus.ON_SALE, Instant.parse("2026-01-01T00:00:00Z"), List.of(), List.of(variants));
+        boolean bottom = category == Category.BOTTOM;
+        return draft(category, subType, bottom ? null : ShoulderType.NORMAL, bottom ? Silhouette.STRAIGHT : null,
+                listPrice, discountRate, variants);
+    }
+
+    private ProductDraft draft(Category category, String subType, ShoulderType shoulderType, Silhouette silhouette,
+                               int listPrice, int discountRate, VariantDraft... variants) {
+        return new ProductDraft(1L, category, subType, Fit.REGULAR, shoulderType, silhouette, "상품", "설명",
+                listPrice, discountRate, ProductStatus.ON_SALE, Instant.parse("2026-01-01T00:00:00Z"),
+                List.of(), List.of(variants));
+    }
+
+    private VariantDraft denim30() {
+        return new VariantDraft("30", 1, measurements(MeasurementItem.TOTAL_LENGTH, MeasurementItem.WAIST,
+                MeasurementItem.HIP, MeasurementItem.THIGH, MeasurementItem.RISE, MeasurementItem.HEM), 10);
     }
 
     private VariantDraft shirtM() {
@@ -73,5 +90,27 @@ class ProductDraftTest {
     void 사이즈_옵션이_하나_이상_있어야_한다() {
         assertThat(draft(Category.TOP, "SHIRT", 39900, 15).violations(codes))
                 .containsExactly("사이즈 옵션이 하나 이상 있어야 합니다");
+    }
+
+    @Test
+    void 상의는_어깨_구조가_있어야_하고_실루엣이_없어야_한다() {
+        assertThat(draft(Category.TOP, "SHIRT", ShoulderType.DROP, null, 39900, 0, shirtM()).violations(codes))
+                .isEmpty();
+        assertThat(draft(Category.TOP, "SHIRT", null, null, 39900, 0, shirtM()).violations(codes))
+                .containsExactly("상의와 아우터는 어깨 구조가 있어야 하고 바지는 없어야 합니다: TOP, null");
+        assertThat(draft(Category.TOP, "SHIRT", ShoulderType.NORMAL, Silhouette.STRAIGHT, 39900, 0, shirtM())
+                .violations(codes))
+                .containsExactly("바지는 실루엣이 있어야 하고 상의와 아우터는 없어야 합니다: TOP, STRAIGHT");
+    }
+
+    @Test
+    void 바지는_실루엣이_있어야_하고_어깨_구조가_없어야_한다() {
+        assertThat(draft(Category.BOTTOM, "DENIM", null, Silhouette.TAPERED, 69000, 0, denim30()).violations(codes))
+                .isEmpty();
+        assertThat(draft(Category.BOTTOM, "DENIM", null, null, 69000, 0, denim30()).violations(codes))
+                .containsExactly("바지는 실루엣이 있어야 하고 상의와 아우터는 없어야 합니다: BOTTOM, null");
+        assertThat(draft(Category.BOTTOM, "DENIM", ShoulderType.NORMAL, Silhouette.STRAIGHT, 69000, 0, denim30())
+                .violations(codes))
+                .containsExactly("상의와 아우터는 어깨 구조가 있어야 하고 바지는 없어야 합니다: BOTTOM, NORMAL");
     }
 }

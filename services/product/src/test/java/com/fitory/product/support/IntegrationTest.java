@@ -37,14 +37,24 @@ public abstract class IntegrationTest {
                 .param(name).query(Long.class).single();
     }
 
-    /** createdAt은 "2026-01-01T00:00:00Z" 형식. fit은 REGULAR로 넣는다. */
+    /** createdAt은 "2026-01-01T00:00:00Z" 형식. fit은 REGULAR, 어깨 구조와 실루엣은 카테고리의 기본값으로 넣는다. */
     protected long product(long brandId, String category, String subType, String name,
                            int listPrice, int discountRate, String status, String createdAt) {
+        boolean bottom = "BOTTOM".equals(category);
+        return product(brandId, category, subType, "REGULAR", bottom ? null : "NORMAL", bottom ? "STRAIGHT" : null,
+                name, listPrice, discountRate, status, createdAt);
+    }
+
+    /** 핏, 어깨 구조, 실루엣을 직접 정한다. 대상이 아닌 항목은 null로 넘긴다. */
+    protected long product(long brandId, String category, String subType, String fit, String shoulderType,
+                           String silhouette, String name, int listPrice, int discountRate, String status,
+                           String createdAt) {
         return jdbc.sql("""
-                INSERT INTO products (brand_id, category, sub_type, fit, name, description,
+                INSERT INTO products (brand_id, category, sub_type, fit, shoulder_type, silhouette, name, description,
                                       list_price, discount_rate, status, created_at)
-                VALUES (?, ?, ?, 'REGULAR', ?, '상세 설명', ?, ?, ?, ?::timestamptz) RETURNING id""")
-                .params(brandId, category, subType, name, listPrice, discountRate, status, createdAt)
+                VALUES (?, ?, ?, ?, ?, ?, ?, '상세 설명', ?, ?, ?, ?::timestamptz) RETURNING id""")
+                .params(brandId, category, subType, fit, shoulderType, silhouette, name, listPrice, discountRate,
+                        status, createdAt)
                 .query(Long.class).single();
     }
 

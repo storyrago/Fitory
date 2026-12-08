@@ -87,4 +87,36 @@ class ProductSchemaTest extends IntegrationTest {
         variant(p, "M", 1, 10, Map.of());
         assertThatThrownBy(() -> variant(p, "M", 2, 10, Map.of())).isInstanceOf(DuplicateKeyException.class);
     }
+
+    @Test
+    void 어깨_구조는_상의와_아우터에만_반드시_있다() {
+        long b = brand("브랜드");
+        assertThat(product(b, "TOP", "HOODIE", "OVER", "DROP", null, "후드", 59000, 0, "ON_SALE", AT)).isPositive();
+        assertThat(product(b, "OUTER", "JACKET", "REGULAR", "NORMAL", null, "자켓", 99000, 0, "ON_SALE", AT)).isPositive();
+        // 상의인데 어깨 구조가 없음
+        assertThatThrownBy(() -> product(b, "TOP", "HOODIE", "REGULAR", null, null, "후드", 59000, 0, "ON_SALE", AT))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        // 없는 값
+        assertThatThrownBy(() -> product(b, "OUTER", "JACKET", "REGULAR", "RAGLAN", null, "자켓", 99000, 0, "ON_SALE", AT))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        // 바지인데 어깨 구조가 있음
+        assertThatThrownBy(() -> product(b, "BOTTOM", "DENIM", "REGULAR", "NORMAL", "STRAIGHT", "데님", 69000, 0, "ON_SALE", AT))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void 실루엣은_바지에만_반드시_있다() {
+        long b = brand("브랜드");
+        assertThat(product(b, "BOTTOM", "TRAINING_PANTS", "REGULAR", null, "JOGGER", "조거", 49000, 0, "ON_SALE", AT))
+                .isPositive();
+        // 바지인데 실루엣이 없음
+        assertThatThrownBy(() -> product(b, "BOTTOM", "DENIM", "REGULAR", null, null, "데님", 69000, 0, "ON_SALE", AT))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        // 없는 값
+        assertThatThrownBy(() -> product(b, "BOTTOM", "DENIM", "REGULAR", null, "WIDE", "데님", 69000, 0, "ON_SALE", AT))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        // 상의인데 실루엣이 있음
+        assertThatThrownBy(() -> product(b, "TOP", "SHIRT", "REGULAR", "NORMAL", "STRAIGHT", "셔츠", 39900, 0, "ON_SALE", AT))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
 }

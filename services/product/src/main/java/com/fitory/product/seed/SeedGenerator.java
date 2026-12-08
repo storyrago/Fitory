@@ -7,6 +7,8 @@ import com.fitory.product.domain.ImageDraft;
 import com.fitory.product.domain.MeasurementItem;
 import com.fitory.product.domain.ProductDraft;
 import com.fitory.product.domain.ProductStatus;
+import com.fitory.product.domain.ShoulderType;
+import com.fitory.product.domain.Silhouette;
 import com.fitory.product.domain.SubType;
 import com.fitory.product.domain.VariantDraft;
 import java.math.BigDecimal;
@@ -82,6 +84,10 @@ public class SeedGenerator {
             Map.entry("TRAINING_PANTS", new int[] {29, 79}),
             Map.entry("SHORTS", new int[] {25, 69}));
 
+    /** 트레이닝 팬츠가 조거가 아닐 때 고르는 실루엣. */
+    private static final Silhouette[] NOT_JOGGER =
+            {Silhouette.STRAIGHT, Silhouette.TAPERED, Silhouette.BOOTCUT, Silhouette.BALLOON};
+
     private final CodeTable codes;
     private final long seed;
     private final int brandCount;
@@ -133,8 +139,33 @@ public class SeedGenerator {
                 new ImageDraft("SUB", "/images/products/" + id + "/sub.svg", 2),
                 new ImageDraft("DETAIL", "/images/products/" + id + "/detail.svg", 3));
 
-        return new ProductDraft(brandId, category, subType.code(), fit, name, description, listPrice, discountRate,
-                status, createdAt, images, variants(r, id, category, subType.code(), fit, brandBias(brandId)));
+        // r에서 꺼내면 뒤따르는 값이 모두 밀려 기존 상품 구성(사이즈 수, 재고)이 바뀐다. 그래서 따로 만든 난수를 쓴다
+        Random shape = new Random(seed * 2_000_003L + id);
+        ShoulderType shoulderType = category == Category.BOTTOM ? null : shoulderType(shape, category, fit);
+        Silhouette silhouette = category == Category.BOTTOM ? silhouette(shape, subType.code()) : null;
+
+        return new ProductDraft(brandId, category, subType.code(), fit, shoulderType, silhouette, name, description,
+                listPrice, discountRate, status, createdAt, images,
+                variants(r, id, category, subType.code(), fit, brandBias(brandId)));
+    }
+
+    /** 상의의 세미오버는 40%, 오버는 70%가 드롭숄더다. 아우터와 슬림·레귤러 상의는 모두 일반 어깨다. */
+    private static ShoulderType shoulderType(Random r, Category category, Fit fit) {
+        int dropPercent = category != Category.TOP ? 0 : switch (fit) {
+            case SEMI_OVER -> 40;
+            case OVER -> 70;
+            default -> 0;
+        };
+        return r.nextInt(100) < dropPercent ? ShoulderType.DROP : ShoulderType.NORMAL;
+    }
+
+    /** 트레이닝 팬츠는 80%가 조거다. 그 밖의 바지는 다섯 실루엣을 고르게 섞는다. */
+    private static Silhouette silhouette(Random r, String subType) {
+        if ("TRAINING_PANTS".equals(subType)) {
+            return r.nextInt(100) < 80 ? Silhouette.JOGGER : NOT_JOGGER[r.nextInt(NOT_JOGGER.length)];
+        }
+        Silhouette[] all = Silhouette.values();
+        return all[r.nextInt(all.length)];
     }
 
     /** 브랜드마다 고유한 편차(cm). 같은 M이라도 브랜드에 따라 크거나 작게 나온다. */
