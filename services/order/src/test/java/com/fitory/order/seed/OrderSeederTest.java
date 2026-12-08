@@ -111,10 +111,10 @@ class OrderSeederTest extends IntegrationTest {
     }
 
     @Test
-    void D4_상품을_하나라도_찾지_못하면_넣지_않는다() {
+    void D4_상품_시드가_아직_끝나지_않았으면_넣지_않는다() {
         source.member(DEMO_EMAIL, MEMBER);
         givenAllVariants();
-        source.removeVariant("JACKET", "REGULAR");
+        source.productsNotReady();
 
         assertThat(seeder().seedOnce()).isFalse();
 
@@ -144,5 +144,56 @@ class OrderSeederTest extends IntegrationTest {
         assertThat(picks).extracting(OrderSeeder.Pick::subType).contains("SHIRT");
         assertThat(OrderSeeder.DEMO_ORDERS).extracting(OrderSeeder.DemoOrder::no)
                 .containsExactly(1, 2, 3, 4, 5, 6, 7, 8);
+    }
+
+    private int seededOrders(int no) {
+        return jdbc.sql("SELECT count(*) FROM orders WHERE request_id = ?")
+                .param(OrderSeeder.requestId(no)).query(Integer.class).single();
+    }
+
+    @Test
+    void D7_의도한_사이즈가_있는_상품이_없는_주문은_건너뛰고_나머지만_넣는다() {
+        source.member(DEMO_EMAIL, MEMBER);
+        givenAllVariants();
+        // 7번 주문의 슬랙스는 의도한 사이즈가 있는 상품이 없다. 다른 사이즈로 대체하지 않는다
+        source.removeVariant("SLACKS", "SLIM");
+
+        assertThat(seeder().seedOnce()).isTrue();
+
+        assertThat(count("SELECT count(*) FROM orders")).isEqualTo(7);
+        assertThat(count("SELECT count(*) FROM order_outbox")).isEqualTo(7);
+        assertThat(seededOrders(7)).isZero();
+        assertThat(seededOrders(8)).isEqualTo(1);
+        // 건너뛴 주문이 있어도 날짜는 주문 번호대로다
+        assertThat(jdbc.sql("SELECT created_at FROM orders WHERE request_id = ?").param(OrderSeeder.requestId(8))
+                .query(OffsetDateTime.class).single().toInstant())
+                .isEqualTo(Instant.parse("2026-03-02T01:00:00Z").plus(Duration.ofDays(140)));
+    }
+
+    @Test
+    void D8_품목_하나라도_상품이_없으면_그_주문_전체를_건너뛴다() {
+        source.member(DEMO_EMAIL, MEMBER);
+        givenAllVariants();
+        // 6번 주문은 데님과 트레이닝 팬츠 두 품목이다
+        source.removeVariant("DENIM", "REGULAR");
+
+        assertThat(seeder().seedOnce()).isTrue();
+
+        assertThat(count("SELECT count(*) FROM orders")).isEqualTo(7);
+        assertThat(seededOrders(6)).isZero();
+        assertThat(count("SELECT count(*) FROM order_lines")).isEqualTo(7);
+    }
+
+    @Test
+    void D9_첫_주문을_건너뛴_뒤_다시_실행해도_한_번만_넣는다() {
+        source.member(DEMO_EMAIL, MEMBER);
+        givenAllVariants();
+        source.removeVariant("SHORT_SLEEVE_TEE", "REGULAR");
+        seeder().seedOnce();
+
+        assertThat(seeder().seedOnce()).isTrue();
+
+        assertThat(count("SELECT count(*) FROM orders")).isEqualTo(7);
+        assertThat(count("SELECT count(*) FROM order_outbox")).isEqualTo(7);
     }
 }

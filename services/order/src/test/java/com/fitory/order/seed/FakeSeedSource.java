@@ -12,6 +12,12 @@ class FakeSeedSource implements SeedSource {
     private final Map<String, Long> members = new HashMap<>();
     private final Map<String, Long> variants = new HashMap<>();
     final List<String> requestedCategories = new ArrayList<>();
+    private boolean productsReady = true;
+
+    /** product의 시드가 아직 끝나지 않은 상태로 만든다. */
+    void productsNotReady() {
+        productsReady = false;
+    }
 
     void member(String email, long id) {
         members.put(email, id);
@@ -29,6 +35,11 @@ class FakeSeedSource implements SeedSource {
     public OptionalLong memberIdByEmail(String email) {
         Long id = members.get(email);
         return id == null ? OptionalLong.empty() : OptionalLong.of(id);
+    }
+
+    @Override
+    public boolean productsReady() {
+        return productsReady;
     }
 
     @Override
