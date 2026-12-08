@@ -15,9 +15,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 // Temporal 서버 없이 테스트용 서버를 프로세스 안에 띄운다.
-// 워크플로 재시작 스케줄러는 테스트가 직접 부르므로 테스트 중에는 돌지 않게 간격을 길게 둔다
+// 워크플로 재시작, 아웃박스 발행과 정리 스케줄러는 테스트가 직접 부르므로 테스트 중에는 돌지 않게 간격을 길게 둔다
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"spring.temporal.test-server.enabled=true", "fitory.saga.recovery-delay=1h"})
+        properties = {"spring.temporal.test-server.enabled=true", "fitory.saga.recovery-delay=1h",
+                "fitory.outbox.publish-delay=1h", "fitory.outbox.cleanup-delay=1h"})
 @Import({TestcontainersConfiguration.class, FakeBeans.class})
 public abstract class IntegrationTest {
 
@@ -51,7 +52,7 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void setUpBase() {
-        jdbc.sql("TRUNCATE order_cancellation_lines, order_cancellations, order_lines, orders, cart_items RESTART IDENTITY").update();
+        jdbc.sql("TRUNCATE order_outbox, order_cancellation_lines, order_cancellations, order_lines, orders, cart_items RESTART IDENTITY").update();
         catalog.reset();
         addressBook.reset();
         starter.reset();

@@ -17,6 +17,26 @@ spring:
     properties:
       hibernate:
         default_batch_fetch_size: 100
+  kafka:
+    # 이 컴퓨터에서 order만 따로 띄울 때는 compose의 바깥 리스너(9094)로 붙는다
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    producer:
+      # 키와 값은 문자열이다. 값은 아웃박스에 저장한 JSON을 그대로 보낸다
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # 브로커가 기록을 마쳤다고 답해야 발행으로 본다. 재시도해도 같은 메시지가 두 번 쓰이지 않게 멱등 발행을 켠다
+      acks: all
+      properties:
+        enable.idempotence: true
+        # 브로커가 꺼져 있을 때 발행기가 오래 멈추지 않게 한다. 보내지 못한 행은 다음 주기에 다시 보낸다
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+  task:
+    scheduling:
+      pool:
+        # 워크플로 재시작, 아웃박스 발행, 아웃박스 정리가 서로 기다리지 않게 한다
+        size: 3
   temporal:
     namespace: default
     connection:
@@ -41,6 +61,22 @@ fitory:
     recovery-delay: 5s
     # 워크플로 시작 요청을 기다리는 시간. Temporal이 꺼져 있어도 주문 응답이 늦어지지 않게 하고, 시작은 위 재시작에 맡긴다
     start-timeout: 2s
+  outbox:
+    # 이 간격으로 보내지 않은 이벤트를 오래된 순서로 보낸다
+    publish-delay: 1s
+    # 한 번에 읽는 최대 행 수
+    batch-size: 100
+    # 브로커의 응답을 기다리는 시간. 프로듀서의 max.block.ms + delivery.timeout.ms(15초)보다 길게 둔다
+    send-timeout: 20s
+    # 발행한 행은 이 기간이 지나면 지운다. 받는 쪽의 중복 확인은 이벤트 번호로 따로 한다
+    retention: 7d
+    cleanup-delay: 1h
+  seed:
+    # dev 프로필에서만 쓴다. 여러 벌 구매 시연 회원(member 시드가 만든다)
+    demo-member-email: demo-multi@fitory.com
+    # member와 product의 시드가 끝날 때까지 이 간격으로 다시 시도하고, 이 시간이 지나면 그만둔다
+    retry-interval: 5s
+    wait-timeout: 10m
 
 logging:
   pattern:

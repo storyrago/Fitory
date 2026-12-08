@@ -70,6 +70,15 @@ public class MemberService {
                 .orElseThrow(() -> new ApiException(ErrorCode.LOGIN_REQUIRED));
     }
 
+    /** 다른 서비스의 시드가 이메일로 회원 번호를 찾을 때 쓴다. 탈퇴한 회원은 없는 것으로 본다. */
+    @Transactional(readOnly = true)
+    public long findActiveIdByEmail(String email) {
+        return members.findByEmail(normalize(email))
+                .filter(Member::isActive)
+                .map(Member::getId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+    }
+
     /** newPassword가 null이거나 비어 있으면 비밀번호는 바꾸지 않는다. */
     @Transactional
     public Member updateProfile(long memberId, String currentPassword, String name, String phone, String newPassword) {

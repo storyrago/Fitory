@@ -12,6 +12,7 @@ import com.fitory.order.domain.RefundPolicy;
 import com.fitory.order.domain.RefundQuote;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,16 +42,18 @@ public class CancellationService {
     private final CancellationWorkflowStarter workflows;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final OrderEventOutbox events;
 
     public CancellationService(OrderRepository orders, OrderCancellationRepository cancellations,
                                RefundPolicy refundPolicy, CancellationWorkflowStarter workflows,
-                               TransactionTemplate tx, Clock clock) {
+                               TransactionTemplate tx, Clock clock, OrderEventOutbox events) {
         this.orders = orders;
         this.cancellations = cancellations;
         this.refundPolicy = refundPolicy;
         this.workflows = workflows;
         this.tx = tx;
         this.clock = clock;
+        this.events = events;
     }
 
     /** 신청과 같은 검사와 계산만 한다. 저장하지 않고 잠그지 않는다. */
@@ -96,14 +99,19 @@ public class CancellationService {
         return cancellation;
     }
 
-    /** 취소 워크플로의 마지막 단계. 잡아 둔 수량을 취소 완료로 옮기고, 전부 취소됐으면 주문을 CANCELLED로 바꾼다. */
+    /**
+     * 취소 워크플로의 마지막 단계. 잡아 둔 수량을 취소 완료로 옮기고, 전부 취소됐으면 주문을 CANCELLED로 바꾼다.
+     * 취소 완료 이벤트도 같은 트랜잭션에 남긴다.
+     */
     @Transactional
     public void markCompleted(long cancellationId) {
         long orderId = cancellations.findOrderIdById(cancellationId).orElseThrow();
         Order order = orders.findForUpdate(orderId).orElseThrow();
         OrderCancellation cancellation = cancellations.findWithLinesById(cancellationId).orElseThrow();
-        if (cancellation.complete(clock.instant())) {
-            order.completeCancellation(cancellation.getLines(), clock.instant());
+        Instant now = clock.instant();
+        if (cancellation.complete(now)) {
+            order.completeCancellation(cancellation.getLines(), now);
+            events.cancellationCompleted(cancellation);
         }
     }
 
