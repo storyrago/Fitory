@@ -68,8 +68,9 @@ public class ProductSeeder implements ApplicationRunner {
                     throw new IllegalStateException("시드 상품 " + id + "이 규칙을 어겼습니다: " + violations);
                 }
                 productRows.add(new Object[] {id, draft.brandId(), draft.category().name(), draft.subType(),
-                        draft.fit().name(), draft.name(), draft.description(), draft.listPrice(),
-                        draft.discountRate(), draft.status().name(), draft.createdAt().atOffset(ZoneOffset.UTC)});
+                        draft.fit().name(), nameOrNull(draft.shoulderType()), nameOrNull(draft.silhouette()),
+                        draft.name(), draft.description(), draft.listPrice(), draft.discountRate(),
+                        draft.status().name(), draft.createdAt().atOffset(ZoneOffset.UTC)});
                 for (ImageDraft image : draft.images()) {
                     imageRows.add(new Object[] {id, image.type(), image.path(), image.sortOrder()});
                     images.write(image.path(), draft.name(), color(draft.category()));
@@ -85,9 +86,9 @@ public class ProductSeeder implements ApplicationRunner {
 
             // sale_price는 넣지 않는다. DB가 계산한다
             jdbc.batchUpdate("""
-                    INSERT INTO products (id, brand_id, category, sub_type, fit, name, description,
-                                          list_price, discount_rate, status, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", productRows);
+                    INSERT INTO products (id, brand_id, category, sub_type, fit, shoulder_type, silhouette, name,
+                                          description, list_price, discount_rate, status, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", productRows);
             jdbc.batchUpdate("INSERT INTO product_images (product_id, type, path, sort_order) VALUES (?, ?, ?, ?)", imageRows);
             jdbc.batchUpdate("INSERT INTO product_variants (id, product_id, size_label, sort_order) VALUES (?, ?, ?, ?)", variantRows);
             jdbc.batchUpdate("INSERT INTO variant_measurements (variant_id, item, value_cm) VALUES (?, ?, ?)", measurementRows);
@@ -107,5 +108,10 @@ public class ProductSeeder implements ApplicationRunner {
             case OUTER -> "#7a6652";
             case BOTTOM -> "#4f6f52";
         };
+    }
+
+    /** 대상이 아닌 카테고리의 어깨 구조와 실루엣은 NULL로 넣는다. */
+    private static String nameOrNull(Enum<?> value) {
+        return value == null ? null : value.name();
     }
 }

@@ -12,7 +12,8 @@ import java.util.Map;
 
 public record ProductDetailResponse(long id, String name, String description,
                                     String category, String categoryName, String subType, String subTypeName,
-                                    String fit, String fitName, int listPrice, int discountRate, int salePrice,
+                                    String fit, String fitName, String silhouette,
+                                    int listPrice, int discountRate, int salePrice,
                                     String status, Brand brand, List<Image> images, SizeChart sizeChart,
                                     List<Stock> stocks) {
 
@@ -47,7 +48,9 @@ public record ProductDetailResponse(long id, String name, String description,
         return new ProductDetailResponse(d.id(), d.name(), d.description(),
                 d.category().name(), d.category().displayName(),
                 d.subType(), codes.subType(d.subType()).map(SubType::name).orElse(d.subType()),
-                d.fit().name(), d.fit().displayName(d.category()),
+                // 바지는 "세미와이드 · 테이퍼드"처럼 핏과 실루엣을 함께 보여 준다
+                d.fit().name(), d.fit().displayName(d.category(), d.silhouette()),
+                d.silhouette() == null ? null : d.silhouette().name(),
                 d.listPrice(), d.discountRate(), d.salePrice(), d.status().name(),
                 new Brand(d.brandId(), d.brandName()),
                 d.images().stream().map(i -> new Image(i.type(), i.path())).toList(),

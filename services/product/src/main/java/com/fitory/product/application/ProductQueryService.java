@@ -72,7 +72,7 @@ public class ProductQueryService {
                 .toList();
 
         return new ProductDetail(product.getId(), product.getName(), product.getDescription(),
-                product.getCategory(), product.getSubType(), product.getFit(),
+                product.getCategory(), product.getSubType(), product.getFit(), product.getSilhouette(),
                 product.getListPrice(), product.getDiscountRate(), product.getSalePrice(), product.getStatus(),
                 product.getBrand().getId(), product.getBrand().getName(), images, variants);
     }
