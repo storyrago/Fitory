@@ -17,7 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 설계서 11장. 여러 벌 구매 회원의 확정 주문과 그 이벤트를 넣는다. */
+/** 여러 벌 구매 회원의 확정 주문과 그 이벤트를 넣는다. */
 class OrderSeederTest extends IntegrationTest {
 
     private static final String DEMO_EMAIL = "demo-multi@fitory.com";

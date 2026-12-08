@@ -21,7 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 설계서 4.2, 4.3. 상태 변경과 아웃박스 기록이 한 트랜잭션이다. */
+/** 상태 변경과 아웃박스 기록이 한 트랜잭션이다. */
 class OrderEventOutboxTest extends IntegrationTest {
 
     private final JsonMapper mapper = new JsonMapper();

@@ -10,7 +10,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** 설계서 4.3. 발행한 지 7일이 지난 행만 지운다. 보내지 못한 행은 오래돼도 남긴다. */
+/** 발행한 지 7일이 지난 행만 지운다. 보내지 못한 행은 오래돼도 남긴다. */
 class OutboxCleanerTest extends IntegrationTest {
 
     @Autowired

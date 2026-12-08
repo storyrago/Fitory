@@ -27,7 +27,7 @@ import org.testcontainers.kafka.KafkaContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 설계서 4.3. 오래된 순서로 보내고, 브로커가 받았을 때만 published_at을 채운다. */
+/** 오래된 순서로 보내고, 브로커가 받았을 때만 published_at을 채운다. */
 class OutboxPublisherTest extends IntegrationTest {
 
     private final JsonMapper mapper = new JsonMapper();

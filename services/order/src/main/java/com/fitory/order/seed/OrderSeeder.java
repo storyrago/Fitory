@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * 개발 환경에서 "여러 벌 구매" 시연 회원의 확정 주문과 확정 이벤트를 넣는다(설계서 11장).
+ * 개발 환경에서 "여러 벌 구매" 시연 회원의 확정 주문과 확정 이벤트를 넣는다.
  * size는 이 이벤트를 실제로 받아 기준 옷을 만든다. member와 product의 시드가 끝나야 번호를 찾을 수 있으므로
  * 기동을 막지 않고 따로 다시 시도한다. 4단계가 끝나면 DB 덤프로 대체하고 seed 패키지를 삭제한다.
  */
