@@ -241,6 +241,19 @@ class RecommenderTest {
     }
 
     @Test
+    void 평소_사이즈로_셔츠를_보면_앞이_막힌_상의로_보고_보정한_가슴으로_잰다() {
+        TargetProduct shirt = top(SubType.SHIRT, Fit.REGULAR,
+                sizes("S", "M", "L", "XL").item(CHEST, 56, 58, 60, 62).build());
+
+        // 54 + 6 = 60 → L. 보정이 없으면 54는 S보다 한 칸 작아 "가장 작은 사이즈도 큼"이 된다
+        RecommendationResult r = recommend(shirt, usualSize("L", Fit.REGULAR, cm(CHEST, 54.0)));
+
+        assertThat(r.status()).isEqualTo(RecommendationStatus.RECOMMENDED);
+        assertThat(r.ladder().position()).isCloseTo(2.0, within(1e-9));
+        assertThat(r.sizes()).containsExactly("L");
+    }
+
+    @Test
     void 레귤러_옷으로_세미오버_상품을_보면_핏_보정한_가슴으로_잰다() {
         TargetProduct semiOver = top(SubType.SHORT_SLEEVE_TEE, Fit.SEMI_OVER,
                 sizes("S", "M", "L", "XL").item(CHEST, 55, 57, 59, 61).build());

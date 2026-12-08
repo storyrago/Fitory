@@ -125,9 +125,17 @@ class CandidateAdjusterTest {
     }
 
     @Test
-    void 평소_사이즈로_셔츠를_보면_보정하지_않는다() {
+    void 평소_사이즈는_앞이_막힌_상의로_보고_셔츠를_보면_가슴에_6을_더한다() {
         AdjustedCandidate a = adjuster.adjust(usualSize("L", Fit.REGULAR, cm(CHEST, 54.0)),
                 top(SubType.SHIRT, Fit.REGULAR, ANY_TOP));
+
+        assertThat(a.values().get(CHEST)).isCloseTo(60.0, within(1e-9));
+    }
+
+    @Test
+    void 평소_사이즈로_앞이_막힌_상의를_보면_셔츠_보정을_하지_않는다() {
+        AdjustedCandidate a = adjuster.adjust(usualSize("L", Fit.REGULAR, cm(CHEST, 54.0)),
+                top(SubType.KNIT, Fit.REGULAR, ANY_TOP));
 
         assertThat(a.values().get(CHEST)).isCloseTo(54.0, within(1e-9));
     }

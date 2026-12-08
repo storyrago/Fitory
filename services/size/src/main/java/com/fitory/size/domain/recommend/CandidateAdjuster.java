@@ -20,8 +20,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 후보를 보고 있는 상품에 맞춘다. 순서: 6.4 항목 빼기 → 6.3 핏 맞추기 → 셔츠 보정, 그리고 6.5 가중치. */
+/** 후보를 보고 있는 상품에 맞춘다. 순서: 비교할 수 없는 항목 빼기 → 핏 맞추기 → 셔츠 보정, 그리고 가중치. */
 final class CandidateAdjuster {
+
+    /** 평소 사이즈 가상 옷을 셔츠 보정에서 볼 때의 종류. 앞이 막힌 상의라면 어느 것이든 같다. */
+    private static final SubType CLOSED_FRONT_TOP = SubType.SHORT_SLEEVE_TEE;
 
     private final RecommendationPolicy policy;
 
@@ -45,7 +48,7 @@ final class CandidateAdjuster {
             values.computeIfPresent(item, (k, cm) -> cm + shift);
         }
 
-        if (needsShirtCorrection(candidate.subType(), product)) {
+        if (needsShirtCorrection(candidate, product)) {
             double shift = candidate.subType() == SubType.SHIRT ? -policy.shirtChestCm() : policy.shirtChestCm();
             values.computeIfPresent(CHEST, (k, cm) -> cm + shift);
         }
@@ -77,7 +80,7 @@ final class CandidateAdjuster {
         return out;
     }
 
-    /** 6.5. 표시 없는 레귤러 구매 = 1.0에 배율을 곱한다. */
+    /** 표시 없는 레귤러 구매 = 1.0에 배율을 곱한다. */
     double weight(Candidate c, TargetProduct p) {
         RecommendationPolicy.Weights w = policy.weights();
         double weight = 1.0;
@@ -116,10 +119,16 @@ final class CandidateAdjuster {
         return sum;
     }
 
-    /** TOP에서 둘 중 하나만 셔츠일 때. 평소 사이즈(세부 유형 없음)와 OUTER는 보정하지 않는다. */
-    private static boolean needsShirtCorrection(SubType candidate, TargetProduct p) {
-        return p.category() == Category.TOP && candidate != null && p.subType() != null
-                && onlyOne(candidate == SubType.SHIRT, p.subType() == SubType.SHIRT);
+    /**
+     * TOP에서 둘 중 하나만 셔츠일 때. 평소 사이즈 가상 옷은 앞이 막힌 상의로 본다(여유분 레귤러·세미오버·오버가
+     * 앞이 막힌 옷 식에서 왔다). 그래서 셔츠 상품을 볼 때 보정한다. 세부 유형을 모르는 기준 옷과 OUTER는 보정하지 않는다.
+     */
+    private static boolean needsShirtCorrection(Candidate candidate, TargetProduct p) {
+        if (p.category() != Category.TOP || p.subType() == null) {
+            return false;
+        }
+        SubType kind = candidate.usualSize() ? CLOSED_FRONT_TOP : candidate.subType();
+        return kind != null && onlyOne(kind == SubType.SHIRT, p.subType() == SubType.SHIRT);
     }
 
     private static boolean onlyOne(boolean a, boolean b) {
