@@ -196,4 +196,17 @@ class OrderSeederTest extends IntegrationTest {
         assertThat(count("SELECT count(*) FROM orders")).isEqualTo(7);
         assertThat(count("SELECT count(*) FROM order_outbox")).isEqualTo(7);
     }
+
+    @Test
+    void D10_시연_바지_두_벌_이상은_같은_실루엣을_원하고_상의와_아우터는_실루엣이_없다() {
+        List<OrderSeeder.Pick> picks = OrderSeeder.DEMO_ORDERS.stream()
+                .flatMap(o -> o.picks().stream()).toList();
+        Map<String, Long> bottomsBySilhouette = picks.stream()
+                .filter(p -> p.category().equals("BOTTOM") && p.silhouette() != null)
+                .collect(Collectors.groupingBy(OrderSeeder.Pick::silhouette, Collectors.counting()));
+
+        assertThat(bottomsBySilhouette.values()).anyMatch(count -> count >= 2);
+        assertThat(picks).filteredOn(p -> !p.category().equals("BOTTOM"))
+                .allMatch(p -> p.silhouette() == null);
+    }
 }

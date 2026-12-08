@@ -43,7 +43,8 @@ class FakeSeedSource implements SeedSource {
     }
 
     @Override
-    public OptionalLong findVariant(String category, String subType, String fit, List<String> labels) {
+    public OptionalLong findVariant(String category, String subType, String fit, String silhouette,
+                                    List<String> labels) {
         requestedCategories.add(category);
         Long id = variants.get(subType + "/" + fit);
         return id == null ? OptionalLong.empty() : OptionalLong.of(id);
