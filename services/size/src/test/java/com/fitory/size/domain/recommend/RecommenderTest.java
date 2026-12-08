@@ -355,6 +355,16 @@ class RecommenderTest {
     }
 
     @Test
+    void 차이가_정확히_0_25여도_부동소수_오차와_상관없이_0에서_먼_쪽으로_반올림한다() {
+        TargetProduct free = top(SubType.SHORT_SLEEVE_TEE, Fit.REGULAR, sizes("FREE").item(CHEST, 63.6).build());
+        Candidate a = garment(1, SubType.SHORT_SLEEVE_TEE, Fit.REGULAR, cm(CHEST, 66.1));
+        Candidate b = garment(2, SubType.SHORT_SLEEVE_TEE, Fit.REGULAR, cm(CHEST, 61.6));
+
+        // 63.6 − (66.1 + 61.6) ÷ 2 = −0.25 → −0.5. 계산값은 −0.2499999999999929
+        assertThat(recommend(free, a, b).differences()).containsExactly(new Difference(CHEST, -0.5));
+    }
+
+    @Test
     void 사이즈가_하나뿐인_바지는_허리와_허벅지_중_값이_있는_부위만_준다() {
         TargetProduct free = bottom(SubType.TRAINING_PANTS, Fit.REGULAR, Silhouette.JOGGER,
                 sizes("FREE").item(WAIST, 42).item(THIGH, 33).build());

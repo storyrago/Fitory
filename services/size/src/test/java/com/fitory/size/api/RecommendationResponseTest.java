@@ -51,6 +51,22 @@ class RecommendationResponseTest {
         assertThat(r.summary()).isEqualTo(new RecommendationResult.Summary(1, 2, "옷3"));
     }
 
+    private static double ladderPositionOf(double position) {
+        RecommendationResult.Ladder ladder = new RecommendationResult.Ladder(List.of("S", "M"), position, List.of());
+        RecommendationResult result = new RecommendationResult(com.fitory.size.domain.recommend.RecommendationStatus.RECOMMENDED,
+                Category.TOP, List.of("M"), null, 1, false, ladder, null, List.of(), List.of(), null);
+        return RecommendationResponse.from(result).ladder().position();
+    }
+
+    @Test
+    void 수학적으로_x_xx5인_위치는_부동소수_오차로_내림되지_않는다() {
+        double computed = 0.1 * 20 + 0.01 + 0.005; // 2.015여야 하지만 2.0149999999999997
+
+        assertThat(computed).isLessThan(2.015);
+        assertThat(ladderPositionOf(computed)).isEqualTo(2.02);
+        assertThat(ladderPositionOf(2.0375)).isEqualTo(2.04);
+    }
+
     @Test
     void 로그인하지_않았으면_LOGIN_REQUIRED와_빈_값이다() {
         RecommendationResponse r = RecommendationResponse.from(RecommendationResult.loginRequired());

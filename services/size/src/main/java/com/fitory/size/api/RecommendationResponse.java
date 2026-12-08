@@ -8,8 +8,7 @@ import com.fitory.size.domain.recommend.RecommendationResult;
 import com.fitory.size.domain.recommend.RecommendationResult.Difference;
 import com.fitory.size.domain.recommend.RecommendationResult.Summary;
 import com.fitory.size.domain.recommend.RecommendationStatus;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
+import com.fitory.size.domain.recommend.Recommender;
 import java.util.List;
 
 /** 공통 계약 D의 추천 응답. 위치는 소수 둘째 자리까지 반올림한다. null인 항목도 그대로 내보낸다. */
@@ -36,6 +35,6 @@ public record RecommendationResponse(RecommendationStatus status, Category categ
     }
 
     private static double round2(double value) {
-        return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).doubleValue();
+        return Recommender.roundHalfUp(value, 2);
     }
 }
