@@ -31,7 +31,13 @@ public class OrderSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(OrderSeeder.class);
 
-    record Pick(String category, String subType, String fit, List<String> labels, int quantity) {}
+    /** silhouette는 바지에서 바라는 실루엣이다. 그 실루엣의 상품이 없으면 다른 실루엣을 쓴다. null이면 가리지 않는다. */
+    record Pick(String category, String subType, String fit, String silhouette, List<String> labels, int quantity) {
+
+        Pick(String category, String subType, String fit, List<String> labels, int quantity) {
+            this(category, subType, fit, null, labels, quantity);
+        }
+    }
 
     record DemoOrder(int no, List<Pick> picks) {}
 
@@ -43,10 +49,11 @@ public class OrderSeeder implements ApplicationRunner {
             // 셔츠 보정(6.3)
             new DemoOrder(4, List.of(new Pick("TOP", "SHIRT", "REGULAR", List.of("L", "100"), 1))),
             new DemoOrder(5, List.of(new Pick("TOP", "KNIT", "SEMI_OVER", List.of("L"), 1))),
+            // 데님과 슬랙스는 같은 실루엣으로 맞춘다. 실루엣이 다른 바지끼리는 밑단과 허벅지를 비교하지 못한다
             new DemoOrder(6, List.of(
-                    new Pick("BOTTOM", "DENIM", "REGULAR", List.of("32", "L"), 1),
+                    new Pick("BOTTOM", "DENIM", "REGULAR", "STRAIGHT", List.of("32", "L"), 1),
                     new Pick("BOTTOM", "TRAINING_PANTS", "REGULAR", List.of("L", "32"), 1))),
-            new DemoOrder(7, List.of(new Pick("BOTTOM", "SLACKS", "SLIM", List.of("32", "L"), 1))),
+            new DemoOrder(7, List.of(new Pick("BOTTOM", "SLACKS", "SLIM", "STRAIGHT", List.of("32", "L"), 1))),
             // 아우터는 평소 사이즈를 쓰지 않으므로 구매 기록이 있어야 추천된다(6.1)
             new DemoOrder(8, List.of(new Pick("OUTER", "JACKET", "REGULAR", List.of("L", "100"), 1))));
 
@@ -146,7 +153,8 @@ public class OrderSeeder implements ApplicationRunner {
     private boolean findVariants(DemoOrder order, Map<Pick, Long> variantIds) {
         Map<Pick, Long> picked = new LinkedHashMap<>();
         for (Pick pick : order.picks()) {
-            OptionalLong variant = source.findVariant(pick.category(), pick.subType(), pick.fit(), pick.labels());
+            OptionalLong variant = source.findVariant(pick.category(), pick.subType(), pick.fit(), pick.silhouette(),
+                    pick.labels());
             if (variant.isEmpty()) {
                 log.warn("시연 주문 {}번을 건너뜁니다. {} {} 상품 중 사이즈 {}이(가) 있는 것이 없습니다",
                         order.no(), pick.subType(), pick.fit(), pick.labels());

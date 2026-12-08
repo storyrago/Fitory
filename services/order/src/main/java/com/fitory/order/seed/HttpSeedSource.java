@@ -38,7 +38,7 @@ public class HttpSeedSource implements SeedSource {
     record SizeChart(List<Size> sizes) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record ProductDetail(long id, String fit, SizeChart sizeChart) {}
+    record ProductDetail(long id, String fit, String silhouette, SizeChart sizeChart) {}
 
     private final RestClient memberClient;
     private final RestClient productClient;
@@ -73,8 +73,9 @@ public class HttpSeedSource implements SeedSource {
     }
 
     @Override
-    public OptionalLong findVariant(String category, String subType, String fit, List<String> labels) {
-        Chooser chooser = new Chooser(fit, labels);
+    public OptionalLong findVariant(String category, String subType, String fit, String silhouette,
+                                    List<String> labels) {
+        Chooser chooser = new Chooser(fit, silhouette, labels);
         pages:
         for (int page = 1; page <= MAX_PAGES; page++) {
             int current = page;
@@ -112,21 +113,25 @@ public class HttpSeedSource implements SeedSource {
 
     /**
      * 상품을 하나씩 받아 가장 알맞은 사이즈 옵션을 기억한다. 의도한 사이즈가 없는 상품은 후보가 아니다.
-     * 핏이 맞는 상품을 먼저 보고, 그 안에서는 labels의 앞 표기가 있는 상품을 먼저 본다.
+     * 핏이 맞는 상품을 먼저 보고, 그 안에서는 원하는 실루엣인 상품을, 그다음으로 labels의 앞 표기가 있는 상품을 먼저 본다.
+     * 실루엣은 바라는 조건일 뿐이라 맞는 상품이 없으면 다른 실루엣을 쓴다.
      */
     static final class Chooser {
 
         private final String fit;
+        /** 원하는 실루엣. null이면 가리지 않는다. */
+        private final String silhouette;
         private final List<String> labels;
         private int bestRank = Integer.MAX_VALUE;
         private OptionalLong best = OptionalLong.empty();
 
-        Chooser(String fit, List<String> labels) {
+        Chooser(String fit, String silhouette, List<String> labels) {
             this.fit = fit;
+            this.silhouette = silhouette;
             this.labels = labels;
         }
 
-        /** 더 볼 필요가 없으면(핏이 맞고 첫 표기가 있는 상품) true. */
+        /** 더 볼 필요가 없으면(핏과 실루엣이 맞고 첫 표기가 있는 상품) true. */
         boolean offer(ProductDetail product) {
             if (product.sizeChart() == null || product.sizeChart().sizes() == null) {
                 return false;
@@ -137,7 +142,9 @@ public class HttpSeedSource implements SeedSource {
                 if (variant.isEmpty()) {
                     continue;
                 }
-                int rank = (fit.equals(product.fit()) ? 0 : labels.size()) + i;
+                boolean silhouetteMatches = silhouette == null || silhouette.equals(product.silhouette());
+                int rank = (fit.equals(product.fit()) ? 0 : 2 * labels.size())
+                        + (silhouetteMatches ? 0 : labels.size()) + i;
                 if (rank < bestRank) {
                     bestRank = rank;
                     best = variant;
@@ -152,7 +159,7 @@ public class HttpSeedSource implements SeedSource {
         }
 
         boolean usesOtherFit() {
-            return best.isPresent() && bestRank >= labels.size();
+            return best.isPresent() && bestRank >= 2 * labels.size();
         }
     }
 
