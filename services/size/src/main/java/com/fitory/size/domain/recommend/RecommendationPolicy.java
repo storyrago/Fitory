@@ -15,13 +15,24 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param outOfRangeSteps  끝 사이즈에서 이 칸 수를 넘게 벗어나면 범위 밖
  * @param minStepCm        한 칸 길이가 이 값보다 작으면 부위 가중치를 (한 칸 길이 ÷ 이 값)으로 줄인다
  * @param shirtChestCm     셔츠와 앞이 막힌 상의 사이의 가슴 보정(가설)
+ * @param itemPositionClampSteps 부위 하나의 위치를 맨 작은 사이즈에서 이 칸 수 아래, 맨 큰 사이즈에서 이 칸 수 위까지로 자른다.
+ *                         outOfRangeSteps보다 커야 범위 밖 판정이 나올 수 있다
  * @param fitSteps         핏 한 단계마다 더하는 둘레(6.3 표)
  * @param weights          후보 가중치 배율(6.5 표)
  */
 @ConfigurationProperties("size.recommendation")
 public record RecommendationPolicy(double closeFractionMin, double closeFractionMax, double closeWeightShare,
                                    double outOfRangeSteps, double minStepCm, double shirtChestCm,
-                                   FitSteps fitSteps, Weights weights) {
+                                   double itemPositionClampSteps, FitSteps fitSteps, Weights weights) {
+
+    public RecommendationPolicy {
+        // 부위 위치를 범위 밖 한계 안쪽에서 자르면 옷 위치가 그 한계를 넘을 수 없어 "가장 큰 사이즈도 작음"이 영영 나오지 않는다
+        if (itemPositionClampSteps <= outOfRangeSteps) {
+            throw new IllegalArgumentException(
+                    "size.recommendation.item-position-clamp-steps는 out-of-range-steps보다 커야 합니다: "
+                            + itemPositionClampSteps + " <= " + outOfRangeSteps);
+        }
+    }
 
     /** 각 목록은 [슬림→레귤러, 레귤러→세미오버, 세미오버→오버] 순서의 cm. */
     public record FitSteps(List<Double> chest, List<Double> thigh, List<Double> hip) {
@@ -54,7 +65,7 @@ public record RecommendationPolicy(double closeFractionMin, double closeFraction
 
     /** application.yml과 같은 값. 값을 바꾸면 README 근거 표를 먼저 고친다. */
     public static RecommendationPolicy defaults() {
-        return new RecommendationPolicy(0.35, 0.65, 0.5, 0.5, 1.0, 6.0,
+        return new RecommendationPolicy(0.35, 0.65, 0.5, 0.5, 1.0, 6.0, 1.0,
                 new FitSteps(List.of(2.5, 4.5, 5.0), List.of(2.0, 2.0, 2.0), List.of(1.5, 1.5, 1.5)),
                 new Weights(0.7, 0.5, 0.5, 0.5));
     }

@@ -44,6 +44,7 @@ final class ItemScale {
     /**
      * 칸 위치 = 아래 사이즈 번호 + (옷 실측 − 아래 사이즈 실측) ÷ 한 칸 길이.
      * 아래 사이즈는 옷 실측보다 작은 사이즈 중 가장 큰 것이다. 맨 끝을 벗어나면 끝 칸의 길이로 이어서 잰다.
+     * 여기서는 자르지 않는다. 끝에서 몇 칸까지 셀지는 Recommender가 설정값으로 자른다.
      */
     Placement place(double cm) {
         int last = values.length - 1;

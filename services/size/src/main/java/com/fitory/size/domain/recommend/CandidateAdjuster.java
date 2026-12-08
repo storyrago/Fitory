@@ -70,6 +70,10 @@ final class CandidateAdjuster {
         if (onlyOne(c.subType() == SubType.SHORT_SLEEVE_TEE, p.subType() == SubType.SHORT_SLEEVE_TEE)) {
             out.add(SLEEVE);
         }
+        // 코트는 총장이 다른 아우터보다 30cm 넘게 길어 사이즈와 상관없이 총장이 어긋난다
+        if (onlyOne(c.subType() == SubType.COAT, p.subType() == SubType.COAT)) {
+            out.add(TOTAL_LENGTH);
+        }
         return out;
     }
 

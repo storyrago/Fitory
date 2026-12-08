@@ -61,6 +61,7 @@ public class Recommender {
             ItemScale.of(item, product.sizes()).ifPresent(scale -> scales.put(item, scale));
         }
 
+        int lastIndex = product.sizes().size() - 1;
         // ①② 옷마다 따로 상품과 비교한다. 비교할 부위가 하나도 없는 옷은 계산에서 빠진다
         Set<MeasurementItem> compared = EnumSet.noneOf(MeasurementItem.class);
         List<Placed> placed = new ArrayList<>();
@@ -74,7 +75,11 @@ public class Recommender {
                 }
                 ItemScale.Placement p = scale.place(e.getValue());
                 double itemWeight = Math.min(1.0, p.step() / policy.minStepCm());
-                sum += itemWeight * p.position();
+                // 부위 하나가 사다리에서 멀리 벗어나도 끝에서 정해진 칸 수까지만 센다. 한 부위가 다른 부위를 덮지 않게 한다.
+                // 옷 위치와 전체 위치는 자르지 않는다
+                double position = Math.clamp(p.position(), -policy.itemPositionClampSteps(),
+                        lastIndex + policy.itemPositionClampSteps());
+                sum += itemWeight * position;
                 weightSum += itemWeight;
                 compared.add(e.getKey());
             }
