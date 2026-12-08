@@ -17,6 +17,26 @@ spring:
     properties:
       hibernate:
         default_batch_fetch_size: 100
+  kafka:
+    # 이 컴퓨터에서 order만 따로 띄울 때는 compose의 바깥 리스너(9094)로 붙는다
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    producer:
+      # 키와 값은 문자열이다. 값은 아웃박스에 저장한 JSON을 그대로 보낸다
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # 브로커가 기록을 마쳤다고 답해야 발행으로 본다. 재시도해도 같은 메시지가 두 번 쓰이지 않게 멱등 발행을 켠다
+      acks: all
+      properties:
+        enable.idempotence: true
+        # 브로커가 꺼져 있을 때 발행기가 오래 멈추지 않게 한다. 보내지 못한 행은 다음 주기에 다시 보낸다
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+  task:
+    scheduling:
+      pool:
+        # 워크플로 재시작, 아웃박스 발행, 아웃박스 정리가 서로 기다리지 않게 한다
+        size: 3
   temporal:
     namespace: default
     connection:
