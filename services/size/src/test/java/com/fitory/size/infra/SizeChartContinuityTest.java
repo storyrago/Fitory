@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** 성질 테스트(설계서 12.2): 같은 표기 체계의 사이즈 구간이 겹치거나 비지 않는다. */
+/** 성질 테스트: 같은 표기 체계의 사이즈 구간이 겹치거나 비지 않는다. */
 class SizeChartContinuityTest extends IntegrationTest {
 
     @Autowired

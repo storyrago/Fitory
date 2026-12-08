@@ -31,7 +31,7 @@ import tools.jackson.databind.JsonNode;
 
 class RecommendationApiTest extends IntegrationTest {
 
-    /** 설계서 6.6 계산 예시의 상품. 반팔티 레귤러, 가슴 S 50 / M 52.5 / L 55 / XL 57.5, 총장 68 / 70 / 72 / 74. */
+    /** README "사이즈 추천 > 계산 방식"의 계산 예시 상품. 반팔티 레귤러, 가슴 S 50 / M 52.5 / L 55 / XL 57.5, 총장 68 / 70 / 72 / 74. */
     private static final long TEE = 12;
     private static final long JACKET = 13;
 
@@ -64,7 +64,7 @@ class RecommendationApiTest extends IntegrationTest {
                 ShoulderType.NORMAL, null, List.of(size(50, "M", 56, 70), size(51, "L", 58.5, 72)));
     }
 
-    /** 설계서 예시의 세 벌. 최근 구매 순으로 ①, ②, ③이 되도록 구매 시각을 둔다. */
+    /** README 계산 예시의 세 벌. 최근 구매 순으로 ①, ②, ③이 되도록 구매 시각을 둔다. */
     private long[] givenExampleGarments() {
         long sweatshirt = insertGarment(jdbc, 1, "브랜드A", "맨투맨", "L", SubType.SWEATSHIRT, "REGULAR",
                 Instant.parse("2026-12-03T00:00:00Z"), CHEST, 54.0, TOTAL_LENGTH, 71.0);
@@ -103,7 +103,7 @@ class RecommendationApiTest extends IntegrationTest {
     }
 
     @Test
-    void A2_설계서_계산_예시를_API로_재현한다() {
+    void A2_README_계산_예시를_API로_재현한다() {
         long[] ids = givenExampleGarments();
 
         Res r = recommend(member1, TEE);

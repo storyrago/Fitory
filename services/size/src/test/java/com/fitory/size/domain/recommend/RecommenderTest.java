@@ -45,10 +45,10 @@ class RecommenderTest {
         return recommender.recommend(product, List.of(candidates), Optional.empty());
     }
 
-    // 설계서 6.6 계산 예시
+    // README "사이즈 추천 > 계산 방식"의 계산 예시
 
     @Test
-    void 설계서_계산_예시를_그대로_재현한다() {
+    void README_계산_예시를_그대로_재현한다() {
         TargetProduct product = top(SubType.SHORT_SLEEVE_TEE, Fit.REGULAR, sizes("S", "M", "L", "XL")
                 .item(CHEST, 50, 52.5, 55, 57.5)
                 .item(TOTAL_LENGTH, 68, 70, 72, 74)

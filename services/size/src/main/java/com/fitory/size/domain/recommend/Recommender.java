@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/** 설계서 6.6 사이즈 사다리 계산과 판정. 상태가 없고 DB나 HTTP를 모른다. */
+/** 사이즈 사다리 계산과 판정(README "사이즈 추천 > 계산 방식"). 상태가 없고 DB나 HTTP를 모른다. */
 public class Recommender {
 
     /** 0.35, 0.5 같은 경계값이 부동소수 오차로 반대쪽에 떨어지지 않게 하는 여유. */

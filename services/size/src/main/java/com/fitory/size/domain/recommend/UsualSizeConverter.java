@@ -22,7 +22,7 @@ public class UsualSizeConverter {
 
     /**
      * 바지 인치 라벨은 실제 허리보다 1.5~2인치 작게 표기된다고 보고 가운데 값을 더한다.
-     * 근거가 브랜드 한 곳의 실측뿐인 가설 값이다(설계서 6.2). 값을 바꾸면 README 근거 표를 먼저 고친다.
+     * 근거가 브랜드 한 곳의 실측뿐인 가설 값이다(README "사이즈 추천 > 인치 공식 대조"). 값을 바꾸면 README 근거 표를 먼저 고친다.
      */
     private static final BigDecimal INCH_LABEL_OFFSET = new BigDecimal("1.75");
     private static final BigDecimal CM_PER_INCH = new BigDecimal("2.54");

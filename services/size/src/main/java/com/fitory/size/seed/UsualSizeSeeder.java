@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * 개발 환경에서 "평소 사이즈만" 시연 회원의 평소 사이즈를 넣는다(설계서 11장). 기준 옷은 넣지 않는다.
+ * 개발 환경에서 "평소 사이즈만" 시연 회원의 평소 사이즈를 넣는다. 기준 옷은 넣지 않는다.
  * member 시드가 끝나야 회원 번호를 찾을 수 있으므로 기동을 막지 않고 가상 스레드에서 다시 시도한다(order 시드와 같은 방식).
  * 4단계가 끝나면 DB 덤프로 대체하고 seed 패키지를 삭제한다.
  */

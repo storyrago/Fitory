@@ -25,7 +25,7 @@ class ItemScaleTest {
     }
 
     @Test
-    void 설계서_예시_가슴_55_5는_L_더하기_0_2다() {
+    void README_예시_가슴_55_5는_L_더하기_0_2다() {
         ItemScale.Placement p = scale(50, 52.5, 55, 57.5).place(55.5);
 
         assertThat(p.position()).isCloseTo(2.2, within(1e-9));

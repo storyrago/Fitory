@@ -32,7 +32,7 @@ INSERT INTO size_charts (system, label, item, min_cm, max_cm, source) VALUES
     ('KR_BOTTOM_INCH', '36', 'WAIST', 90.2, 92.7, '라벨 목록·입력 검사용(라벨 인치 × 2.54 ± 1.27). KS에는 인치 표기가 없다. 계산 식 (라벨 + 1.75) × 2.54 ÷ 2는 가설');
 
 -- 둘레 여유분 cm. 근거: README의 사이즈 추천 근거 표.
--- 출처가 없는 칸은 설계서 6.3의 핏 단계 차이(단면 cm)를 둘레(×2)로 바꿔 쌓았다. hypothesis = true
+-- 출처가 없는 칸은 README "사이즈 추천 > 계산 방식"의 핏 단계 차이(단면 cm: 가슴 2.5/4.5/5, 엉덩이 1.5)를 둘레(×2)로 바꿔 쌓았다. hypothesis = true
 INSERT INTO fit_eases (category, fit, item, ease_cm, source, hypothesis) VALUES
     ('TOP', 'SLIM',      'CHEST',  6.0, '셔츠 슬림핏 가슴 여유 기준 6. 김민정·김미올·박선경 2014, 복식문화연구 22(2)', false),
     ('TOP', 'REGULAR',   'CHEST', 11.0, '[가설] 슬림 6 + 핏 단계 슬림→레귤러 단면 2.5(둘레 5)', true),

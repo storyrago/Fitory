@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * 추천 계산의 설정값. 값은 application.yml의 size.recommendation에 있고 기본값은 설계서 10장이다.
+ * 추천 계산의 설정값. 값은 application.yml의 size.recommendation에 있고 기본값의 근거는 README "사이즈 추천 > 계산 방식"에 있다.
  * 경험칙에서 온 값이라 "실사용 정확도 미검증"이다. 단위 테스트는 defaults()를 쓴다.
  * 값을 바꾸면 README 근거 표를 먼저 고친다.
  *

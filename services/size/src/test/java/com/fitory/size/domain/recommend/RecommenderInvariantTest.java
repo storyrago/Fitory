@@ -30,7 +30,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * 성질 테스트(설계서 12.2). 정확도가 아니라 계산이 말이 되는지를 본다.
+ * 성질 테스트. 정확도가 아니라 계산이 말이 되는지를 본다.
  * 상품표와 옷은 고정한 난수로 만든다. 시드(SeedGenerator)의 상수를 쓰지 않는다.
  */
 class RecommenderInvariantTest {

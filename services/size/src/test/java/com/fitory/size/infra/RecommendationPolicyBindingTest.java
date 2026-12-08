@@ -13,7 +13,7 @@ class RecommendationPolicyBindingTest extends IntegrationTest {
     private RecommendationPolicy policy;
 
     @Test
-    void application_yml의_값이_설계서_10장의_기본값과_같다() {
+    void application_yml의_값이_README_계산_방식의_기본값과_같다() {
         assertThat(policy).isEqualTo(RecommendationPolicy.defaults());
     }
 }
