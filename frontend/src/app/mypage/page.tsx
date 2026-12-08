@@ -15,6 +15,9 @@ export default async function MyPage() {
           <Link href="/mypage/orders">주문내역</Link>
         </li>
         <li>
+          <Link href="/mypage/size">사이즈 관리</Link>
+        </li>
+        <li>
           <Link href="/mypage/profile">회원정보 수정</Link>
         </li>
         <li>
