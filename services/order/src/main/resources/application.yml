@@ -61,6 +61,16 @@ fitory:
     recovery-delay: 5s
     # 워크플로 시작 요청을 기다리는 시간. Temporal이 꺼져 있어도 주문 응답이 늦어지지 않게 하고, 시작은 위 재시작에 맡긴다
     start-timeout: 2s
+  outbox:
+    # 이 간격으로 보내지 않은 이벤트를 오래된 순서로 보낸다
+    publish-delay: 1s
+    # 한 번에 읽는 최대 행 수
+    batch-size: 100
+    # 브로커의 응답을 기다리는 시간. 프로듀서의 max.block.ms + delivery.timeout.ms(15초)보다 길게 둔다
+    send-timeout: 20s
+    # 발행한 행은 이 기간이 지나면 지운다. 받는 쪽의 중복 확인은 이벤트 번호로 따로 한다
+    retention: 7d
+    cleanup-delay: 1h
 
 logging:
   pattern:
