@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('중복 이메일 오류를 본 뒤 새 이메일로 가입하고 로그인한다', async ({ page }) => {
+test('중복 이메일 오류를 본 뒤 새 이메일로 가입하고, 평소 사이즈를 건너뛴 뒤 다시 로그인한다', async ({ page }) => {
   const email = `e2e-signup-${Date.now()}@fitory.com`;
   await page.goto('/signup');
 
@@ -27,16 +27,22 @@ test('중복 이메일 오류를 본 뒤 새 이메일로 가입하고 로그인
   await page.getByRole('button', { name: '중복 확인' }).click();
   await expect(page.getByText('사용할 수 있는 이메일입니다.')).toBeVisible();
   await page.getByRole('button', { name: '가입하기' }).click();
-  await expect(page).toHaveURL(/\/login$/);
 
-  await page.getByLabel('이메일').fill(email);
-  await page.getByLabel('비밀번호').fill('Test1234!');
-  await page.getByRole('button', { name: '로그인' }).click();
+  // 가입하면 바로 로그인되어 평소 사이즈 입력으로 간다
+  await expect(page).toHaveURL(/\/onboarding\/size\?next=%2F$/);
+  await page.getByRole('button', { name: '건너뛰기' }).click();
   await expect(page).toHaveURL('http://localhost:8080/');
   await expect(page.getByRole('link', { name: '마이페이지' })).toBeVisible();
 
   await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page.getByRole('link', { name: '로그인' })).toBeVisible();
+
+  await page.goto('/login');
+  await page.getByLabel('이메일').fill(email);
+  await page.getByLabel('비밀번호').fill('Test1234!');
+  await page.getByRole('button', { name: '로그인' }).click();
+  await expect(page).toHaveURL('http://localhost:8080/');
+  await expect(page.getByRole('link', { name: '마이페이지' })).toBeVisible();
 });
 
 test('틀린 비밀번호로 로그인하면 안내 문구가 나온다', async ({ page }) => {
