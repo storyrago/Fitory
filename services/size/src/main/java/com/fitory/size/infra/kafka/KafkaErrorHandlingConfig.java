@@ -1,5 +1,6 @@
 package com.fitory.size.infra.kafka;
 
+import com.fitory.size.application.product.ProductNotFoundException;
 import java.time.Duration;
 import org.apache.kafka.common.TopicPartition;
 import org.slf4j.Logger;
@@ -28,8 +29,9 @@ public class KafkaErrorHandlingConfig {
                 (record, e) -> new TopicPartition(record.topic() + KafkaTopics.DLT_SUFFIX, -1));
         DefaultErrorHandler handler = new DefaultErrorHandler(recoverer,
                 backOff(retry.initialInterval(), retry.maxRetries()));
-        // 깨진 JSON은 다시 읽어도 깨져 있다
-        handler.addNotRetryableExceptions(JacksonException.class);
+        // 깨진 JSON은 다시 읽어도 깨져 있고, product가 없다고 한 상품(404)은 다시 물어도 없다. 바로 DLT로 보낸다.
+        // product가 응답하지 않는 경우(ProductUnavailableException)는 곧 돌아올 수 있으므로 재시도한다
+        handler.addNotRetryableExceptions(JacksonException.class, ProductNotFoundException.class);
         handler.setRetryListeners((record, e, attempt) ->
                 log.warn("주문 이벤트 처리 실패 {}번째. 키 {}: {}", attempt, record.key(), e.getMessage()));
         return handler;
