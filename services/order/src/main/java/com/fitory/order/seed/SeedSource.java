@@ -8,9 +8,14 @@ public interface SeedSource {
 
     OptionalLong memberIdByEmail(String email);
 
+    /** product의 시드가 끝나 상품을 찾을 수 있으면 true. product 시드는 한 트랜잭션이라 상품이 하나라도 보이면 끝난 것이다. */
+    boolean productsReady();
+
     /**
-     * 판매 중인 상품 중 세부 유형과 핏이 맞는 것의 사이즈 옵션 번호. 그 핏이 없으면 같은 세부 유형의 다른 핏 상품을 쓴다.
-     * 사이즈는 labels 순서대로 찾고, 없으면 가운데 사이즈다.
+     * 판매 중인 상품 중 세부 유형과 핏이 맞고 의도한 사이즈가 있는 것의 사이즈 옵션 번호.
+     * labels는 의도한 사이즈의 표기다. 앞의 표기가 있는 상품을 먼저 고르고, 그런 상품이 없을 때만 뒤의 표기를 본다.
+     * 그 핏에 맞는 상품이 없으면 같은 세부 유형의 다른 핏 상품을 쓴다.
+     * 의도한 사이즈가 있는 상품이 없으면 빈 값이다. 다른 사이즈로 대체하지 않는다.
      */
     OptionalLong findVariant(String category, String subType, String fit, List<String> labels);
 }

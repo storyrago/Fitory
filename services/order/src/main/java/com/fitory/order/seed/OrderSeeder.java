@@ -106,23 +106,23 @@ public class OrderSeeder implements ApplicationRunner {
         }
     }
 
-    /** 이미 넣었거나 이번에 넣었으면 true. 회원이나 상품을 아직 찾지 못하면 아무것도 넣지 않고 false. */
+    /**
+     * 이미 넣었거나 이번에 넣었으면 true. 회원이나 상품 시드가 아직이면 아무것도 넣지 않고 false.
+     * 의도한 사이즈가 있는 상품을 찾지 못한 주문은 건너뛴다. 다른 사이즈로 대체하지 않는다.
+     */
     public boolean seedOnce() {
-        if (writer.exists(requestId(DEMO_ORDERS.getFirst().no()))) {
+        if (DEMO_ORDERS.stream().anyMatch(order -> writer.exists(requestId(order.no())))) {
             return true;
         }
         OptionalLong memberId = source.memberIdByEmail(demoEmail);
-        if (memberId.isEmpty()) {
+        if (memberId.isEmpty() || !source.productsReady()) {
             return false;
         }
         Map<Pick, Long> variantIds = new LinkedHashMap<>();
+        List<DemoOrder> found = new ArrayList<>();
         for (DemoOrder order : DEMO_ORDERS) {
-            for (Pick pick : order.picks()) {
-                OptionalLong variant = source.findVariant(pick.category(), pick.subType(), pick.fit(), pick.labels());
-                if (variant.isEmpty()) {
-                    return false;
-                }
-                variantIds.put(pick, variant.getAsLong());
+            if (findVariants(order, variantIds)) {
+                found.add(order);
             }
         }
         Map<Long, VariantInfo> infos = catalog.findVariants(variantIds.values());
@@ -130,7 +130,7 @@ public class OrderSeeder implements ApplicationRunner {
             return false;
         }
         List<SeedOrder> orders = new ArrayList<>();
-        for (DemoOrder order : DEMO_ORDERS) {
+        for (DemoOrder order : found) {
             Instant placedAt = FIRST_PURCHASE.plus(PURCHASE_INTERVAL.multipliedBy(order.no() - 1));
             List<OrderLine> lines = order.picks().stream()
                     .map(pick -> line(infos.get(variantIds.get(pick)), pick.quantity()))
@@ -139,6 +139,22 @@ public class OrderSeeder implements ApplicationRunner {
         }
         writer.write(memberId.getAsLong(), orders);
         log.info("시연 회원 {}의 확정 주문 {}건과 이벤트를 넣었습니다", demoEmail, orders.size());
+        return true;
+    }
+
+    /** 주문의 모든 품목을 찾으면 variantIds에 넣고 true. 하나라도 못 찾으면 그 주문은 넣지 않는다. */
+    private boolean findVariants(DemoOrder order, Map<Pick, Long> variantIds) {
+        Map<Pick, Long> picked = new LinkedHashMap<>();
+        for (Pick pick : order.picks()) {
+            OptionalLong variant = source.findVariant(pick.category(), pick.subType(), pick.fit(), pick.labels());
+            if (variant.isEmpty()) {
+                log.warn("시연 주문 {}번을 건너뜁니다. {} {} 상품 중 사이즈 {}이(가) 있는 것이 없습니다",
+                        order.no(), pick.subType(), pick.fit(), pick.labels());
+                return false;
+            }
+            picked.put(pick, variant.getAsLong());
+        }
+        variantIds.putAll(picked);
         return true;
     }
 

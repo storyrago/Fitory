@@ -63,8 +63,18 @@ public class HttpSeedSource implements SeedSource {
     }
 
     @Override
+    public boolean productsReady() {
+        ProductPage result = productClient.get()
+                .uri(uri -> uri.path("/api/products").queryParam("page", 1).build())
+                .retrieve()
+                .body(ProductPage.class);
+        return result != null && result.items() != null && !result.items().isEmpty();
+    }
+
+    @Override
     public OptionalLong findVariant(String category, String subType, String fit, List<String> labels) {
-        OptionalLong otherFit = OptionalLong.empty();
+        Chooser chooser = new Chooser(fit, labels);
+        pages:
         for (int page = 1; page <= MAX_PAGES; page++) {
             int current = page;
             ProductPage result = productClient.get()
@@ -85,35 +95,68 @@ public class HttpSeedSource implements SeedSource {
                 }
                 ProductDetail detail = productClient.get().uri("/api/products/{id}", item.id())
                         .retrieve().body(ProductDetail.class);
-                if (detail == null || detail.sizeChart() == null || detail.sizeChart().sizes() == null) {
-                    continue;
-                }
-                OptionalLong variant = pickSize(detail.sizeChart().sizes(), labels);
-                if (variant.isEmpty()) {
-                    continue;
-                }
-                if (fit.equals(detail.fit())) {
-                    return variant;
-                }
-                if (otherFit.isEmpty()) {
-                    otherFit = variant;
+                if (detail != null && chooser.offer(detail)) {
+                    break pages;
                 }
             }
             if (current >= result.totalPages()) {
                 break;
             }
         }
-        if (otherFit.isPresent()) {
+        if (chooser.usesOtherFit()) {
             log.info("{} {} 핏 상품이 없어 같은 세부 유형의 다른 핏 상품을 씁니다", subType, fit);
         }
-        return otherFit;
+        return chooser.result();
     }
 
-    /** labels 순서대로 처음 맞는 사이즈. 없으면 가운데 사이즈. */
-    static OptionalLong pickSize(List<Size> sizes, List<String> labels) {
-        if (sizes.isEmpty()) {
-            return OptionalLong.empty();
+    /**
+     * 상품을 하나씩 받아 가장 알맞은 사이즈 옵션을 기억한다. 의도한 사이즈가 없는 상품은 후보가 아니다.
+     * 핏이 맞는 상품을 먼저 보고, 그 안에서는 labels의 앞 표기가 있는 상품을 먼저 본다.
+     */
+    static final class Chooser {
+
+        private final String fit;
+        private final List<String> labels;
+        private int bestRank = Integer.MAX_VALUE;
+        private OptionalLong best = OptionalLong.empty();
+
+        Chooser(String fit, List<String> labels) {
+            this.fit = fit;
+            this.labels = labels;
         }
+
+        /** 더 볼 필요가 없으면(핏이 맞고 첫 표기가 있는 상품) true. */
+        boolean offer(ProductDetail product) {
+            if (product.sizeChart() == null || product.sizeChart().sizes() == null) {
+                return false;
+            }
+            List<Size> sizes = product.sizeChart().sizes();
+            for (int i = 0; i < labels.size(); i++) {
+                OptionalLong variant = pickSize(sizes, List.of(labels.get(i)));
+                if (variant.isEmpty()) {
+                    continue;
+                }
+                int rank = (fit.equals(product.fit()) ? 0 : labels.size()) + i;
+                if (rank < bestRank) {
+                    bestRank = rank;
+                    best = variant;
+                }
+                break;
+            }
+            return bestRank == 0;
+        }
+
+        OptionalLong result() {
+            return best;
+        }
+
+        boolean usesOtherFit() {
+            return best.isPresent() && bestRank >= labels.size();
+        }
+    }
+
+    /** labels 순서대로 처음 맞는 사이즈. 맞는 것이 없으면 빈 값이다. 다른 사이즈로 대체하지 않는다. */
+    static OptionalLong pickSize(List<Size> sizes, List<String> labels) {
         for (String label : labels) {
             for (Size size : sizes) {
                 if (label.equals(size.label())) {
@@ -121,6 +164,6 @@ public class HttpSeedSource implements SeedSource {
                 }
             }
         }
-        return OptionalLong.of(sizes.get(sizes.size() / 2).variantId());
+        return OptionalLong.empty();
     }
 }
