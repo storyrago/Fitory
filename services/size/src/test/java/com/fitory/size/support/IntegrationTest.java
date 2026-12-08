@@ -7,12 +7,17 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// 이벤트 재시도 간격을 줄여 DLT 테스트가 오래 걸리지 않게 한다. 횟수(3번)는 실제 설정 그대로다
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "fitory.kafka.retry.initial-interval=100ms")
 @Import({TestcontainersConfiguration.class, FakeBeans.class})
 public abstract class IntegrationTest {
 
     @Autowired
     protected JdbcClient jdbc;
+
+    @Autowired
+    protected FakeProductSizeClient products;
 
     @Value("${local.server.port}")
     private int port;
@@ -23,6 +28,7 @@ public abstract class IntegrationTest {
         jdbc.sql("""
                 TRUNCATE reference_garment_measurements, reference_garments, member_size_profiles,
                          fit_preferences, processed_events RESTART IDENTITY""").update();
+        products.reset();
     }
 
     protected TestClient newClient() {
