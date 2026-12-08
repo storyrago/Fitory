@@ -83,9 +83,29 @@ class ProductDetailApiTest extends IntegrationTest {
     void 하의의_핏_이름과_실측_항목은_하의_기준이다() {
         long p = product(brand("브랜드"), "BOTTOM", "DENIM", "데님", 69000, 0, "ON_SALE", AT);
         JsonNode body = client.get("/api/products/" + p).body();
-        assertThat(body.get("fitName").asString()).isEqualTo("스트레이트");
+        assertThat(body.get("fitName").asString()).isEqualTo("레귤러 · 스트레이트");
         assertThat(codes(body.get("sizeChart").get("items")))
                 .containsExactly("TOTAL_LENGTH", "WAIST", "HIP", "THIGH", "RISE", "HEM");
+    }
+
+    @Test
+    void 바지는_실루엣과_함께_핏_이름을_보여_준다() {
+        long p = product(brand("브랜드"), "BOTTOM", "SLACKS", "SEMI_OVER", null, "TAPERED", "슬랙스",
+                59000, 0, "ON_SALE", AT);
+        JsonNode body = client.get("/api/products/" + p).body();
+        assertThat(body.get("fit").asString()).isEqualTo("SEMI_OVER");
+        assertThat(body.get("silhouette").asString()).isEqualTo("TAPERED");
+        assertThat(body.get("fitName").asString()).isEqualTo("세미와이드 · 테이퍼드");
+    }
+
+    @Test
+    void 상의는_실루엣이_null이고_어깨_구조는_공개하지_않는다() {
+        long p = product(brand("브랜드"), "TOP", "HOODIE", "OVER", "DROP", null, "후드", 59000, 0, "ON_SALE", AT);
+        JsonNode body = client.get("/api/products/" + p).body();
+        assertThat(body.get("fitName").asString()).isEqualTo("오버");
+        assertThat(body.has("silhouette")).isTrue();
+        assertThat(body.get("silhouette").isNull()).isTrue();
+        assertThat(body.has("shoulderType")).isFalse();
     }
 
     @Test
