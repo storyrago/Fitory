@@ -117,8 +117,8 @@ class RecommendationApiTest extends IntegrationTest {
         assertThat(b.get("basis").get("garmentCount").asInt()).isEqualTo(3);
         assertThat(b.get("basis").get("usesUsualSize").asBoolean()).isFalse();
         assertThat(strings(b.get("ladder").get("sizeLabels"))).containsExactly("S", "M", "L", "XL");
-        assertThat(b.get("ladder").get("position").asDouble()).isEqualTo(2.04);
-        assertThat(positions(b.get("ladder"))).containsExactly(1.55, 2.23, 2.15);
+        assertThat(b.get("ladder").get("position").asDouble()).isEqualTo(2.05);
+        assertThat(positions(b.get("ladder"))).containsExactly(1.6, 2.23, 2.15);
         JsonNode first = b.get("ladder").get("points").get(0);
         assertThat(first.get("garmentId").asLong()).isEqualTo(ids[0]);
         assertThat(first.get("name").asString()).isEqualTo("브랜드A 맨투맨");
@@ -138,11 +138,11 @@ class RecommendationApiTest extends IntegrationTest {
 
         JsonNode b = recommend(member1, TEE).body();
 
-        // (1.55 × 0.5 + 2.15 × 0.5) ÷ 1.0 = 1.85 → L. 두 벌 모두 L을 가리킨다
+        // (1.6 × 0.5 + 2.15 × 0.5) ÷ 1.0 = 1.875 → L(화면 1.88). 두 벌 모두 L을 가리킨다
         assertThat(b.get("status").asString()).isEqualTo("RECOMMENDED");
         assertThat(strings(b.get("sizes"))).containsExactly("L");
         assertThat(b.get("basis").get("garmentCount").asInt()).isEqualTo(2);
-        assertThat(b.get("ladder").get("position").asDouble()).isEqualTo(1.85);
+        assertThat(b.get("ladder").get("position").asDouble()).isEqualTo(1.88);
     }
 
     @Test

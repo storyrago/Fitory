@@ -63,11 +63,12 @@ class RecommenderTest {
         assertThat(r.sizes()).containsExactly("L");
         assertThat(r.category()).isEqualTo(Category.TOP);
         assertThat(r.ladder().sizeLabels()).containsExactly("S", "M", "L", "XL");
-        // (1.55 × 0.5 + 2.225 × 1.0 + 2.15 × 0.5) ÷ 2.0 = 2.0375. 화면에는 2.04로 나간다
-        assertThat(r.ladder().position()).isCloseTo(2.0375, within(1e-9));
+        // 맨투맨은 세부 유형이 달라 총장을 빼고 가슴만 잰다(1.6). 오버 반팔티는 핏만 달라 총장을 그대로 쓴다
+        // (1.6 × 0.5 + 2.225 × 1.0 + 2.15 × 0.5) ÷ 2.0 = 2.05
+        assertThat(r.ladder().position()).isCloseTo(2.05, within(1e-9));
         assertThat(r.ladder().points()).extracting(Point::position)
                 .satisfiesExactly(
-                        p -> assertThat(p).isCloseTo(1.55, within(1e-9)),
+                        p -> assertThat(p).isCloseTo(1.6, within(1e-9)),
                         p -> assertThat(p).isCloseTo(2.225, within(1e-9)),
                         p -> assertThat(p).isCloseTo(2.15, within(1e-9)));
         assertThat(r.ladder().points()).extracting(Point::garmentId).containsExactly(1L, 2L, 3L);
@@ -433,10 +434,10 @@ class RecommenderTest {
 
         RecommendationResult r = recommend(free, tee, sweatshirt);
 
-        // 가슴: 60 − (56 × 1 + 58 × 0.5) ÷ 1.5 = 3.33 → 3.5. 총장: 70 − 70.33 = −0.33 → −0.5
+        // 가슴: 60 − (56 × 1 + 58 × 0.5) ÷ 1.5 = 3.33 → 3.5. 총장: 맨투맨은 세부 유형이 달라 빼므로 70 − 71 = −1
         assertThat(r.status()).isEqualTo(RecommendationStatus.SINGLE_SIZE);
         assertThat(r.sizes()).containsExactly("FREE");
-        assertThat(r.differences()).containsExactly(new Difference(CHEST, 3.5), new Difference(TOTAL_LENGTH, -0.5));
+        assertThat(r.differences()).containsExactly(new Difference(CHEST, 3.5), new Difference(TOTAL_LENGTH, -1.0));
         assertThat(r.ladder()).isNull();
         assertThat(r.summary()).isNull();
         assertThat(r.garmentCount()).isEqualTo(2);

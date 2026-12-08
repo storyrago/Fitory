@@ -41,8 +41,8 @@ final class CandidateAdjuster {
             }
         });
 
-        Fit from = candidate.fit() == null ? Fit.REGULAR : candidate.fit();
-        Fit to = product.fit() == null ? Fit.REGULAR : product.fit();
+        Fit from = effectiveFit(candidate.fit());
+        Fit to = effectiveFit(product.fit());
         for (MeasurementItem item : circumferenceItems(product.category())) {
             double shift = cumulative(item, to) - cumulative(item, from);
             values.computeIfPresent(item, (k, cm) -> cm + shift);
@@ -55,11 +55,32 @@ final class CandidateAdjuster {
         return new AdjustedCandidate(candidate, weight(candidate, product), values);
     }
 
-    /** 6.4. 상품과 후보가 다르게 만들어져 비교할 수 없는 항목. */
+    /**
+     * 상품과 후보가 다르게 만들어져 비교할 수 없는 항목. 보정값을 새로 만들지 않고 빼는 것으로 처리한다.
+     * 상의(TOP)는 드롭숄더·세부 유형·핏이 다르면 그 차이로 달라지는 길이·폭 부위를 함께 뺀다. 아우터에는 이 상의
+     * 규칙을 쓰지 않는다(아우터 세부 유형 차이는 README 한계). 바지는 핏이 다르면 밑단을 뺀다.
+     */
     static Set<MeasurementItem> excludedItems(Candidate c, TargetProduct p) {
         Set<MeasurementItem> out = EnumSet.noneOf(MeasurementItem.class);
+        boolean top = p.category() == Category.TOP;
         if (onlyOne(c.shoulderType() == ShoulderType.DROP, p.shoulderType() == ShoulderType.DROP)) {
             out.add(SHOULDER);
+            // 드롭숄더는 어깨선이 팔 쪽으로 내려와 소매를 재는 시작점도 달라진다
+            if (top) {
+                out.add(SLEEVE);
+            }
+        }
+        // 상의는 세부 유형마다 기장과 소매 길이가 다르게 만들어진다(셔츠가 니트보다 길다 등)
+        if (top && c.subType() != null && p.subType() != null && c.subType() != p.subType()) {
+            out.addAll(List.of(TOTAL_LENGTH, SLEEVE));
+        }
+        // 핏 맞추기는 둘레만 한다. 핏에 따라 같이 넓어지는 상의 어깨와 바지 밑단은 빼서 둘레만 남긴다
+        if (effectiveFit(c.fit()) != effectiveFit(p.fit())) {
+            if (top) {
+                out.add(SHOULDER);
+            } else if (p.category() == Category.BOTTOM) {
+                out.add(HEM);
+            }
         }
         if (c.silhouette() != null && p.silhouette() != null && c.silhouette() != p.silhouette()) {
             out.add(HEM);
@@ -78,6 +99,11 @@ final class CandidateAdjuster {
             out.add(TOTAL_LENGTH);
         }
         return out;
+    }
+
+    /** 핏이 비어 있으면 레귤러로 본다. */
+    private static Fit effectiveFit(Fit fit) {
+        return fit == null ? Fit.REGULAR : fit;
     }
 
     /** 표시 없는 레귤러 구매 = 1.0에 배율을 곱한다. */

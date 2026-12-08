@@ -95,7 +95,7 @@ class CandidateAdjusterTest {
                 top(SubType.SHIRT, Fit.REGULAR, ANY_TOP));
 
         assertThat(a.values().get(CHEST)).isCloseTo(54.0, within(1e-9));
-        assertThat(a.values().get(TOTAL_LENGTH)).isCloseTo(70.0, within(1e-9));
+        assertThat(a.values()).doesNotContainKey(TOTAL_LENGTH); // 세부 유형이 다르면 총장은 뺀다
         assertThat(a.weight()).isCloseTo(0.5, within(1e-9));
     }
 

@@ -44,9 +44,10 @@ class RecommendationResponseTest {
 
         RecommendationResponse r = RecommendationResponse.from(result);
 
-        assertThat(r.ladder().position()).isEqualTo(2.04);
+        // 2.05, 2.225 → 2.23
+        assertThat(r.ladder().position()).isEqualTo(2.05);
         assertThat(r.ladder().points()).extracting(RecommendationResponse.PointResponse::position)
-                .containsExactly(1.55, 2.23, 2.15);
+                .containsExactly(1.6, 2.23, 2.15);
         assertThat(r.basis()).isEqualTo(new RecommendationResponse.Basis(3, false));
         assertThat(r.summary()).isEqualTo(new RecommendationResult.Summary(1, 2, "옷3"));
     }
