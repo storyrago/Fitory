@@ -3,6 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 const PASSWORD = 'Test1234!';
 // member 시드의 시연 회원 중 "여러 벌 구매" 회원 (README 시연 계정 표)
 const MULTI_EMAIL = 'demo-multi@fitory.com';
+// "평소 사이즈만" 시연 회원. 상의 평소 사이즈 L이 있고 아우터를 산 적이 없다
+const USUAL_EMAIL = 'demo-usual@fitory.com';
+const CROSS_NOTE = '상의 기록 위주로 추정했어요. 아우터 종류에 따라 실제와 다를 수 있어요';
 const LADDER_STATUSES = ['RECOMMENDED', 'CLOSE', 'TOO_SMALL', 'TOO_LARGE'];
 const FIT_BOTTOM: Record<string, string> = { SLIM: '슬림', REGULAR: '레귤러', SEMI_OVER: '세미와이드', OVER: '와이드' };
 const SILHOUETTE: Record<string, string> = {
@@ -13,11 +16,19 @@ const SILHOUETTE: Record<string, string> = {
   JOGGER: '조거',
 };
 
-type Garment = { id: number; included: boolean; remainingQuantity: number };
+type Garment = {
+  id: number;
+  brandName: string;
+  productName: string;
+  sizeLabel: string;
+  included: boolean;
+  remainingQuantity: number;
+  fitFeedback: string | null;
+};
 type Recommendation = {
   status: string;
   basis: { garmentCount: number } | null;
-  ladder: { points: { garmentId: number | null }[] } | null;
+  ladder: { position: number; points: { garmentId: number | null; position: number }[] } | null;
 };
 type Target = { productId: number; garmentCount: number; dotCount: number; garmentId: number };
 
@@ -125,7 +136,7 @@ test('가입하고 평소 사이즈를 넣으면 상품 상세에 평소 사이�
   await expect(page).toHaveURL('http://localhost:8080/');
 
   await page.goto(`/products/${await firstProductId(page, 'TOP')}`);
-  await expect(card(page)).toContainText('평소 사이즈 기준');
+  await expect(card(page)).toContainText('님의 평소 사이즈로 추정했어요');
   await expect(card(page)).toContainText('평소 사이즈로는 비교하지 못한 항목: 총장');
   await expect(card(page).locator('.ladder-dot[data-usual="true"]')).toHaveCount(1);
 
@@ -150,7 +161,7 @@ test('평소 사이즈가 없으면 카드의 링크로 입력하고 그 상품�
   await page.getByRole('button', { name: '저장' }).click();
 
   await expect(page).toHaveURL(new RegExp(`/products/${productId}$`));
-  await expect(card(page)).toContainText('평소 사이즈 기준');
+  await expect(card(page)).toContainText('님의 평소 사이즈로 추정했어요');
 });
 
 test('비로그인이면 로그인 안내, 추천을 못 받으면 카드만 안내하고 상품 화면은 뜬다', async ({ page }) => {
@@ -184,7 +195,7 @@ test('여러 벌 구매 회원이 [바꾸기]에서 한 벌을 빼면 추천이 
   try {
     await page.goto(`/products/${target.productId}`);
     const c = card(page);
-    await expect(c).toContainText(`구매한 옷 ${target.garmentCount}벌`);
+    await expect(c).toContainText('님의 구매 기록을 분석했어요');
     await expect(c.locator('.ladder-dot')).toHaveCount(target.dotCount);
 
     await c.getByRole('button', { name: '바꾸기' }).click();
@@ -196,7 +207,7 @@ test('여러 벌 구매 회원이 [바꾸기]에서 한 벌을 빼면 추천이 
     await checkbox.click();
     await expect(checkbox).not.toBeChecked();
 
-    await expect(c).toContainText(`구매한 옷 ${target.garmentCount - 1}벌`);
+    await expect(c).not.toContainText('벌 기준');
     await expect(c.locator('.ladder-dot')).toHaveCount(target.dotCount - 1);
     const after: Recommendation = await (
       await page.request.get(`/api/sizes/recommendations?productId=${target.productId}`)
@@ -204,5 +215,72 @@ test('여러 벌 구매 회원이 [바꾸기]에서 한 벌을 빼면 추천이 
     expect(after.basis?.garmentCount).toBe(target.garmentCount - 1);
   } finally {
     await page.request.patch(`/api/sizes/garments/${target.garmentId}`, { data: { included: true } });
+  }
+});
+
+test('아우터를 산 적 없는 회원도 상의 평소 사이즈로 아우터 추천과 주의 문구를 본다', async ({ page }) => {
+  await login(page, USUAL_EMAIL);
+  const me = await (await page.request.get('/api/members/me')).json();
+
+  await page.goto(`/products/${await firstProductId(page, 'OUTER')}`);
+
+  const c = card(page);
+  await expect(c).toContainText(`${me.name}님의 평소 사이즈로 추정했어요`);
+  await expect(c).toContainText(CROSS_NOTE);
+  await expect(c).not.toContainText('구매 기록이 생기면');
+  await expect(c.locator('.ladder-dot[data-usual="true"]')).toHaveCount(1);
+});
+
+/** 사다리에 점으로 찍혔고 전체 위치와 떨어져 있어, 잘 맞음을 누르면 전체 위치가 움직이는 상의 한 벌을 찾는다. */
+async function findFeedbackTarget(page: Page): Promise<{ productId: number; garment: Garment; position: number } | null> {
+  const garments: Garment[] = await (await page.request.get('/api/sizes/garments?category=TOP')).json();
+  const list = await (await page.request.get('/api/products?category=TOP&sort=latest&page=1')).json();
+  for (const product of list.items as { id: number }[]) {
+    const rec: Recommendation = await (
+      await page.request.get(`/api/sizes/recommendations?productId=${product.id}`)
+    ).json();
+    if (!rec.ladder || rec.ladder.points.length < 2) continue;
+    for (const point of rec.ladder.points) {
+      const garment = garments.find((g) => g.id === point.garmentId);
+      if (garment && Math.abs(point.position - rec.ladder.position) >= 0.1) {
+        return { productId: product.id, garment, position: rec.ladder.position };
+      }
+    }
+  }
+  return null;
+}
+
+async function ladderPosition(page: Page, productId: number): Promise<number | undefined> {
+  const rec: Recommendation = await (await page.request.get(`/api/sizes/recommendations?productId=${productId}`)).json();
+  return rec.ladder?.position;
+}
+
+test('마이페이지에서 잘 맞음을 누르면 추천 위치가 바뀌고 다시 누르면 돌아온다', async ({ page }) => {
+  test.setTimeout(120_000);
+  await login(page, MULTI_EMAIL);
+  await includeAll(page);
+  // 이전 실행이 남긴 표시를 지운다
+  const tops: Garment[] = await (await page.request.get('/api/sizes/garments?category=TOP')).json();
+  for (const g of tops.filter((x) => x.fitFeedback !== null)) {
+    await page.request.put(`/api/sizes/garments/${g.id}/fit-feedback`, { data: { fitFeedback: null } });
+  }
+  await expect.poll(() => findFeedbackTarget(page), { timeout: 60_000 }).not.toBeNull();
+  const target = (await findFeedbackTarget(page))!;
+  const g = target.garment;
+
+  try {
+    await page.goto('/mypage/size');
+    const group = page.getByRole('group', { name: `${g.brandName} ${g.productName} (${g.sizeLabel}) 핏 표시` });
+    const good = group.getByRole('button', { name: '잘 맞음' });
+
+    await good.click();
+    await expect(good).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => ladderPosition(page, target.productId)).not.toBe(target.position);
+
+    await good.click();
+    await expect(good).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => ladderPosition(page, target.productId)).toBe(target.position);
+  } finally {
+    await page.request.put(`/api/sizes/garments/${g.id}/fit-feedback`, { data: { fitFeedback: null } });
   }
 });
