@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitory.size.domain.Category;
 import com.fitory.size.domain.Fit;
+import com.fitory.size.domain.FitFeedback;
 import com.fitory.size.domain.MeasurementItem;
 import com.fitory.size.domain.ProcessedEventRepository;
 import com.fitory.size.domain.ReferenceGarment;
@@ -95,5 +96,22 @@ class SizeSchemaTest extends IntegrationTest {
         assertThat(first).isEqualTo(1);
         assertThat(second).isZero();
         assertThat(processed.count()).isEqualTo(1);
+    }
+
+    @Test
+    void 핏_표시를_저장해_다시_읽고_없는_값은_DB가_거절한다() {
+        Instant at = Instant.parse("2026-12-09T01:00:00Z");
+        Long id = tx.execute(s -> {
+            ReferenceGarment g = garment(1, 7001);
+            g.markFitFeedback(FitFeedback.LOOSE, at);
+            return garments.save(g).getId();
+        });
+
+        ReferenceGarment read = tx.execute(s -> garments.findById(id).orElseThrow());
+        assertThat(read.getFitFeedback()).isEqualTo(FitFeedback.LOOSE);
+        assertThat(read.getFitFeedbackAt()).isEqualTo(at);
+        assertThatThrownBy(() -> jdbc.sql("UPDATE reference_garments SET fit_feedback = 'GREAT' WHERE id = ?")
+                .param(id).update())
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

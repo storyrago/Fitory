@@ -79,4 +79,34 @@ class ReferenceGarmentTest {
     void 주문_수량은_1_이상이다() {
         assertThatThrownBy(() -> garment(0)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void 핏_표시를_붙이면_시각을_남기고_지우면_둘_다_비운다() {
+        ReferenceGarment g = garment(1);
+        Instant at = Instant.parse("2026-12-09T01:00:00Z");
+
+        assertThat(g.getFitFeedback()).isNull();
+        assertThat(g.getFitFeedbackAt()).isNull();
+
+        g.markFitFeedback(FitFeedback.GOOD, at);
+        assertThat(g.getFitFeedback()).isEqualTo(FitFeedback.GOOD);
+        assertThat(g.getFitFeedbackAt()).isEqualTo(at);
+
+        g.markFitFeedback(null, at.plusSeconds(60));
+        assertThat(g.getFitFeedback()).isNull();
+        assertThat(g.getFitFeedbackAt()).isNull();
+    }
+
+    @Test
+    void 핏_표시는_계산_포함_여부와_따로_움직인다() {
+        ReferenceGarment g = garment(1);
+
+        g.setIncluded(false);
+        g.markFitFeedback(FitFeedback.TIGHT, Instant.parse("2026-12-09T01:00:00Z"));
+        assertThat(g.isIncluded()).isFalse();
+        assertThat(g.getFitFeedback()).isEqualTo(FitFeedback.TIGHT);
+
+        g.setIncluded(true);
+        assertThat(g.getFitFeedback()).isEqualTo(FitFeedback.TIGHT);
+    }
 }
