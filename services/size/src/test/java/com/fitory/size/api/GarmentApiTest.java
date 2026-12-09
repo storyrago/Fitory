@@ -59,6 +59,7 @@ class GarmentApiTest extends IntegrationTest {
         assertThat(first.get("purchasedAt").asString()).isEqualTo("2026-12-01T10:00:00Z");
         assertThat(first.get("remainingQuantity").asInt()).isEqualTo(1);
         assertThat(first.get("included").asBoolean()).isTrue();
+        assertThat(first.get("fitFeedback").isNull()).isTrue();
         assertThat(r.body().get(1).get("id").asLong()).isEqualTo(older);
     }
 
@@ -132,6 +133,85 @@ class GarmentApiTest extends IntegrationTest {
 
         assertThat(anonymous.get("/api/sizes/garments?category=TOP").status()).isEqualTo(401);
         Res r = anonymous.patch("/api/sizes/garments/1", Map.of("included", false));
+        assertThat(r.status()).isEqualTo(401);
+        assertThat(r.body().get("code").asString()).isEqualTo("LOGIN_REQUIRED");
+    }
+
+    private String fitFeedback(long garmentId) {
+        return jdbc.sql("SELECT fit_feedback FROM reference_garments WHERE id = ?")
+                .param(garmentId).query(String.class).optional().orElse(null);
+    }
+
+    private boolean hasFitFeedbackTime(long garmentId) {
+        return jdbc.sql("SELECT fit_feedback_at IS NOT NULL FROM reference_garments WHERE id = ?")
+                .param(garmentId).query(Boolean.class).single();
+    }
+
+    private static Map<String, Object> feedback(String value) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("fitFeedback", value);
+        return body;
+    }
+
+    @Test
+    void G7_핏_표시를_붙이고_목록에서_보이고_null로_지운다() {
+        long id = insertGarment(jdbc, 1, "브랜드A", "반팔티", "L", SubType.SHORT_SLEEVE_TEE, "REGULAR",
+                Instant.parse("2026-11-01T00:00:00Z"), CHEST, 55.0);
+
+        Res put = member1.put("/api/sizes/garments/" + id + "/fit-feedback", feedback("GOOD"));
+
+        assertThat(put.status()).isEqualTo(200);
+        assertThat(put.body().get("id").asLong()).isEqualTo(id);
+        assertThat(put.body().get("fitFeedback").asString()).isEqualTo("GOOD");
+        assertThat(fitFeedback(id)).isEqualTo("GOOD");
+        assertThat(hasFitFeedbackTime(id)).isTrue();
+        assertThat(member1.get("/api/sizes/garments?category=TOP").body().get(0).get("fitFeedback").asString())
+                .isEqualTo("GOOD");
+
+        Res cleared = member1.put("/api/sizes/garments/" + id + "/fit-feedback", feedback(null));
+
+        assertThat(cleared.status()).isEqualTo(200);
+        assertThat(cleared.body().get("fitFeedback").isNull()).isTrue();
+        assertThat(fitFeedback(id)).isNull();
+        assertThat(hasFitFeedbackTime(id)).isFalse();
+    }
+
+    @Test
+    void G8_핏_표시는_포함_여부를_바꾸지_않는다() {
+        long id = insertGarment(jdbc, 1, "브랜드A", "반팔티", "L", SubType.SHORT_SLEEVE_TEE, "REGULAR",
+                Instant.parse("2026-11-01T00:00:00Z"), CHEST, 55.0);
+        member1.patch("/api/sizes/garments/" + id, Map.of("included", false));
+
+        Res put = member1.put("/api/sizes/garments/" + id + "/fit-feedback", feedback("TIGHT"));
+
+        assertThat(put.body().get("included").asBoolean()).isFalse();
+        assertThat(included(id)).isFalse();
+    }
+
+    @Test
+    void G9_다른_회원의_옷이나_없는_옷이면_404이고_없는_값이면_400이다() {
+        long others = insertGarment(jdbc, 2, "브랜드A", "반팔티", "L", SubType.SHORT_SLEEVE_TEE, "REGULAR",
+                Instant.parse("2026-11-01T00:00:00Z"), CHEST, 55.0);
+        long mine = insertGarment(jdbc, 1, "브랜드A", "반팔티", "L", SubType.SHORT_SLEEVE_TEE, "REGULAR",
+                Instant.parse("2026-11-01T00:00:00Z"), CHEST, 55.0);
+
+        Res other = member1.put("/api/sizes/garments/" + others + "/fit-feedback", feedback("GOOD"));
+        assertThat(other.status()).isEqualTo(404);
+        assertThat(other.body().get("code").asString()).isEqualTo("GARMENT_NOT_FOUND");
+        assertThat(fitFeedback(others)).isNull();
+
+        assertThat(member1.put("/api/sizes/garments/999/fit-feedback", feedback("GOOD")).status()).isEqualTo(404);
+
+        Res bad = member1.put("/api/sizes/garments/" + mine + "/fit-feedback", feedback("GREAT"));
+        assertThat(bad.status()).isEqualTo(400);
+        assertThat(bad.body().get("code").asString()).isEqualTo("INVALID_INPUT");
+        assertThat(fitFeedback(mine)).isNull();
+    }
+
+    @Test
+    void G10_로그인하지_않으면_핏_표시도_401이다() {
+        Res r = newClient().put("/api/sizes/garments/1/fit-feedback", feedback("GOOD"));
+
         assertThat(r.status()).isEqualTo(401);
         assertThat(r.body().get("code").asString()).isEqualTo("LOGIN_REQUIRED");
     }

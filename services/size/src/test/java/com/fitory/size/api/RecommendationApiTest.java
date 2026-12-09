@@ -293,4 +293,25 @@ class RecommendationApiTest extends IntegrationTest {
         assertThat(member1.get("/api/sizes/recommendations?productId=abc").body().get("code").asString())
                 .isEqualTo("INVALID_INPUT");
     }
+
+    /**
+     * README 계산 예시에서 오버 반팔티에 잘 맞음을 붙이면 가중치가 0.5 → 0.75가 된다.
+     * 전체 위치 (1.6 × 0.5 + 2.225 × 1.0 + 2.15 × 0.75) ÷ 2.25 = 2.06. 지우면 2.05로 돌아온다.
+     */
+    @Test
+    void A11_핏_표시를_붙이면_전체_위치가_바뀌고_지우면_돌아온다() {
+        long[] ids = givenExampleGarments();
+        Map<String, Object> good = new java.util.HashMap<>();
+        good.put("fitFeedback", "GOOD");
+        Map<String, Object> clear = new java.util.HashMap<>();
+        clear.put("fitFeedback", null);
+
+        member1.put("/api/sizes/garments/" + ids[2] + "/fit-feedback", good);
+        double marked = recommend(member1, TEE).body().get("ladder").get("position").asDouble();
+        member1.put("/api/sizes/garments/" + ids[2] + "/fit-feedback", clear);
+        double cleared = recommend(member1, TEE).body().get("ladder").get("position").asDouble();
+
+        assertThat(marked).isEqualTo(2.06);
+        assertThat(cleared).isEqualTo(2.05);
+    }
 }
