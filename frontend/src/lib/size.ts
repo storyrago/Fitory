@@ -3,6 +3,7 @@ import type { CategoryCode } from './types';
 export type SizeSystem = 'KR_TOP_LETTER' | 'KR_TOP_NUMBER' | 'KR_BOTTOM_LETTER' | 'KR_BOTTOM_INCH';
 export type Fit = 'SLIM' | 'REGULAR' | 'SEMI_OVER' | 'OVER';
 export type FitPreference = 'SNUG' | 'ROOMY';
+export type FitFeedback = 'LOOSE' | 'GOOD' | 'TIGHT';
 
 export type SizeProfile = {
   topSystem: SizeSystem | null;
@@ -23,19 +24,32 @@ export type RecommendationStatus =
   | 'SINGLE_SIZE'
   | 'NO_DATA'
   | 'LOGIN_REQUIRED';
-export type NoDataReason = 'NO_PROFILE' | 'OUTER_NEEDS_PURCHASE' | 'NO_COMPARABLE_ITEMS';
+export type NoDataReason = 'NO_PROFILE' | 'NO_COMPARABLE_ITEMS';
 
-export type LadderPoint = { garmentId: number | null; name: string; usualSize: boolean; position: number };
+export type LadderPoint = {
+  garmentId: number | null;
+  name: string;
+  usualSize: boolean;
+  sourceCategory: CategoryCode;
+  position: number;
+};
 export type Ladder = { sizeLabels: string[]; position: number; points: LadderPoint[] };
 export type RecommendationSummary = { smallerCount: number; largerCount: number; closestGarmentName: string | null };
 export type SizeDifference = { item: string; cm: number };
+
+export type RecommendationBasis = {
+  garmentCount: number;
+  usesUsualSize: boolean;
+  crossCategoryShare: number;
+  crossCategoryWarning: boolean;
+};
 
 export type Recommendation = {
   status: RecommendationStatus;
   category: CategoryCode | null;
   sizes: string[];
   preference: FitPreference | null;
-  basis: { garmentCount: number; usesUsualSize: boolean } | null;
+  basis: RecommendationBasis | null;
   ladder: Ladder | null;
   summary: RecommendationSummary | null;
   differences: SizeDifference[];
@@ -53,10 +67,11 @@ export type ReferenceGarment = {
   purchasedAt: string;
   remainingQuantity: number;
   included: boolean;
+  fitFeedback: FitFeedback | null;
 };
 
 export type LadderTick = { label: string; x: number };
-export type LadderDot = { key: string; x: number; row: number; hollow: boolean; name: string };
+export type LadderDot = { key: string; x: number; row: number; hollow: boolean; triangle: boolean; name: string };
 
 const CATEGORY: Record<CategoryCode, string> = { TOP: '상의', OUTER: '아우터', BOTTOM: '바지' };
 
@@ -79,6 +94,19 @@ const ITEM: Record<string, string> = {
 export const FIT_CHOICES: { value: Fit; label: string }[] = (['SLIM', 'REGULAR', 'SEMI_OVER', 'OVER'] as Fit[]).map(
   (value) => ({ value, label: FIT_TOP[value] }),
 );
+
+export const FIT_FEEDBACK_CHOICES: { value: FitFeedback; label: string }[] = [
+  { value: 'LOOSE', label: '큼' },
+  { value: 'GOOD', label: '잘 맞음' },
+  { value: 'TIGHT', label: '작음' },
+];
+
+/** 핏 표시 버튼을 눌렀을 때 저장할 값. 선택된 버튼을 다시 누르면 지운다(null). */
+export function nextFitFeedback(current: FitFeedback | null, clicked: FitFeedback): FitFeedback | null {
+  return current === clicked ? null : clicked;
+}
+
+export const CROSS_CATEGORY_NOTE = '상의 기록 위주로 추정했어요. 아우터 종류에 따라 실제와 다를 수 있어요';
 
 export const TOP_SYSTEMS: { system: SizeSystem; name: string }[] = [
   { system: 'KR_TOP_LETTER', name: '문자' },
@@ -197,19 +225,27 @@ export function headline(rec: Recommendation): string {
 }
 
 /**
- * 카드 첫 줄의 근거 부분. 평소 사이즈만 쓴 경우 반영하지 못한 부위는 missingText가 따로 알린다.
+ * 카드 첫 줄의 근거 부분. 개수는 말하지 않는다. memberName을 불러오지 못했으면 이름 없이 말한다.
+ * 평소 사이즈만 쓴 경우 반영하지 못한 부위는 missingText가 따로 알린다.
  */
-export function basisText(rec: Recommendation): string {
+export function basisText(rec: Recommendation, memberName: string | null = null): string {
   const basis = rec.basis;
   if (!basis) {
     return '';
   }
+  const whose = memberName ? `${memberName}님의 ` : '';
   if (basis.garmentCount > 0) {
-    return basis.usesUsualSize
-      ? `구매한 옷 ${basis.garmentCount}벌과 평소 사이즈 기준`
-      : `구매한 옷 ${basis.garmentCount}벌 기준`;
+    return `${whose}구매 기록을 분석했어요`;
   }
-  return basis.usesUsualSize ? '평소 사이즈 기준' : '';
+  return basis.usesUsualSize ? `${whose}평소 사이즈로 추정했어요` : '';
+}
+
+/** 아우터를 상의 기록 위주로 추정했을 때 붙이는 주의 문구. 판정은 size가 하고(crossCategoryWarning) 화면은 따르기만 한다. */
+export function crossCategoryNote(rec: Recommendation): string {
+  if (!isLadderStatus(rec.status) && rec.status !== 'SINGLE_SIZE') {
+    return '';
+  }
+  return rec.basis?.crossCategoryWarning ? CROSS_CATEGORY_NOTE : '';
 }
 
 /** 기준 옷 없이 평소 사이즈만 썼는가. */
@@ -268,17 +304,12 @@ export function showsSummary(rec: Recommendation): boolean {
  * 옷이 있는데 후보가 비었다면 모두 추천에서 뺀 것이다.
  */
 export function noDataText(reason: NoDataReason | null, hasGarments = false): string {
-  if (hasGarments && (reason === 'NO_PROFILE' || reason === 'OUTER_NEEDS_PURCHASE')) {
+  if (hasGarments && reason === 'NO_PROFILE') {
     return '구매한 옷을 모두 추천에서 뺐습니다. [바꾸기]에서 다시 넣을 수 있습니다';
   }
-  switch (reason) {
-    case 'NO_PROFILE':
-      return '평소 사이즈를 입력하면 추천합니다';
-    case 'OUTER_NEEDS_PURCHASE':
-      return '아우터는 구매 기록이 생기면 추천';
-    default:
-      return '비교할 수 있는 실측이 없어 추천하지 않습니다';
-  }
+  return reason === 'NO_PROFILE'
+    ? '평소 사이즈를 입력하면 추천합니다'
+    : '비교할 수 있는 실측이 없어 추천하지 않습니다';
 }
 
 /** 평소 사이즈 입력 링크를 보여 줄지. 구매한 옷을 모두 뺀 사람에게는 [바꾸기]를 먼저 안내한다. */
@@ -354,8 +385,11 @@ export function ladderTicks(labels: string[], width = LADDER.width): LadderTick[
   return labels.map((label, i) => ({ label, x: ladderX(i, labels.length, width) }));
 }
 
-/** 옷 한 벌당 점 하나. 가까운 점끼리 겹치지 않게 윗줄로 올린다. 위치가 작은 것부터 돌려준다. */
-export function ladderDots(ladder: Ladder, width = LADDER.width): LadderDot[] {
+/**
+ * 옷 한 벌당 점 하나. 가까운 점끼리 겹치지 않게 윗줄로 올린다. 위치가 작은 것부터 돌려준다.
+ * 보고 있는 상품과 카테고리가 다른 구매 기록(아우터를 볼 때의 상의)은 세모로 그린다. 평소 사이즈는 빈 점이다.
+ */
+export function ladderDots(ladder: Ladder, category: CategoryCode, width = LADDER.width): LadderDot[] {
   const count = ladder.sizeLabels.length;
   const rowEnds: number[] = [];
   return [...ladder.points]
@@ -374,6 +408,7 @@ export function ladderDots(ladder: Ladder, width = LADDER.width): LadderDot[] {
         x,
         row,
         hollow: point.usualSize,
+        triangle: !point.usualSize && point.sourceCategory !== category,
         name: point.name,
       };
     });
@@ -383,6 +418,7 @@ export function ladderDots(ladder: Ladder, width = LADDER.width): LadderDot[] {
 export type CardTexts = {
   headline: string;
   basis: string;
+  crossCategoryNote: string;
   noData: string;
   changeButton: boolean;
   profileLink: boolean;
@@ -391,11 +427,12 @@ export type CardTexts = {
   missing: string;
 };
 
-export function cardTexts(rec: Recommendation, hasGarments: boolean): CardTexts {
+export function cardTexts(rec: Recommendation, hasGarments: boolean, memberName: string | null = null): CardTexts {
   const noData = rec.status === 'NO_DATA';
   return {
     headline: headline(rec),
-    basis: noData ? '' : basisText(rec),
+    basis: noData ? '' : basisText(rec, memberName),
+    crossCategoryNote: crossCategoryNote(rec),
     noData: noData ? noDataText(rec.noDataReason, hasGarments) : '',
     changeButton: showsChangeButton(rec, hasGarments),
     profileLink: showsProfileLink(rec, hasGarments),

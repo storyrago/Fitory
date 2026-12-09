@@ -82,3 +82,11 @@ th { background: #f7f7f7; }
 .garment-list { list-style: none; padding: 0; margin: 8px 0; }
 .garment-list li { padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px; }
 .garment-list input { margin-right: 6px; }
+.garment-list .fit-feedback {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 0.5rem;
+}
+/* .size-card .choices와 같은 모양. 마이페이지는 size-card 밖이라 따로 둔다 */
+.garment-list .fit-feedback button { background: #fff; border: 1px solid #111; padding: 2px 8px; font-size: 13px; }
+.garment-list .fit-feedback button[aria-pressed='true'] { background: #111; color: #fff; }
