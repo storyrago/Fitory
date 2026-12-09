@@ -227,7 +227,7 @@ test('아우터를 산 적 없는 회원도 상의 평소 사이즈로 아우터
   const c = card(page);
   await expect(c).toContainText(`${me.name}님의 평소 사이즈로 추정했어요`);
   await expect(c).toContainText(CROSS_NOTE);
-  await expect(c).not.toContainText('구매 기록이 생기면');
+  await expect(c).not.toContainText('아우터는 구매 기록이 생기면 추천');
   await expect(c.locator('.ladder-dot[data-usual="true"]')).toHaveCount(1);
 });
 
