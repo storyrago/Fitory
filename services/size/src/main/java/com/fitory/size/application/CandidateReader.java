@@ -57,7 +57,8 @@ public class CandidateReader {
     }
 
     static Candidate toCandidate(ReferenceGarment g) {
-        return new Candidate(g.getBrandName() + " " + g.getProductName(), g.getId(), false, g.getSubType(),
-                g.getFit(), g.getShoulderType(), g.getSilhouette(), g.getMeasurements());
+        return new Candidate(g.getBrandName() + " " + g.getProductName(), g.getId(), false, g.getCategory(),
+                g.getSubType(), g.getFit(), g.getFitFeedback(), g.getShoulderType(), g.getSilhouette(),
+                g.getMeasurements());
     }
 }

@@ -155,7 +155,7 @@ class RecommenderTest {
         RecommendationPolicy d = RecommendationPolicy.defaults();
         Recommender wide = new Recommender(new RecommendationPolicy(d.closeFractionMin(), d.closeFractionMax(),
                 d.closeWeightShare(), d.outOfRangeSteps(), d.minStepCm(), d.shirtChestCm(), 2.0,
-                d.fitSteps(), d.weights()));
+                d.crossCategoryWarningShare(), d.fitSteps(), d.weights()));
 
         RecommendationResult r = wide.recommend(TWO_ITEM_TEE, List.of(tee(1, 53, 44)), Optional.empty());
 

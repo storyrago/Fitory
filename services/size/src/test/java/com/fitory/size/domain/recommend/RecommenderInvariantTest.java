@@ -274,8 +274,8 @@ class RecommenderInvariantTest {
         Candidate c = out.get(which);
         Map<MeasurementItem, BigDecimal> m = new EnumMap<>(c.measurements());
         m.put(CHEST, m.get(CHEST).add(BigDecimal.valueOf(deltaCm)));
-        out.set(which, new Candidate(c.name(), c.garmentId(), c.usualSize(), c.subType(), c.fit(),
-                c.shoulderType(), c.silhouette(), m));
+        out.set(which, new Candidate(c.name(), c.garmentId(), c.usualSize(), c.sourceCategory(), c.subType(),
+                c.fit(), c.fitFeedback(), c.shoulderType(), c.silhouette(), m));
         return out;
     }
 
