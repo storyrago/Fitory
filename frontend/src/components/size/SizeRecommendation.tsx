@@ -15,7 +15,7 @@ import {
   type Recommendation,
   type ReferenceGarment,
 } from '@/lib/size';
-import type { CategoryCode, ProductDetail } from '@/lib/types';
+import type { CategoryCode, Member, ProductDetail } from '@/lib/types';
 import GarmentChecklist from './GarmentChecklist';
 import SizeLadder from './SizeLadder';
 
@@ -28,13 +28,20 @@ type Props = {
 type State =
   | { kind: 'loading' }
   | { kind: 'error' }
-  | { kind: 'ok'; rec: Recommendation; garments: ReferenceGarment[] };
+  | {
+      kind: 'ok';
+      rec: Recommendation;
+      garments: ReferenceGarment[];
+      crossGarments: ReferenceGarment[];
+      memberName: string | null;
+    };
 
 /**
  * 상품 상세의 사이즈 추천 카드. 브라우저에서 따로 불러오므로 size가 내려가도 상품 화면은 그대로 뜬다.
  * 기준 옷이나 선호를 바꾸면 다시 불러와 서버가 새로 계산한 결과를 보여 준다.
  * 같은 카테고리의 기준 옷 목록도 함께 불러온다. 모두 뺀 사람을 알아보고, 한계 문구를 고르는 데 쓴다.
  * 목록을 불러오지 못해도 추천은 그대로 보여 준다.
+ * 아우터는 상의 기준 옷 목록도 불러온다([바꾸기]와 모두 뺐는지 판단). 회원 이름을 불러오지 못하면 이름 없이 말한다.
  */
 export default function SizeRecommendation({ productId, category, subType, sizeChart }: Props) {
   const [state, setState] = useState<State>({ kind: 'loading' });
@@ -54,14 +61,24 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
         return;
       }
       let garments: ReferenceGarment[] = [];
+      let crossGarments: ReferenceGarment[] = [];
+      let memberName: string | null = null;
       if (result.data.status !== 'LOGIN_REQUIRED') {
-        const list = await request<ReferenceGarment[]>('GET', `/api/sizes/garments?category=${category}`);
+        const [list, crossList, me] = await Promise.all([
+          request<ReferenceGarment[]>('GET', `/api/sizes/garments?category=${category}`),
+          category === 'OUTER'
+            ? request<ReferenceGarment[]>('GET', '/api/sizes/garments?category=TOP')
+            : Promise.resolve(null),
+          request<Member>('GET', '/api/members/me'),
+        ]);
         if (stopped) {
           return;
         }
         garments = list.ok ? list.data : [];
+        crossGarments = crossList?.ok ? crossList.data : [];
+        memberName = me.ok ? me.data.name : null;
       }
-      setState({ kind: 'ok', rec: result.data, garments });
+      setState({ kind: 'ok', rec: result.data, garments, crossGarments, memberName });
     }
     load();
     return () => {
@@ -95,7 +112,7 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
     if (state.kind === 'error') {
       return <p role="status">추천을 불러오지 못했습니다</p>;
     }
-    const { rec, garments } = state;
+    const { rec, garments, crossGarments, memberName } = state;
     if (rec.status === 'LOGIN_REQUIRED') {
       return (
         <p>
@@ -104,7 +121,7 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
       );
     }
 
-    const texts = cardTexts(rec, garments.length > 0);
+    const texts = cardTexts(rec, garments.length + crossGarments.length > 0, memberName);
     const changeButton = texts.changeButton && (
       <button type="button" className="link-button" aria-expanded={changing} onClick={() => setChanging((c) => !c)}>
         바꾸기
@@ -140,6 +157,7 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
           <strong>{texts.headline}</strong>
           {texts.basis && ` · ${texts.basis}`} {changeButton}
         </p>
+        {texts.crossCategoryNote && <p className="muted size-limit">{texts.crossCategoryNote}</p>}
         {rec.status === 'CLOSE' && (
           <div className="choices" role="group" aria-label="근소할 때 고르기">
             <button type="button" aria-pressed={rec.preference === 'SNUG'} onClick={() => choose('SNUG')}>
@@ -150,7 +168,7 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
             </button>
           </div>
         )}
-        {rec.ladder && <SizeLadder ladder={rec.ladder} highlighted={highlighted} />}
+        {rec.ladder && <SizeLadder ladder={rec.ladder} highlighted={highlighted} category={category} />}
         {texts.differenceIntro && (
           <>
             <p className="muted">{texts.differenceIntro}</p>
@@ -177,7 +195,10 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
   }
 
   const rec = state.kind === 'ok' ? state.rec : null;
-  const texts = state.kind === 'ok' ? cardTexts(state.rec, state.garments.length > 0) : null;
+  const texts =
+    state.kind === 'ok'
+      ? cardTexts(state.rec, state.garments.length + state.crossGarments.length > 0, state.memberName)
+      : null;
 
   return (
     <section className="size-card" aria-label="사이즈 추천">
@@ -197,7 +218,17 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
             </p>
           )}
           <p className="muted">체크를 해제한 옷은 추천에 쓰지 않습니다. 바꾸면 바로 다시 계산합니다.</p>
-          <GarmentChecklist category={category} onChanged={reload} />
+          {category === 'OUTER' ? (
+            <>
+              <h3>아우터</h3>
+              <GarmentChecklist category="OUTER" onChanged={reload} />
+              <h3>상의</h3>
+              <p className="muted">상의를 빼면 상의 추천에서도 빠집니다</p>
+              <GarmentChecklist category="TOP" onChanged={reload} />
+            </>
+          ) : (
+            <GarmentChecklist category={category} onChanged={reload} />
+          )}
         </div>
       )}
     </section>
