@@ -3,6 +3,7 @@ package com.fitory.size.domain.recommend;
 import com.fitory.size.application.product.SizeOption;
 import com.fitory.size.domain.Category;
 import com.fitory.size.domain.Fit;
+import com.fitory.size.domain.FitFeedback;
 import com.fitory.size.domain.MeasurementItem;
 import com.fitory.size.domain.ShoulderType;
 import com.fitory.size.domain.Silhouette;
@@ -39,8 +40,25 @@ final class RecommendFixtures {
         return new Candidate("바지" + id, id, false, subType, fit, null, silhouette, measurements);
     }
 
+    /** 보고 있는 상품과 같은 카테고리의 평소 사이즈. 상의·바지 테스트에서 쓴다. */
     static Candidate usualSize(String label, Fit fit, Map<MeasurementItem, BigDecimal> measurements) {
-        return new Candidate("평소 사이즈 " + label, null, true, null, fit, null, null, measurements);
+        Category category = measurements.containsKey(MeasurementItem.CHEST) ? Category.TOP : Category.BOTTOM;
+        return new Candidate("평소 사이즈 " + label, null, true, category, null, fit, null, null, null, measurements);
+    }
+
+    /** 상의 평소 사이즈. 아우터 상품에서 다른 카테고리 후보로 쓰인다. */
+    static Candidate usualTop(String label, Fit fit, Map<MeasurementItem, BigDecimal> measurements) {
+        return new Candidate("평소 사이즈 " + label, null, true, Category.TOP, null, fit, null, null, null, measurements);
+    }
+
+    /** 같은 옷에 핏 표시만 붙인다. */
+    static Candidate withFeedback(Candidate c, FitFeedback feedback) {
+        return new Candidate(c.name(), c.garmentId(), c.usualSize(), c.sourceCategory(), c.subType(), c.fit(),
+                feedback, c.shoulderType(), c.silhouette(), c.measurements());
+    }
+
+    static TargetProduct outer(SubType subType, Fit fit, List<SizeOption> sizes) {
+        return new TargetProduct(Category.OUTER, subType, fit, ShoulderType.NORMAL, null, sizes);
     }
 
     static TargetProduct top(SubType subType, Fit fit, List<SizeOption> sizes) {

@@ -11,16 +11,20 @@ import static com.fitory.size.domain.MeasurementItem.WAIST;
 import static com.fitory.size.domain.recommend.RecommendFixtures.bottom;
 import static com.fitory.size.domain.recommend.RecommendFixtures.cm;
 import static com.fitory.size.domain.recommend.RecommendFixtures.garment;
+import static com.fitory.size.domain.recommend.RecommendFixtures.outer;
 import static com.fitory.size.domain.recommend.RecommendFixtures.pants;
 import static com.fitory.size.domain.recommend.RecommendFixtures.sizes;
 import static com.fitory.size.domain.recommend.RecommendFixtures.top;
 import static com.fitory.size.domain.recommend.RecommendFixtures.usualSize;
+import static com.fitory.size.domain.recommend.RecommendFixtures.usualTop;
+import static com.fitory.size.domain.recommend.RecommendFixtures.withFeedback;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import com.fitory.size.application.product.SizeOption;
 import com.fitory.size.domain.Category;
 import com.fitory.size.domain.Fit;
+import com.fitory.size.domain.FitFeedback;
 import com.fitory.size.domain.ShoulderType;
 import com.fitory.size.domain.Silhouette;
 import com.fitory.size.domain.SubType;
@@ -252,5 +256,97 @@ class CandidateAdjusterTest {
                 .isCloseTo(0.5, within(1e-9));
         assertThat(adjuster.adjust(usualSize("L", Fit.SEMI_OVER, cm(CHEST, 54.0)), tee).weight())
                 .isCloseTo(0.35, within(1e-9));
+    }
+
+    // 상의 → 아우터 (2-B 4.2, 4.3)
+
+    /** 2-B 설계서 4.5의 재킷. 가슴 56 / 58.5 / 61 / 63.5, 총장 68 / 70 / 72 / 74. */
+    private static final TargetProduct JACKET = outer(SubType.JACKET, Fit.REGULAR, sizes("S", "M", "L", "XL")
+            .item(CHEST, 56, 58.5, 61, 63.5)
+            .item(TOTAL_LENGTH, 68, 70, 72, 74)
+            .build());
+
+    @Test
+    void 반팔티로_재킷을_보면_가슴만_남기고_6을_더한다() {
+        AdjustedCandidate a = adjuster.adjust(garment(1, SubType.SHORT_SLEEVE_TEE, Fit.REGULAR,
+                cm(CHEST, 55.5, TOTAL_LENGTH, 72.0, SHOULDER, 46.0, SLEEVE, 21.0)), JACKET);
+
+        assertThat(a.values()).containsOnlyKeys(CHEST);
+        assertThat(a.values().get(CHEST)).isCloseTo(61.5, within(1e-9));
+        assertThat(a.weight()).isCloseTo(0.3, within(1e-9));
+    }
+
+    @Test
+    void 셔츠로_재킷을_보면_앞트임_보정을_하지_않는다() {
+        AdjustedCandidate a = adjuster.adjust(garment(1, SubType.SHIRT, Fit.REGULAR, cm(CHEST, 59.5)), JACKET);
+
+        assertThat(a.values().get(CHEST)).isCloseTo(59.5, within(1e-9));
+    }
+
+    @Test
+    void 상의_평소_사이즈로_재킷을_보면_6을_더하고_가중치는_0_15다() {
+        AdjustedCandidate a = adjuster.adjust(usualTop("M", Fit.REGULAR, cm(CHEST, 50.0)), JACKET);
+
+        assertThat(a.values().get(CHEST)).isCloseTo(56.0, within(1e-9));
+        assertThat(a.weight()).isCloseTo(0.15, within(1e-9));
+    }
+
+    @Test
+    void 오버_반팔티로_레귤러_재킷을_보면_핏을_맞춘_뒤_6을_더한다() {
+        AdjustedCandidate a = adjuster.adjust(garment(1, SubType.SHORT_SLEEVE_TEE, Fit.OVER, cm(CHEST, 64.0)), JACKET);
+
+        assertThat(a.values().get(CHEST)).isCloseTo(64.0 - 9.5 + 6.0, within(1e-9));
+        assertThat(a.weight()).isCloseTo(0.5 * 0.3, within(1e-9));
+    }
+
+    @Test
+    void 다른_카테고리_후보에는_세부_유형_배율을_곱하지_않는다() {
+        AdjustedCandidate sweatshirt = adjuster.adjust(garment(1, SubType.SWEATSHIRT, Fit.REGULAR, cm(CHEST, 54.0)), JACKET);
+        AdjustedCandidate coat = adjuster.adjust(garment(2, SubType.COAT, Fit.REGULAR, cm(CHEST, 59.0)), JACKET);
+
+        assertThat(sweatshirt.weight()).isCloseTo(0.3, within(1e-9));
+        // 같은 카테고리에서 세부 유형이 다르면 2-A대로 0.5
+        assertThat(coat.weight()).isCloseTo(0.5, within(1e-9));
+    }
+
+    @Test
+    void 아우터로_아우터를_보는_보정은_2_A와_같다() {
+        AdjustedCandidate a = adjuster.adjust(garment(1, SubType.JACKET, Fit.REGULAR,
+                cm(CHEST, 59.0, TOTAL_LENGTH, 70.0)), JACKET);
+
+        assertThat(a.values()).containsOnlyKeys(CHEST, TOTAL_LENGTH);
+        assertThat(a.values().get(CHEST)).isCloseTo(59.0, within(1e-9));
+        assertThat(a.weight()).isCloseTo(1.0, within(1e-9));
+    }
+
+    // 핏 표시 (2-B 4.3)
+
+    @Test
+    void 잘_맞음은_1_5배_큼과_작음은_0_3배다() {
+        TargetProduct tee = tee(Fit.REGULAR);
+        Candidate regular = garment(1, SubType.SHORT_SLEEVE_TEE, Fit.REGULAR, cm(CHEST, 54.0));
+        Candidate over = garment(2, SubType.SHORT_SLEEVE_TEE, Fit.OVER, cm(CHEST, 64.0));
+
+        assertThat(adjuster.adjust(withFeedback(regular, FitFeedback.GOOD), tee).weight()).isCloseTo(1.5, within(1e-9));
+        assertThat(adjuster.adjust(withFeedback(regular, FitFeedback.TIGHT), tee).weight()).isCloseTo(0.3, within(1e-9));
+        assertThat(adjuster.adjust(withFeedback(over, FitFeedback.LOOSE), tee).weight()).isCloseTo(0.5 * 0.3, within(1e-9));
+        assertThat(adjuster.adjust(regular, tee).weight()).isCloseTo(1.0, within(1e-9));
+    }
+
+    @Test
+    void 상의에_붙인_핏_표시는_아우터_후보로_쓰일_때도_곱한다() {
+        Candidate tee = withFeedback(garment(1, SubType.SHORT_SLEEVE_TEE, Fit.REGULAR, cm(CHEST, 55.5)), FitFeedback.GOOD);
+
+        assertThat(adjuster.adjust(tee, JACKET).weight()).isCloseTo(0.3 * 1.5, within(1e-9));
+    }
+
+    @Test
+    void 핏_표시는_보정값을_바꾸지_않는다() {
+        Candidate plain = garment(1, SubType.SHORT_SLEEVE_TEE, Fit.REGULAR, cm(CHEST, 55.5, TOTAL_LENGTH, 72.0));
+
+        for (FitFeedback f : FitFeedback.values()) {
+            assertThat(adjuster.adjust(withFeedback(plain, f), JACKET).values())
+                    .isEqualTo(adjuster.adjust(plain, JACKET).values());
+        }
     }
 }

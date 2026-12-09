@@ -16,7 +16,7 @@ import java.util.Optional;
 
 /**
  * 6.2 평소 사이즈를 가상의 옷으로 바꾼다. 상의는 가슴, 인치 바지는 허리, 문자 바지는 허리와 엉덩이만 만든다.
- * 길이, 어깨, 허벅지, 밑위, 밑단은 만들지 않는다. OUTER는 2-A에서 평소 사이즈를 쓰지 않는다.
+ * 길이, 어깨, 허벅지, 밑위, 밑단은 만들지 않는다. OUTER로는 변환하지 않는다. 아우터 상품은 CandidateReader가 TOP으로 변환한 후보를 쓴다(2-B 4.1).
  */
 public class UsualSizeConverter {
 
@@ -74,7 +74,8 @@ public class UsualSizeConverter {
         if (measurements.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(new Candidate("평소 사이즈 " + label, null, true, null, fit, null, null, measurements));
+        return Optional.of(new Candidate("평소 사이즈 " + label, null, true, category, null, fit, null, null, null,
+                measurements));
     }
 
     /** (표 범위의 가운데 + 여유분) ÷ 2 = 옷 단면. */

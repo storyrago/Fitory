@@ -17,13 +17,15 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param shirtChestCm     셔츠와 앞이 막힌 상의 사이의 가슴 보정(가설)
  * @param itemPositionClampSteps 부위 하나의 위치를 맨 작은 사이즈에서 이 칸 수 아래, 맨 큰 사이즈에서 이 칸 수 위까지로 자른다.
  *                         outOfRangeSteps보다 커야 범위 밖 판정이 나올 수 있다
+ * @param crossCategoryWarningShare 아우터 추천에서 상의 비중이 이 값 이상이면 주의 문구를 보인다(2-B 4.4)
  * @param fitSteps         핏 한 단계마다 더하는 둘레(6.3 표)
  * @param weights          후보 가중치 배율(6.5 표)
  */
 @ConfigurationProperties("size.recommendation")
 public record RecommendationPolicy(double closeFractionMin, double closeFractionMax, double closeWeightShare,
                                    double outOfRangeSteps, double minStepCm, double shirtChestCm,
-                                   double itemPositionClampSteps, FitSteps fitSteps, Weights weights) {
+                                   double itemPositionClampSteps, double crossCategoryWarningShare,
+                                   FitSteps fitSteps, Weights weights) {
 
     public RecommendationPolicy {
         // 부위 위치를 범위 밖 한계 안쪽에서 자르면 옷 위치가 그 한계를 넘을 수 없어 "가장 큰 사이즈도 작음"이 영영 나오지 않는다
@@ -61,12 +63,17 @@ public record RecommendationPolicy(double closeFractionMin, double closeFraction
         }
     }
 
-    public record Weights(double semiOver, double over, double subTypeDiffers, double usualSize) {}
+    /**
+     * 후보 가중치 배율. crossCategory는 상의로 아우터를 볼 때(세부 유형 배율 대신 곱한다),
+     * fitFeedbackGood은 잘 맞음, fitFeedbackOff는 큼·작음 표시.
+     */
+    public record Weights(double semiOver, double over, double subTypeDiffers, double usualSize,
+                          double crossCategory, double fitFeedbackGood, double fitFeedbackOff) {}
 
     /** application.yml과 같은 값. 값을 바꾸면 README 근거 표를 먼저 고친다. */
     public static RecommendationPolicy defaults() {
-        return new RecommendationPolicy(0.35, 0.65, 0.5, 0.5, 1.0, 6.0, 1.0,
+        return new RecommendationPolicy(0.35, 0.65, 0.5, 0.5, 1.0, 6.0, 1.0, 0.5,
                 new FitSteps(List.of(2.5, 4.5, 5.0), List.of(2.0, 2.0, 2.0), List.of(1.5, 1.5, 1.5)),
-                new Weights(0.7, 0.5, 0.5, 0.5));
+                new Weights(0.7, 0.5, 0.5, 0.5, 0.3, 1.5, 0.3));
     }
 }

@@ -48,14 +48,16 @@ class RecommendationResponseTest {
         assertThat(r.ladder().position()).isEqualTo(2.05);
         assertThat(r.ladder().points()).extracting(RecommendationResponse.PointResponse::position)
                 .containsExactly(1.6, 2.23, 2.15);
-        assertThat(r.basis()).isEqualTo(new RecommendationResponse.Basis(3, false));
+        assertThat(r.basis()).isEqualTo(new RecommendationResponse.Basis(3, false, 0.0, false));
+        assertThat(r.ladder().points()).extracting(RecommendationResponse.PointResponse::sourceCategory)
+                .containsOnly(Category.TOP);
         assertThat(r.summary()).isEqualTo(new RecommendationResult.Summary(1, 2, "옷3"));
     }
 
     private static double ladderPositionOf(double position) {
         RecommendationResult.Ladder ladder = new RecommendationResult.Ladder(List.of("S", "M"), position, List.of());
         RecommendationResult result = new RecommendationResult(com.fitory.size.domain.recommend.RecommendationStatus.RECOMMENDED,
-                Category.TOP, List.of("M"), null, 1, false, ladder, null, List.of(), List.of(), null);
+                Category.TOP, List.of("M"), null, 1, false, 0.0, false, ladder, null, List.of(), List.of(), null);
         return RecommendationResponse.from(result).ladder().position();
     }
 
@@ -74,9 +76,18 @@ class RecommendationResponseTest {
 
         assertThat(r.status().name()).isEqualTo("LOGIN_REQUIRED");
         assertThat(r.sizes()).isEmpty();
-        assertThat(r.basis()).isEqualTo(new RecommendationResponse.Basis(0, false));
+        assertThat(r.basis()).isEqualTo(new RecommendationResponse.Basis(0, false, 0.0, false));
         assertThat(r.ladder()).isNull();
         assertThat(r.summary()).isNull();
         assertThat(r.category()).isNull();
+    }
+
+    @Test
+    void 상의_비중은_소수_둘째_자리까지_반올림한다() {
+        RecommendationResult.Ladder ladder = new RecommendationResult.Ladder(List.of("S", "M"), 1.0, List.of());
+        RecommendationResult result = new RecommendationResult(com.fitory.size.domain.recommend.RecommendationStatus.CLOSE,
+                Category.OUTER, List.of("M", "L"), null, 2, false, 0.3 / 1.3, false, ladder, null, List.of(), List.of(), null);
+
+        assertThat(RecommendationResponse.from(result).basis().crossCategoryShare()).isEqualTo(0.23);
     }
 }

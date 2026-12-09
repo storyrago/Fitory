@@ -155,7 +155,7 @@ class RecommenderTest {
         RecommendationPolicy d = RecommendationPolicy.defaults();
         Recommender wide = new Recommender(new RecommendationPolicy(d.closeFractionMin(), d.closeFractionMax(),
                 d.closeWeightShare(), d.outOfRangeSteps(), d.minStepCm(), d.shirtChestCm(), 2.0,
-                d.fitSteps(), d.weights()));
+                d.crossCategoryWarningShare(), d.fitSteps(), d.weights()));
 
         RecommendationResult r = wide.recommend(TWO_ITEM_TEE, List.of(tee(1, 53, 44)), Optional.empty());
 
@@ -475,14 +475,6 @@ class RecommenderTest {
         assertThat(r.status()).isEqualTo(RecommendationStatus.NO_DATA);
         assertThat(r.noDataReason()).isEqualTo(NoDataReason.NO_PROFILE);
         assertThat(r.ladder()).isNull();
-    }
-
-    @Test
-    void 아우터에_후보가_없으면_구매_기록이_생기면_추천한다고_한다() {
-        TargetProduct jacket = new TargetProduct(Category.OUTER, SubType.JACKET, Fit.REGULAR, ShoulderType.NORMAL,
-                null, sizes("M", "L").item(CHEST, 56, 58).build());
-
-        assertThat(recommend(jacket).noDataReason()).isEqualTo(NoDataReason.OUTER_NEEDS_PURCHASE);
     }
 
     @Test

@@ -12,12 +12,13 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "기준 옷", description = "구매한 옷 중 추천 계산에 쓸 옷을 고른다")
+@Tag(name = "기준 옷", description = "구매한 옷 중 추천 계산에 쓸 옷을 고르고 핏 표시를 붙인다")
 @SecurityRequirement(name = "cookieAuth")
 @RestController
 @RequestMapping("/api/sizes/garments")
@@ -41,5 +42,12 @@ public class GarmentController {
     GarmentResponse changeIncluded(@Parameter(hidden = true) @AuthenticationPrincipal Long memberId,
                                    @PathVariable long garmentId, @Valid @RequestBody ChangeIncludedRequest req) {
         return GarmentResponse.from(service.changeIncluded(memberId, garmentId, req.included()));
+    }
+
+    @Operation(summary = "핏 표시 (큼 LOOSE / 잘 맞음 GOOD / 작음 TIGHT, null이면 지움. 다른 회원의 옷이면 404)")
+    @PutMapping("/{garmentId}/fit-feedback")
+    GarmentResponse changeFitFeedback(@Parameter(hidden = true) @AuthenticationPrincipal Long memberId,
+                                      @PathVariable long garmentId, @RequestBody FitFeedbackRequest req) {
+        return GarmentResponse.from(service.changeFitFeedback(memberId, garmentId, req.fitFeedback()));
     }
 }

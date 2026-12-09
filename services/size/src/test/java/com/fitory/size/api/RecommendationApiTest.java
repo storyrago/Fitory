@@ -34,6 +34,8 @@ class RecommendationApiTest extends IntegrationTest {
     /** README "사이즈 추천 > 계산 방식"의 계산 예시 상품. 반팔티 레귤러, 가슴 S 50 / M 52.5 / L 55 / XL 57.5, 총장 68 / 70 / 72 / 74. */
     private static final long TEE = 12;
     private static final long JACKET = 13;
+    /** 2-B 설계서 4.5의 재킷 레귤러. 가슴 56 / 58.5 / 61 / 63.5, 총장 68 / 70 / 72 / 74. */
+    private static final long JACKET4 = 14;
 
     @Autowired
     private FakeProductSizeClient products;
@@ -45,6 +47,7 @@ class RecommendationApiTest extends IntegrationTest {
         products.reset();
         products.put(tee());
         products.put(jacket());
+        products.put(jacket4());
         member1 = clientFor(1);
     }
 
@@ -62,6 +65,12 @@ class RecommendationApiTest extends IntegrationTest {
     private static ProductSizeInfo jacket() {
         return new ProductSizeInfo(JACKET, "브랜드", "자켓", Category.OUTER, SubType.JACKET, Fit.REGULAR,
                 ShoulderType.NORMAL, null, List.of(size(50, "M", 56, 70), size(51, "L", 58.5, 72)));
+    }
+
+    private static ProductSizeInfo jacket4() {
+        return new ProductSizeInfo(JACKET4, "브랜드", "재킷", Category.OUTER, SubType.JACKET, Fit.REGULAR,
+                ShoulderType.NORMAL, null, List.of(size(60, "S", 56, 68), size(61, "M", 58.5, 70),
+                size(62, "L", 61, 72), size(63, "XL", 63.5, 74)));
     }
 
     /** README 계산 예시의 세 벌. 최근 구매 순으로 ①, ②, ③이 되도록 구매 시각을 둔다. */
@@ -185,16 +194,58 @@ class RecommendationApiTest extends IntegrationTest {
         assertThat(b.get("summary").get("closestGarmentName").isNull()).isTrue();
     }
 
+    /**
+     * 산 상의 세 벌(README 계산 예시)과 상의 평소 사이즈 L(가슴 (97 + 11) ÷ 2 = 54)로 재킷을 본다.
+     * 보정 가슴: 맨투맨 54 + 6 = 60, 반팔티 55.5 + 6 = 61.5, 오버 반팔티 64 − 9.5 + 6 = 60.5, 평소 사이즈 54 + 6 = 60.
+     * 위치 1.6 / 2.2 / 1.8 / 1.6, 가중치 0.3 / 0.3 / 0.15 / 0.15 → 전체 위치 1.65 ÷ 0.9 = 1.83, 모두 L을 가리킴.
+     */
     @Test
-    void A6_아우터는_평소_사이즈가_있어도_아우터_구매_기록이_없으면_추천하지_않는다() {
+    void A6_아우터를_산_적이_없어도_산_상의와_상의_평소_사이즈로_추천하고_주의_문구를_켠다() {
+        insertUsualSize(jdbc, 1, "L", "32");
+        long[] tops = givenExampleGarments();
+
+        JsonNode b = recommend(member1, JACKET4).body();
+
+        assertThat(b.get("status").asString()).isEqualTo("RECOMMENDED");
+        assertThat(strings(b.get("sizes"))).containsExactly("L");
+        assertThat(b.get("ladder").get("position").asDouble()).isEqualTo(1.83);
+        assertThat(positions(b.get("ladder"))).containsExactly(1.6, 2.2, 1.8, 1.6);
+        b.get("ladder").get("points").forEach(p -> assertThat(p.get("sourceCategory").asString()).isEqualTo("TOP"));
+        assertThat(b.get("ladder").get("points").get(0).get("garmentId").asLong()).isEqualTo(tops[0]);
+        assertThat(b.get("basis").get("garmentCount").asInt()).isEqualTo(3);
+        assertThat(b.get("basis").get("usesUsualSize").asBoolean()).isTrue();
+        assertThat(b.get("basis").get("crossCategoryShare").asDouble()).isEqualTo(1.0);
+        assertThat(b.get("basis").get("crossCategoryWarning").asBoolean()).isTrue();
+        assertThat(strings(b.get("missingItems"))).containsExactly("TOTAL_LENGTH");
+    }
+
+    /** A6에 재킷 M(가슴 59, 위치 1.2, 가중치 1.0)을 더한다. 전체 위치 2.85 ÷ 1.9 = 1.5 → 근소 M·L, 상의 비중 0.9 ÷ 1.9 = 0.47. */
+    @Test
+    void A6b_아우터를_사면_상의_비중이_줄고_주의_문구가_꺼진다() {
         insertUsualSize(jdbc, 1, "L", "32");
         givenExampleGarments();
+        long jacket = insertGarment(jdbc, 1, "브랜드D", "재킷", "M", SubType.JACKET, "REGULAR",
+                Instant.parse("2026-11-20T00:00:00Z"), CHEST, 59.0);
 
-        JsonNode b = recommend(member1, JACKET).body();
+        JsonNode b = recommend(member1, JACKET4).body();
+
+        assertThat(b.get("status").asString()).isEqualTo("CLOSE");
+        assertThat(strings(b.get("sizes"))).containsExactly("M", "L");
+        assertThat(b.get("ladder").get("position").asDouble()).isEqualTo(1.5);
+        JsonNode first = b.get("ladder").get("points").get(0);
+        assertThat(first.get("garmentId").asLong()).isEqualTo(jacket);
+        assertThat(first.get("sourceCategory").asString()).isEqualTo("OUTER");
+        assertThat(b.get("basis").get("garmentCount").asInt()).isEqualTo(4);
+        assertThat(b.get("basis").get("crossCategoryShare").asDouble()).isEqualTo(0.47);
+        assertThat(b.get("basis").get("crossCategoryWarning").asBoolean()).isFalse();
+    }
+
+    @Test
+    void A6c_아우터도_후보가_하나도_없으면_NO_PROFILE이다() {
+        JsonNode b = recommend(member1, JACKET4).body();
 
         assertThat(b.get("status").asString()).isEqualTo("NO_DATA");
-        assertThat(b.get("category").asString()).isEqualTo("OUTER");
-        assertThat(b.get("noDataReason").asString()).isEqualTo("OUTER_NEEDS_PURCHASE");
+        assertThat(b.get("noDataReason").asString()).isEqualTo("NO_PROFILE");
     }
 
     @Test
@@ -241,5 +292,26 @@ class RecommendationApiTest extends IntegrationTest {
         assertThat(member1.get("/api/sizes/recommendations").status()).isEqualTo(400);
         assertThat(member1.get("/api/sizes/recommendations?productId=abc").body().get("code").asString())
                 .isEqualTo("INVALID_INPUT");
+    }
+
+    /**
+     * README 계산 예시에서 오버 반팔티에 잘 맞음을 붙이면 가중치가 0.5 → 0.75가 된다.
+     * 전체 위치 (1.6 × 0.5 + 2.225 × 1.0 + 2.15 × 0.75) ÷ 2.25 = 2.06. 지우면 2.05로 돌아온다.
+     */
+    @Test
+    void A11_핏_표시를_붙이면_전체_위치가_바뀌고_지우면_돌아온다() {
+        long[] ids = givenExampleGarments();
+        Map<String, Object> good = new java.util.HashMap<>();
+        good.put("fitFeedback", "GOOD");
+        Map<String, Object> clear = new java.util.HashMap<>();
+        clear.put("fitFeedback", null);
+
+        member1.put("/api/sizes/garments/" + ids[2] + "/fit-feedback", good);
+        double marked = recommend(member1, TEE).body().get("ladder").get("position").asDouble();
+        member1.put("/api/sizes/garments/" + ids[2] + "/fit-feedback", clear);
+        double cleared = recommend(member1, TEE).body().get("ladder").get("position").asDouble();
+
+        assertThat(marked).isEqualTo(2.06);
+        assertThat(cleared).isEqualTo(2.05);
     }
 }

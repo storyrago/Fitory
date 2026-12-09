@@ -177,12 +177,13 @@ class RuleCoverageTableTest {
         }
         if (category == Category.TOP) {
             for (Fit f : fits()) {
-                out.add(new Candidate("평소 사이즈", null, true, null, f, null, null, Map.of(CHEST, BigDecimal.valueOf(54))));
+                out.add(new Candidate("평소 사이즈", null, true, Category.TOP, null, f, null, null, null,
+                        Map.of(CHEST, BigDecimal.valueOf(54))));
             }
         }
         if (category == Category.BOTTOM) {
             for (Fit f : fits()) {
-                out.add(new Candidate("평소 사이즈", null, true, null, f, null, null,
+                out.add(new Candidate("평소 사이즈", null, true, Category.BOTTOM, null, f, null, null, null,
                         Map.of(WAIST, BigDecimal.valueOf(42), HIP, BigDecimal.valueOf(50))));
             }
         }

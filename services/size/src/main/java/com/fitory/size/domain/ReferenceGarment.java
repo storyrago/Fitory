@@ -60,6 +60,11 @@ public class ReferenceGarment {
     private boolean included;
     private Instant purchasedAt;
 
+    @Enumerated(EnumType.STRING)
+    private FitFeedback fitFeedback;
+
+    private Instant fitFeedbackAt;
+
     @ElementCollection
     @CollectionTable(name = "reference_garment_measurements", joinColumns = @JoinColumn(name = "garment_id"))
     @MapKeyEnumerated(EnumType.STRING)
@@ -117,6 +122,12 @@ public class ReferenceGarment {
         this.cancelledQuantity = Math.min(this.quantity, this.cancelledQuantity + quantity);
     }
 
+    /** 핏 표시를 붙이거나(feedback) 지운다(null). 지우면 시각도 비운다. */
+    public void markFitFeedback(FitFeedback feedback, Instant at) {
+        this.fitFeedback = feedback;
+        this.fitFeedbackAt = feedback == null ? null : at;
+    }
+
     public Long getId() { return id; }
     public Long getMemberId() { return memberId; }
     public Long getOrderId() { return orderId; }
@@ -135,6 +146,8 @@ public class ReferenceGarment {
     public int getCancelledQuantity() { return cancelledQuantity; }
     public boolean isIncluded() { return included; }
     public Instant getPurchasedAt() { return purchasedAt; }
+    public FitFeedback getFitFeedback() { return fitFeedback; }
+    public Instant getFitFeedbackAt() { return fitFeedbackAt; }
 
     /** 바꿀 수 없는 Map. 트랜잭션 안에서 읽는다(지연 로딩). */
     public Map<MeasurementItem, BigDecimal> getMeasurements() {

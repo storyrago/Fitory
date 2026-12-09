@@ -17,21 +17,25 @@ public record RecommendationResponse(RecommendationStatus status, Category categ
                                      Summary summary, List<Difference> differences,
                                      List<MeasurementItem> missingItems, NoDataReason noDataReason) {
 
-    public record Basis(int garmentCount, boolean usesUsualSize) {}
+    public record Basis(int garmentCount, boolean usesUsualSize, double crossCategoryShare,
+                        boolean crossCategoryWarning) {}
 
     public record LadderResponse(List<String> sizeLabels, double position, List<PointResponse> points) {}
 
-    public record PointResponse(Long garmentId, String name, boolean usualSize, double position) {}
+    public record PointResponse(Long garmentId, String name, boolean usualSize, Category sourceCategory,
+                                double position) {}
 
     static RecommendationResponse from(RecommendationResult r) {
         LadderResponse ladder = r.ladder() == null ? null : new LadderResponse(r.ladder().sizeLabels(),
                 round2(r.ladder().position()),
                 r.ladder().points().stream()
-                        .map(p -> new PointResponse(p.garmentId(), p.name(), p.usualSize(), round2(p.position())))
+                        .map(p -> new PointResponse(p.garmentId(), p.name(), p.usualSize(), p.sourceCategory(),
+                                round2(p.position())))
                         .toList());
         return new RecommendationResponse(r.status(), r.category(), r.sizes(), r.preference(),
-                new Basis(r.garmentCount(), r.usesUsualSize()), ladder, r.summary(), r.differences(),
-                r.missingItems(), r.noDataReason());
+                new Basis(r.garmentCount(), r.usesUsualSize(), round2(r.crossCategoryShare()),
+                        r.crossCategoryWarning()),
+                ladder, r.summary(), r.differences(), r.missingItems(), r.noDataReason());
     }
 
     private static double round2(double value) {
