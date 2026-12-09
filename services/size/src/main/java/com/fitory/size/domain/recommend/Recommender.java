@@ -43,8 +43,7 @@ public class Recommender {
     public RecommendationResult recommend(TargetProduct product, List<Candidate> candidates,
                                           Optional<FitPreference> preference) {
         if (candidates.isEmpty()) {
-            return RecommendationResult.noData(product.category(), product.category() == Category.OUTER
-                    ? NoDataReason.OUTER_NEEDS_PURCHASE : NoDataReason.NO_PROFILE);
+            return RecommendationResult.noData(product.category(), NoDataReason.NO_PROFILE);
         }
         List<AdjustedCandidate> adjusted = candidates.stream().map(c -> adjuster.adjust(c, product)).toList();
         if (product.sizes().size() == 1) {
@@ -141,16 +140,20 @@ public class Recommender {
                 recommended, labels, overall, placed, missing);
     }
 
-    private static RecommendationResult result(RecommendationStatus status, TargetProduct product, List<String> sizes,
-                                               FitPreference preference, int shownIndex, List<String> labels,
-                                               double overall, List<Placed> placed, List<MeasurementItem> missing) {
+    private RecommendationResult result(RecommendationStatus status, TargetProduct product, List<String> sizes,
+                                        FitPreference preference, int shownIndex, List<String> labels,
+                                        double overall, List<Placed> placed, List<MeasurementItem> missing) {
+        List<AdjustedCandidate> used = placed.stream().map(Placed::candidate).toList();
         List<Point> points = placed.stream()
-                .map(p -> new Point(p.candidate().source().garmentId(), p.candidate().source().name(),
-                        p.candidate().source().usualSize(), p.position()))
+                .map(p -> {
+                    Candidate source = p.candidate().source();
+                    return new Point(source.garmentId(), source.name(), source.usualSize(), source.sourceCategory(),
+                            p.position());
+                })
                 .toList();
+        double share = crossCategoryShare(used, product);
         return new RecommendationResult(status, product.category(), sizes, preference,
-                garmentCount(placed.stream().map(Placed::candidate).toList()),
-                usesUsualSize(placed.stream().map(Placed::candidate).toList()),
+                garmentCount(used), usesUsualSize(used), share, warns(product, share),
                 new Ladder(labels, overall, points), summary(placed, shownIndex), List.of(), missing, null);
     }
 
@@ -217,8 +220,9 @@ public class Recommender {
                 .filter(item -> adjusted.stream().noneMatch(c -> c.values().containsKey(item)))
                 .sorted()
                 .toList();
+        double share = crossCategoryShare(used, product);
         return new RecommendationResult(RecommendationStatus.SINGLE_SIZE, product.category(),
-                List.of(only.sizeLabel()), null, garmentCount(used), usesUsualSize(used),
+                List.of(only.sizeLabel()), null, garmentCount(used), usesUsualSize(used), share, warns(product, share),
                 null, null, differences, missing, null);
     }
 
@@ -234,6 +238,24 @@ public class Recommender {
 
     private static boolean usesUsualSize(List<AdjustedCandidate> used) {
         return used.stream().anyMatch(c -> c.source().usualSize());
+    }
+
+    /** 2-B 4.4 상의 비중. 계산에 쓰인 후보 중 다른 카테고리 후보의 가중치 합 ÷ 전체 가중치 합. */
+    private static double crossCategoryShare(List<AdjustedCandidate> used, TargetProduct product) {
+        double total = 0;
+        double cross = 0;
+        for (AdjustedCandidate c : used) {
+            total += c.weight();
+            if (c.source().crossCategory(product.category())) {
+                cross += c.weight();
+            }
+        }
+        return total == 0 ? 0 : cross / total;
+    }
+
+    /** 아우터에서 상의 비중이 설정값 이상이면 주의 문구를 보인다. */
+    private boolean warns(TargetProduct product, double share) {
+        return product.category() == Category.OUTER && share >= policy.crossCategoryWarningShare() - EPS;
     }
 
     /** 0.5는 올린다. */

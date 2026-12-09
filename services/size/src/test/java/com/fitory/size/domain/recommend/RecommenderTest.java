@@ -478,14 +478,6 @@ class RecommenderTest {
     }
 
     @Test
-    void 아우터에_후보가_없으면_구매_기록이_생기면_추천한다고_한다() {
-        TargetProduct jacket = new TargetProduct(Category.OUTER, SubType.JACKET, Fit.REGULAR, ShoulderType.NORMAL,
-                null, sizes("M", "L").item(CHEST, 56, 58).build());
-
-        assertThat(recommend(jacket).noDataReason()).isEqualTo(NoDataReason.OUTER_NEEDS_PURCHASE);
-    }
-
-    @Test
     void 비교할_부위가_있는_옷이_없으면_추천하지_않는다() {
         RecommendationResult r = recommend(EVEN_TEE,
                 garment(1, SubType.SHORT_SLEEVE_TEE, Fit.REGULAR, cm(TOTAL_LENGTH, 70.0)));
