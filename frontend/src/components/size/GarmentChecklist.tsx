@@ -2,13 +2,24 @@
 
 import { useEffect, useState } from 'react';
 import { redirectToLoginIfExpired, request } from '@/lib/client-api';
-import { categoryLabel, fitLabel, garmentLabel, type ReferenceGarment } from '@/lib/size';
+import {
+  categoryLabel,
+  FIT_FEEDBACK_CHOICES,
+  fitLabel,
+  garmentLabel,
+  nextFitFeedback,
+  type FitFeedback,
+  type ReferenceGarment,
+} from '@/lib/size';
 import type { CategoryCode } from '@/lib/types';
 
-type Props = { category: CategoryCode; onChanged?: () => void };
+type Props = { category: CategoryCode; onChanged?: () => void; fitFeedback?: boolean };
 
-/** 같은 카테고리의 기준 옷. 체크를 해제한 옷은 추천에 쓰지 않는다. 모두 취소된 옷은 size가 목록에서 빼고 준다. */
-export default function GarmentChecklist({ category, onChanged }: Props) {
+/**
+ * 같은 카테고리의 기준 옷. 체크를 해제한 옷은 추천에 쓰지 않는다. 모두 취소된 옷은 size가 목록에서 빼고 준다.
+ * fitFeedback이면 옷마다 [큼] [잘 맞음] [작음]을 보여 준다. 누르면 바로 선택 상태로 보이고, 저장에 실패하면 되돌린다.
+ */
+export default function GarmentChecklist({ category, onChanged, fitFeedback = false }: Props) {
   const [garments, setGarments] = useState<ReferenceGarment[] | null>(null);
   const [error, setError] = useState('');
 
@@ -31,6 +42,10 @@ export default function GarmentChecklist({ category, onChanged }: Props) {
     };
   }, [category]);
 
+  function replace(updated: ReferenceGarment) {
+    setGarments((prev) => prev?.map((g) => (g.id === updated.id ? updated : g)) ?? null);
+  }
+
   async function toggle(garment: ReferenceGarment, included: boolean) {
     const result = await request<ReferenceGarment>('PATCH', `/api/sizes/garments/${garment.id}`, { included });
     if (redirectToLoginIfExpired(result)) {
@@ -41,7 +56,26 @@ export default function GarmentChecklist({ category, onChanged }: Props) {
       return;
     }
     setError('');
-    setGarments((prev) => prev?.map((g) => (g.id === result.data.id ? result.data : g)) ?? null);
+    replace(result.data);
+    onChanged?.();
+  }
+
+  async function mark(garment: ReferenceGarment, clicked: FitFeedback) {
+    const next = nextFitFeedback(garment.fitFeedback, clicked);
+    replace({ ...garment, fitFeedback: next });
+    const result = await request<ReferenceGarment>('PUT', `/api/sizes/garments/${garment.id}/fit-feedback`, {
+      fitFeedback: next,
+    });
+    if (redirectToLoginIfExpired(result)) {
+      return;
+    }
+    if (!result.ok) {
+      replace(garment);
+      setError('저장하지 못했습니다');
+      return;
+    }
+    setError('');
+    replace(result.data);
     onChanged?.();
   }
 
@@ -71,6 +105,16 @@ export default function GarmentChecklist({ category, onChanged }: Props) {
               {' '}
               · {fitLabel(category, g.fit)} · {g.purchasedAt.slice(0, 10)} 구매
             </span>
+            {fitFeedback && (
+              <span className="choices fit-feedback" role="group" aria-label={`${garmentLabel(g)} 핏 표시`}>
+                {FIT_FEEDBACK_CHOICES.map((c) => (
+                  <button key={c.value} type="button" aria-pressed={g.fitFeedback === c.value}
+                          onClick={() => mark(g, c.value)}>
+                    {c.label}
+                  </button>
+                ))}
+              </span>
+            )}
           </li>
         ))}
       </ul>
