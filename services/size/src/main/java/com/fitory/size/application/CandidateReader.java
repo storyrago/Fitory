@@ -15,7 +15,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 6.1 후보 모으기. 같은 카테고리의 쓸 수 있는 기준 옷(최근 구매 순)과, TOP·BOTTOM이면 평소 사이즈.
+ * 6.1 후보 모으기. 같은 카테고리의 쓸 수 있는 기준 옷(최근 구매 순)과 평소 사이즈.
+ * 아우터는 산 상의(최근 구매 순)와 상의 평소 사이즈도 쓴다(2-B 4.1). 가중치는 CandidateAdjuster가 낮춘다.
  * product 호출과 분리해 DB 연결을 HTTP 응답을 기다리는 동안 잡고 있지 않게 한다.
  */
 @Component
@@ -40,20 +41,26 @@ public class CandidateReader {
 
     @Transactional(readOnly = true)
     public RecommendationInputs read(long memberId, Category category) {
-        List<Candidate> candidates = new ArrayList<>();
-        garments.findByMemberIdAndCategory(memberId, category).stream()
+        List<Candidate> candidates = new ArrayList<>(usableGarments(memberId, category));
+        Category usualCategory = category;
+        if (category == Category.OUTER) {
+            candidates.addAll(usableGarments(memberId, Category.TOP));
+            usualCategory = Category.TOP;
+        }
+        Category usual = usualCategory;
+        profiles.findById(memberId)
+                .flatMap(profile -> usualSizes.toCandidate(profile, usual, profile.getUsualFit()))
+                .ifPresent(candidates::add);
+        return new RecommendationInputs(candidates,
+                preferences.findByMemberIdAndCategory(memberId, category).map(FitPreferenceSetting::getPreference));
+    }
+
+    private List<Candidate> usableGarments(long memberId, Category category) {
+        return garments.findByMemberIdAndCategory(memberId, category).stream()
                 .filter(ReferenceGarment::isUsable)
                 .sorted(NEWEST_FIRST)
                 .map(CandidateReader::toCandidate)
-                .forEach(candidates::add);
-        // 2-A에서 OUTER는 평소 사이즈를 쓰지 않는다(UsualSizeConverter도 빈 값을 준다)
-        if (category != Category.OUTER) {
-            profiles.findById(memberId)
-                    .flatMap(profile -> usualSizes.toCandidate(profile, category, profile.getUsualFit()))
-                    .ifPresent(candidates::add);
-        }
-        return new RecommendationInputs(candidates,
-                preferences.findByMemberIdAndCategory(memberId, category).map(FitPreferenceSetting::getPreference));
+                .toList();
     }
 
     static Candidate toCandidate(ReferenceGarment g) {
