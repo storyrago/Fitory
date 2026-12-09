@@ -23,11 +23,11 @@
 
 | 폴더 | 내용 |
 |---|---|
-| `services/member` | 가입, 로그인, 토큰 발급, 회원정보, 배송지, 탈퇴 (Spring Boot) |
-| `services/product` | 브랜드, 상품, 사이즈 옵션, 실측값, 재고 (Spring Boot) |
-| `services/order` | 장바구니, 주문, 주문 워크플로 (Spring Boot, Temporal) |
-| `services/payment` | 결제 흉내, 결제 액티비티 (Spring Boot, Temporal. HTTP API 없음) |
-| `services/size` | 평소 사이즈, 기준 옷, 사이즈 추천 계산, 주문 이벤트 수신 (Spring Boot, Kafka) |
+| `backend/member` | 가입, 로그인, 토큰 발급, 회원정보, 배송지, 탈퇴 (Spring Boot) |
+| `backend/product` | 브랜드, 상품, 사이즈 옵션, 실측값, 재고 (Spring Boot) |
+| `backend/order` | 장바구니, 주문, 주문 워크플로 (Spring Boot, Temporal) |
+| `backend/payment` | 결제 흉내, 결제 액티비티 (Spring Boot, Temporal. HTTP API 없음) |
+| `backend/size` | 평소 사이즈, 기준 옷, 사이즈 추천 계산, 주문 이벤트 수신 (Spring Boot, Kafka) |
 | `frontend` | 화면 (Next.js App Router) |
 | `nginx` | 주소별 전달 규칙 |
 | `postgres` | 서비스별 DB와 계정을 만드는 초기화 스크립트 |
@@ -98,11 +98,11 @@ docker compose up -d --build
 
 ```bash
 # 서비스별 단위, DB 통합, API, 워크플로 테스트 (Testcontainers가 PostgreSQL을, Temporal 테스트 서버가 프로세스 안에서 뜬다)
-cd services/member && ./gradlew test
-cd services/product && ./gradlew test
-cd services/order && ./gradlew test
-cd services/payment && ./gradlew test
-cd services/size && ./gradlew test       # 추천 계산 단위 테스트, Kafka·DB는 Testcontainers
+cd backend/member && ./gradlew test
+cd backend/product && ./gradlew test
+cd backend/order && ./gradlew test
+cd backend/payment && ./gradlew test
+cd backend/size && ./gradlew test       # 추천 계산 단위 테스트, Kafka·DB는 Testcontainers
 
 # 프론트엔드 단위 테스트
 cd frontend && npm install && npm run test:unit
@@ -359,7 +359,7 @@ cm 대신 칸을 쓰는 이유: 부위마다 사이즈 간격이 다릅니다. �
 
 가장 잘 맞는 옷의 실측과 비교한다는 방식 자체는 톨앤무드 "How to Never Fail at Online Shopping!" https://youtu.be/qiD1g79LxxI 과 위 패션플래닛 두 번째 영상을 따랐습니다.
 
-표준 사이즈표와 여유분은 size 서비스의 Flyway 기준 데이터(`services/size/src/main/resources/db/migration`)에 행마다 출처와 함께 들어 있고, 가설 값은 `hypothesis = true`로 표시했습니다. 나머지는 `size.recommendation.*` 설정과 `UsualSizeConverter`의 인치 보정 상수에 있습니다.
+표준 사이즈표와 여유분은 size 서비스의 Flyway 기준 데이터(`backend/size/src/main/resources/db/migration`)에 행마다 출처와 함께 들어 있고, 가설 값은 `hypothesis = true`로 표시했습니다. 나머지는 `size.recommendation.*` 설정과 `UsualSizeConverter`의 인치 보정 상수에 있습니다.
 
 ### 인치 공식 대조
 
@@ -410,7 +410,7 @@ cm 대신 칸을 쓰는 이유: 부위마다 사이즈 간격이 다릅니다. �
 
 이 추천의 정확도는 주장하지 않습니다. 정확도를 말하려면 실제로 입어 본 결과(착용 데이터)가 필요합니다. 실제 구매자의 사용 데이터가 없고, 추천을 따랐을 때와 따르지 않았을 때를 비교한 A/B 실험도 없습니다. 위 수치는 대부분 2차 인용한 표준, 유튜버의 경험칙, 가설, 설계 의도로 정한 값입니다. 브랜드마다 재는 위치가 다른 문제(허벅지를 가장 두꺼운 곳에서 재는지 밑위 아래에서 재는지, 총장을 뒤판에서 재는지 앞판에서 재는지)도 보정하지 않습니다.
 
-대신 계산이 말이 되는지를 테스트로 확인했습니다(`services/size`의 `RecommenderInvariantTest`, `SizeChartContinuityTest`, `RecommenderPropertyTest`, `RecommenderTest`).
+대신 계산이 말이 되는지를 테스트로 확인했습니다(`backend/size`의 `RecommenderInvariantTest`, `SizeChartContinuityTest`, `RecommenderPropertyTest`, `RecommenderTest`).
 
 정답 사이즈 없이 규칙의 일관성을 보는 테스트도 있습니다. 규칙 적용 범위 표(모든 속성 조합에서 부위별 보정/제외/그대로), 변형 불변(셔츠·핏 관계로 바꾼 상품은 모든 후보에서 같은 위치), 판정 경계, 설정 정합(여유분 차이 ÷ 2 = 핏 단계)입니다. 성질 테스트의 생성기는 규칙 상수를 쓰지 않습니다.
 

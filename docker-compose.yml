@@ -24,7 +24,7 @@ services:
       retries: 20
 
   member:
-    build: ./services/member
+    build: ./backend/member
     # Swagger 화면을 보기 위해 이 컴퓨터에서만 열어 둔다. 화면과 API는 nginx(8080)를 거친다
     ports:
       - "127.0.0.1:8081:8080"
@@ -46,7 +46,7 @@ services:
         condition: service_healthy
 
   product:
-    build: ./services/product
+    build: ./backend/product
     # Swagger 화면을 보기 위해 이 컴퓨터에서만 열어 둔다. 화면과 API는 nginx(8080)를 거친다
     ports:
       - "127.0.0.1:8082:8080"
@@ -137,7 +137,7 @@ services:
       start_period: 10s
 
   order:
-    build: ./services/order
+    build: ./backend/order
     # Swagger 화면을 보기 위해 이 컴퓨터에서만 열어 둔다. 화면과 API는 nginx(8080)를 거친다
     ports:
       - "127.0.0.1:8083:8080"
@@ -161,7 +161,7 @@ services:
         condition: service_healthy
 
   payment:
-    build: ./services/payment
+    build: ./backend/payment
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/payment_db
       DB_USERNAME: payment_user
@@ -180,7 +180,7 @@ services:
 
   # 사이즈 추천. 주문 확정·취소 이벤트를 Kafka에서 받아 기준 옷을 쌓는다
   size:
-    build: ./services/size
+    build: ./backend/size
     # Swagger 화면을 보기 위해 이 컴퓨터에서만 열어 둔다. 화면과 API는 nginx(8080)를 거친다
     ports:
       - "127.0.0.1:8085:8080"
