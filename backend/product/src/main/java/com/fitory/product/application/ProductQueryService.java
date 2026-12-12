@@ -3,12 +3,15 @@ package com.fitory.product.application;
 import com.fitory.product.domain.Category;
 import com.fitory.product.domain.CodeTable;
 import com.fitory.product.domain.Product;
+import com.fitory.product.domain.ProductMaterial;
 import com.fitory.product.domain.ProductQueryRepository;
 import com.fitory.product.domain.ProductRepository;
 import com.fitory.product.domain.ProductSort;
 import com.fitory.product.domain.ProductSummary;
 import com.fitory.product.domain.ProductVariant;
+import com.fitory.product.domain.Season;
 import com.fitory.product.domain.StockRepository;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +56,7 @@ public class ProductQueryService {
     }
 
     /**
-     * 이 메서드 안에서 실행되는 조회는 다섯 번이다: 상품과 브랜드(조인), 이미지, 사이즈 옵션, 실측값, 그리고 재고.
+     * 이 메서드 안에서 실행되는 조회는 일곱 번이다: 상품과 브랜드(조인), 이미지, 사이즈 옵션, 실측값, 재고, 혼용률, 계절.
      * 실측값은 사이즈 옵션마다 따로 읽지 않고 한 번에 묶어 읽는다(application.yml의 default_batch_fetch_size).
      */
     public ProductDetail detail(long id) {
@@ -71,10 +74,20 @@ public class ProductQueryService {
                         quantities.getOrDefault(variant.getId(), 0), Map.copyOf(variant.getMeasurements())))
                 .toList();
 
+        // 비율이 큰 섬유부터, 같으면 선언 순서. 계절은 봄·여름·가을·겨울 순서
+        List<ProductDetail.Material> materials = product.getMaterials().stream()
+                .sorted(Comparator.comparingInt(ProductMaterial::getPercent).reversed()
+                        .thenComparing(ProductMaterial::getFiber))
+                .map(m -> new ProductDetail.Material(m.getFiber(), m.getPercent()))
+                .toList();
+        List<Season> seasons = product.getSeasons().stream().sorted().toList();
+
         return new ProductDetail(product.getId(), product.getName(), product.getDescription(),
                 product.getCategory(), product.getSubType(), product.getFit(), product.getSilhouette(),
                 product.getListPrice(), product.getDiscountRate(), product.getSalePrice(), product.getStatus(),
-                product.getBrand().getId(), product.getBrand().getName(), images, variants);
+                product.getBrand().getId(), product.getBrand().getName(), images, variants,
+                product.getThickness(), product.getSheerness(), product.getStretch(), product.getHasLining(),
+                materials, seasons);
     }
 
     private static int parsePage(String page) {

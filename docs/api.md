@@ -308,7 +308,16 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
   "stocks": [
     { "variantId": 1, "label": "S", "status": "AVAILABLE", "remaining": null },
     { "variantId": 2, "label": "M", "status": "AVAILABLE", "remaining": null }
-  ]
+  ],
+  "thickness": "MEDIUM",
+  "sheerness": "NONE",
+  "stretch": "SLIGHT",
+  "hasLining": null,
+  "materials": [
+    { "fiber": "COTTON", "percent": 80 },
+    { "fiber": "POLYESTER", "percent": 20 }
+  ],
+  "seasons": ["SPRING", "SUMMER"]
 }
 ```
 
@@ -321,6 +330,12 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | `sizeChart.sizes[].values` | 실측값. 단위는 cm |
 | `stocks[].status` | 재고가 0이면 `SOLD_OUT`, 1~5이면 `LOW`, 6 이상이면 `AVAILABLE` |
 | `stocks[].remaining` | `LOW`일 때만 남은 수량. 그 외에는 null |
+| `thickness` | 두께감. `THIN`, `MEDIUM`, `THICK`. 값이 없으면 null |
+| `sheerness` | 비침. `NONE`, `SLIGHT`, `SHEER`. 값이 없으면 null |
+| `stretch` | 신축성. `NONE`, `SLIGHT`, `GOOD`. 값이 없으면 null |
+| `hasLining` | 안감 여부. 아우터만 값이 있고 그 밖은 null |
+| `materials` | 혼용률. 비율 내림차순. `fiber`는 `COTTON`, `POLYESTER`, `NYLON`, `WOOL`, `ACRYLIC`, `RAYON`, `LINEN`, `POLYURETHANE`, `CASHMERE`, `MODAL`. 값이 없으면 빈 배열 |
+| `seasons` | 상품의 계절. 봄(3~5월) `SPRING`, 여름(6~8월) `SUMMER`, 가을(9~11월) `FALL`, 겨울(12~2월) `WINTER` 순서. 값이 없으면 빈 배열 |
 
 ## 사이즈 (size 서비스)
 
