@@ -337,6 +337,38 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | `materials` | 혼용률. 비율 내림차순. `fiber`는 `COTTON`, `POLYESTER`, `NYLON`, `WOOL`, `ACRYLIC`, `RAYON`, `LINEN`, `POLYURETHANE`, `CASHMERE`, `MODAL`. 값이 없으면 빈 배열 |
 | `seasons` | 상품의 계절. 봄(3~5월) `SPRING`, 여름(6~8월) `SUMMER`, 가을(9~11월) `FALL`, 겨울(12~2월) `WINTER` 순서. 값이 없으면 빈 배열 |
 
+### GET /api/products/{id}/price-insight
+
+할인 사유로 보이는 점과 가격 이력입니다. 가격·재고·판매 기록으로 추정한 값이며 판매사가 밝힌 할인 이유가 아닙니다. 기준과 출처는 README의 "할인 사유"에 있습니다. 없는 번호는 404입니다.
+
+응답 200:
+
+```json
+{
+  "evaluated": true,
+  "reasons": [
+    {"kind": "OFF_SEASON", "productSeasons": ["SPRING", "SUMMER"], "currentSeason": "WINTER"},
+    {"kind": "OVERSTOCK", "stock": 240, "sold30Days": 45, "daysOfSupply": 160, "compareDays": 79, "compareSeason": "WINTER"},
+    {"kind": "BROKEN_SIZES", "soldOut": ["M", "L"], "available": ["S", "XL"]},
+    {"kind": "LONG_DISCOUNT", "windowDays": 90, "fullPriceDays": 12}
+  ],
+  "priceHistory": [
+    {"from": "2026-03-02", "to": "2026-10-23", "listPrice": 59000, "discountRate": 0, "salePrice": 59000},
+    {"from": "2026-10-23", "to": null, "listPrice": 59000, "discountRate": 30, "salePrice": 41300}
+  ]
+}
+```
+
+| 항목 | 설명 |
+|---|---|
+| `evaluated` | 판매 중이고 할인 중이고 한 사이즈라도 재고가 있으면 true. false면 `reasons`는 빈 배열 |
+| `reasons[].kind` | `OFF_SEASON` 시즌 지남, `OVERSTOCK` 재고 정리, `BROKEN_SIZES` 사이즈 빠짐, `LONG_DISCOUNT` 상시 할인. 이 순서로 나옴 |
+| `OFF_SEASON` | `productSeasons` 상품 계절, `currentSeason` 지금 계절 |
+| `OVERSTOCK` | `stock` 남은 재고, `sold30Days` 최근 30일 판매, `daysOfSupply` 그 속도로 며칠분인지(판매가 0이면 null), `compareDays` 비교 일수, `compareSeason` 비교 일수를 잰 마지막 계절(사계절 상품이거나 계절 밖이면 null) |
+| `BROKEN_SIZES` | `soldOut` 품절 사이즈, `available` 남은 사이즈. 사이즈 순서 |
+| `LONG_DISCOUNT` | `windowDays` 본 기간(최대 90일), `fullPriceDays` 그중 정가로 판 날 |
+| `priceHistory` | 출시부터 지금까지 가격 구간. 날짜는 서울 기준. `to`는 다음 가격이 시작한 날(포함하지 않음), 지금 가격은 null |
+
 ## 사이즈 (size 서비스)
 
 사이즈 추천과 그 입력(평소 사이즈, 기준 옷, 근소할 때의 선호)입니다. 계산 방식은 README의 "사이즈 추천"에 있습니다. 추천을 뺀 나머지는 로그인 필요입니다. 오류 형식은 위와 같고, size 서비스의 code는 아래와 같습니다.
