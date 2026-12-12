@@ -34,4 +34,15 @@ public class TestcontainersConfiguration {
     NewTopic orderEventsDltTopic() {
         return TopicBuilder.name("order-events.DLT").partitions(3).replicas(1).build();
     }
+
+    /** 실제 환경에서는 review가 기동할 때 만든다. */
+    @Bean
+    NewTopic reviewEventsTopic() {
+        return TopicBuilder.name("review-events").partitions(3).replicas(1).build();
+    }
+
+    @Bean
+    NewTopic reviewEventsDltTopic() {
+        return TopicBuilder.name("review-events.DLT").partitions(3).replicas(1).build();
+    }
 }

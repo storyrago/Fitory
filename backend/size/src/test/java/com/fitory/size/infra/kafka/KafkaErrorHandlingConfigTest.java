@@ -94,4 +94,29 @@ class KafkaErrorHandlingConfigTest {
         assertThatThrownBy(() -> new KafkaRetryProperties(Duration.ofSeconds(1), -1))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void 기준_옷_대기_재시도는_30초까지_늘며_열_번_뒤_멈춘다() {
+        BackOffExecution execution = KafkaErrorHandlingConfig
+                .cappedBackOff(Duration.ofSeconds(1), Duration.ofSeconds(30), 10).start();
+
+        List<Long> intervals = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            intervals.add(execution.nextBackOff());
+        }
+
+        assertThat(intervals).containsExactly(1000L, 2000L, 4000L, 8000L, 16000L, 30000L, 30000L, 30000L, 30000L, 30000L);
+        assertThat(execution.nextBackOff()).isEqualTo(BackOffExecution.STOP);
+    }
+
+    @Test
+    void 설정_파일의_기준_옷_대기_재시도는_1초_30초_10번이다() throws Exception {
+        List<PropertySource<?>> sources = new YamlPropertySourceLoader()
+                .load("application", new ClassPathResource("application.yml"));
+
+        FitTargetRetryProperties retry = new Binder(ConfigurationPropertySources.from(sources))
+                .bind("size.events.fit-target-retry", FitTargetRetryProperties.class).get();
+
+        assertThat(retry).isEqualTo(new FitTargetRetryProperties(Duration.ofSeconds(1), Duration.ofSeconds(30), 10));
+    }
 }
