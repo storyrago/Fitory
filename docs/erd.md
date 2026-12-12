@@ -55,6 +55,10 @@ erDiagram
     products ||--o{ product_variants : "사이즈 옵션"
     product_variants ||--o{ variant_measurements : "실측값"
     product_variants ||--|| stocks : "재고"
+    products ||--o{ product_materials : "혼용률"
+    products ||--o{ product_seasons : "계절"
+    products ||--o{ price_histories : "가격 이력"
+    product_variants ||--o{ variant_daily_sales : "날짜별 판매량"
 
     brands {
         bigint id PK
@@ -89,6 +93,10 @@ erDiagram
         int sale_price "생성 컬럼. DB가 계산"
         varchar status "ON_SALE, STOPPED"
         timestamptz created_at
+        varchar thickness "THIN, MEDIUM, THICK. NULL 허용"
+        varchar sheerness "NONE, SLIGHT, SHEER. NULL 허용"
+        varchar stretch "NONE, SLIGHT, GOOD. NULL 허용"
+        boolean has_lining "아우터만 값이 있음"
     }
 
     product_images {
@@ -116,6 +124,30 @@ erDiagram
         bigint variant_id PK, FK
         int quantity "0 이상"
     }
+
+    product_materials {
+        bigint product_id PK, FK
+        varchar fiber PK "COTTON, POLYESTER 등 10종"
+        int percent "1~100. 합 100은 애플리케이션이 검사"
+    }
+
+    product_seasons {
+        bigint product_id PK, FK
+        varchar season PK "SPRING, SUMMER, FALL, WINTER"
+    }
+
+    price_histories {
+        bigint product_id PK, FK
+        tstzrange valid_period PK "WITHOUT OVERLAPS. 끝이 비면 지금 가격"
+        int list_price
+        int discount_rate
+    }
+
+    variant_daily_sales {
+        bigint variant_id PK, FK
+        date sale_date PK "서울 시간"
+        int quantity "0 이상"
+    }
 ```
 
 | 제약 | 내용 |
@@ -133,3 +165,4 @@ erDiagram
 - **category는 sub_type에서 알 수 있는 값이지만 products에 함께 둔다.** 목록 조회 인덱스의 첫 컬럼으로 쓰기 위해서다. 두 값이 어긋나지 않도록 복합 외래 키로 막는다.
 - **품절은 저장하지 않는다.** `status`는 판매자가 팔기로 했는가이고, 품절은 재고에서 계산한다.
 - **재고는 사이즈 옵션과 다른 테이블에 둔다.** 사이즈 이름과 실측값은 거의 바뀌지 않고 재고는 주문마다 바뀐다.
+- `price_histories`는 `products`의 정가·할인율이 바뀔 때 트리거 `products_price_history`가 쓴다.
