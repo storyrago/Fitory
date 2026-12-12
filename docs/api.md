@@ -573,6 +573,22 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 
 로그인 불필요. 그 상품의 숨기지 않은 후기 페이지.
 
+### GET /api/reviews/summary?productId=
+
+로그인 불필요. 상품 후기 목록 위의 요약입니다. 숨긴 후기는 빠집니다. `productId`가 없거나 숫자가 아니면 400 `INVALID_INPUT`입니다.
+
+응답 200:
+
+```json
+{ "count": 27, "averageRating": 4.3, "fit": { "total": 20, "loose": 4, "good": 14, "tight": 2 } }
+```
+
+| 항목 | 설명 |
+|---|---|
+| `count` | 후기 수 |
+| `averageRating` | 별점 평균. 소수 첫째 자리 반올림. 후기가 없으면 null |
+| `fit.total` | 핏을 고른 후기 수. `loose`(큼), `good`(잘 맞음), `tight`(작음)의 합 |
+
 ## 이미지
 
 `/images/` 아래의 파일은 nginx가 직접 제공합니다. 상품 이미지 경로는 `/images/products/{상품 번호}/main.svg` 형태입니다.

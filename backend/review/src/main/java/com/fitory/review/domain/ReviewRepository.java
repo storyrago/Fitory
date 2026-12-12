@@ -44,4 +44,13 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     Page<Review> findByMember(@Param("memberId") long memberId, Pageable pageable);
 
     List<Review> findByOrderLineIdIn(Collection<Long> orderLineIds);
+
+    /** 숨기지 않은 후기의 개수, 별점 평균, 핏별 개수. 핏을 고르지 않은 후기는 핏 수에 들어가지 않는다. */
+    @Query(nativeQuery = true, value = """
+            SELECT count(*) AS count, avg(rating)::float8 AS average,
+                   count(*) FILTER (WHERE fit = 'LOOSE') AS loose,
+                   count(*) FILTER (WHERE fit = 'GOOD') AS good,
+                   count(*) FILTER (WHERE fit = 'TIGHT') AS tight
+            FROM reviews WHERE product_id = :productId AND NOT hidden""")
+    ReviewSummaryRow summarize(@Param("productId") long productId);
 }

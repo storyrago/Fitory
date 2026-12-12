@@ -34,9 +34,10 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .logout(logout -> logout.disable())
                 // 어느 주소가 로그인이 필요한지는 여기 한 곳에만 적는다.
-                // 상품 후기 목록(GET /api/reviews 정확히 이 주소)만 로그인 없이 연다. /api/reviews/me 등은 로그인이 필요하다
+                // 상품 후기 목록(GET /api/reviews)과 후기 요약(GET /api/reviews/summary)만 로그인 없이 연다.
+                // /api/reviews/me 등은 로그인이 필요하다
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/api/reviews").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/reviews", "/api/reviews/summary").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .addFilterBefore(new JwtCookieFilter(verifier), UsernamePasswordAuthenticationFilter.class)

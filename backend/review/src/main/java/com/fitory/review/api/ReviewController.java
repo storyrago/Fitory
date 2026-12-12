@@ -4,6 +4,7 @@ import com.fitory.review.application.LineStatusView;
 import com.fitory.review.application.ReviewCommandService;
 import com.fitory.review.application.ReviewPageView;
 import com.fitory.review.application.ReviewQueryService;
+import com.fitory.review.application.ReviewSummaryView;
 import com.fitory.review.application.ReviewView;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -44,6 +45,13 @@ public class ReviewController {
     @GetMapping
     ReviewPageView byProduct(@RequestParam long productId, @RequestParam(defaultValue = "1") int page) {
         return queries.byProduct(productId, page);
+    }
+
+    @Operation(summary = "상품 후기 요약 (로그인 불필요. 숨긴 후기 제외. 별점 평균과 개수, 핏별 개수)")
+    @SecurityRequirements
+    @GetMapping("/summary")
+    ReviewSummaryView summary(@RequestParam long productId) {
+        return queries.summary(productId);
     }
 
     @Operation(summary = "내 후기 (최신순, 숨긴 후기 포함)")
