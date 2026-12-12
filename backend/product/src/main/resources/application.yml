@@ -33,6 +33,19 @@ fitory:
     random-seed: 20261130
     write-images: ${SEED_WRITE_IMAGES:true}
     image-dir: ${IMAGE_DIR:./build/images}
+  # 할인 사유 기준값. 출처와 근거는 README의 "할인 사유"
+  insight:
+    long-discount:
+      window-days: 90
+      full-price-days: 28
+      min-history-days: 30
+    overstock:
+      sales-window-days: 30
+      min-age-days: 30
+      min-stock: 30
+      default-compare-days: 90
+    broken-sizes:
+      min-sizes: 3
 
 logging:
   pattern:
