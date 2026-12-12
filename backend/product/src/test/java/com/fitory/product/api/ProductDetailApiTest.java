@@ -141,4 +141,42 @@ class ProductDetailApiTest extends IntegrationTest {
         assertThat(r.body().get("code").asString()).isEqualTo("NOT_FOUND");
         assertThat(client.get("/api/products/abc").status()).isEqualTo(404);
     }
+
+    @Test
+    void 소재_정보를_돌려준다() {
+        long p = product(brand("브랜드"), "OUTER", "COAT", "울 코트", 199000, 0, "ON_SALE", AT);
+        jdbc.sql("UPDATE products SET thickness = 'THICK', sheerness = 'NONE', stretch = 'SLIGHT', has_lining = true WHERE id = ?")
+                .param(p).update();
+        jdbc.sql("INSERT INTO product_materials (product_id, fiber, percent) VALUES (?, 'POLYESTER', 20), (?, 'WOOL', 70), (?, 'NYLON', 10)")
+                .params(p, p, p).update();
+        season(p, "WINTER");
+        season(p, "FALL");
+
+        JsonNode body = client.get("/api/products/" + p).body();
+
+        assertThat(body.get("thickness").asString()).isEqualTo("THICK");
+        assertThat(body.get("sheerness").asString()).isEqualTo("NONE");
+        assertThat(body.get("stretch").asString()).isEqualTo("SLIGHT");
+        assertThat(body.get("hasLining").asBoolean()).isTrue();
+        JsonNode materials = body.get("materials");
+        assertThat(materials).hasSize(3);
+        assertThat(materials.get(0).get("fiber").asString()).isEqualTo("WOOL");
+        assertThat(materials.get(0).get("percent").asInt()).isEqualTo(70);
+        assertThat(materials.get(1).get("fiber").asString()).isEqualTo("POLYESTER");
+        assertThat(materials.get(2).get("fiber").asString()).isEqualTo("NYLON");
+        assertThat(body.get("seasons").get(0).asString()).isEqualTo("FALL");
+        assertThat(body.get("seasons").get(1).asString()).isEqualTo("WINTER");
+    }
+
+    @Test
+    void 소재_정보가_없으면_null과_빈_배열이다() {
+        long p = product(brand("브랜드"), "TOP", "SHIRT", "셔츠", 39900, 0, "ON_SALE", AT);
+
+        JsonNode body = client.get("/api/products/" + p).body();
+
+        assertThat(body.get("thickness").isNull()).isTrue();
+        assertThat(body.get("hasLining").isNull()).isTrue();
+        assertThat(body.get("materials")).isEmpty();
+        assertThat(body.get("seasons")).isEmpty();
+    }
 }

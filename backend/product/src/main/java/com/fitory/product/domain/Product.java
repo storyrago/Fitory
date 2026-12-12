@@ -1,6 +1,8 @@
 package com.fitory.product.domain;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -15,7 +17,9 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.hibernate.annotations.Generated;
 
 @Entity
@@ -61,6 +65,28 @@ public class Product {
 
     private Instant createdAt;
 
+    @Enumerated(EnumType.STRING)
+    private Thickness thickness;
+
+    @Enumerated(EnumType.STRING)
+    private Sheerness sheerness;
+
+    @Enumerated(EnumType.STRING)
+    private Stretch stretch;
+
+    /** 아우터만 값이 있다. 그 밖은 null이다. */
+    private Boolean hasLining;
+
+    @ElementCollection
+    @CollectionTable(name = "product_materials", joinColumns = @JoinColumn(name = "product_id"))
+    private List<ProductMaterial> materials = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "product_seasons", joinColumns = @JoinColumn(name = "product_id"))
+    @Column(name = "season")
+    @Enumerated(EnumType.STRING)
+    private Set<Season> seasons = new HashSet<>();
+
     @OneToMany(mappedBy = "product")
     @OrderBy("sortOrder, id")
     private List<ProductImage> images = new ArrayList<>();
@@ -87,4 +113,10 @@ public class Product {
     public Instant getCreatedAt() { return createdAt; }
     public List<ProductImage> getImages() { return images; }
     public List<ProductVariant> getVariants() { return variants; }
+    public Thickness getThickness() { return thickness; }
+    public Sheerness getSheerness() { return sheerness; }
+    public Stretch getStretch() { return stretch; }
+    public Boolean getHasLining() { return hasLining; }
+    public List<ProductMaterial> getMaterials() { return materials; }
+    public Set<Season> getSeasons() { return seasons; }
 }

@@ -26,7 +26,8 @@ public abstract class IntegrationTest {
     void setUpBase() {
         // 코드 테이블(sub_types, sub_type_measurement_items)은 지우지 않는다
         jdbc.sql("""
-                TRUNCATE stock_restoration_items, stock_restorations, stock_reservation_items, stock_reservations,
+                TRUNCATE variant_daily_sales, price_histories, product_seasons, product_materials,
+                         stock_restoration_items, stock_restorations, stock_reservation_items, stock_reservations,
                          stocks, variant_measurements, product_variants, product_images, products, brands
                 RESTART IDENTITY""").update();
         client = new TestClient(port);
@@ -71,5 +72,23 @@ public abstract class IntegrationTest {
     protected void image(long productId, String type, String path, int sortOrder) {
         jdbc.sql("INSERT INTO product_images (product_id, type, path, sort_order) VALUES (?, ?, ?, ?)")
                 .params(productId, type, path, sortOrder).update();
+    }
+
+    /** 가격 이력 한 줄을 직접 넣는다. from, to는 "2026-01-01T00:00:00Z" 형식이고 to가 null이면 열린 구간이다. */
+    protected void priceHistory(long productId, int listPrice, int discountRate, String from, String to) {
+        jdbc.sql("""
+                INSERT INTO price_histories (product_id, list_price, discount_rate, valid_period)
+                VALUES (?, ?, ?, tstzrange(?::timestamptz, ?::timestamptz, '[)'))""")
+                .params(productId, listPrice, discountRate, from, to).update();
+    }
+
+    /** 날짜 하나의 판매량을 넣는다. date는 "2026-12-01" 형식. */
+    protected void sales(long variantId, String date, int quantity) {
+        jdbc.sql("INSERT INTO variant_daily_sales (variant_id, sale_date, quantity) VALUES (?, ?::date, ?)")
+                .params(variantId, date, quantity).update();
+    }
+
+    protected void season(long productId, String season) {
+        jdbc.sql("INSERT INTO product_seasons (product_id, season) VALUES (?, ?)").params(productId, season).update();
     }
 }

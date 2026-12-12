@@ -15,7 +15,11 @@ public record ProductDetailResponse(long id, String name, String description,
                                     String fit, String fitName, String silhouette,
                                     int listPrice, int discountRate, int salePrice,
                                     String status, Brand brand, List<Image> images, SizeChart sizeChart,
-                                    List<Stock> stocks) {
+                                    List<Stock> stocks,
+                                    String thickness, String sheerness, String stretch, Boolean hasLining,
+                                    List<Material> materials, List<String> seasons) {
+
+    public record Material(String fiber, int percent) {}
 
     public record Brand(long id, String name) {}
 
@@ -55,6 +59,13 @@ public record ProductDetailResponse(long id, String name, String description,
                 new Brand(d.brandId(), d.brandName()),
                 d.images().stream().map(i -> new Image(i.type(), i.path())).toList(),
                 new SizeChart(items.stream().map(i -> new Item(i.name(), i.displayName())).toList(), sizes),
-                stocks);
+                stocks,
+                nameOrNull(d.thickness()), nameOrNull(d.sheerness()), nameOrNull(d.stretch()), d.hasLining(),
+                d.materials().stream().map(m -> new Material(m.fiber().name(), m.percent())).toList(),
+                d.seasons().stream().map(Enum::name).toList());
+    }
+
+    private static String nameOrNull(Enum<?> value) {
+        return value == null ? null : value.name();
     }
 }
