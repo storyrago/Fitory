@@ -26,6 +26,12 @@ public abstract class IntegrationTest {
     @Autowired
     protected FakeMemberClient members;
 
+    @Autowired
+    protected SwitchablePhotoStorage photoStorage;
+
+    @Autowired
+    protected TestS3 s3;
+
     @Value("${local.server.port}")
     private int port;
 
@@ -35,6 +41,7 @@ public abstract class IntegrationTest {
                 .update();
         products.reset();
         members.reset();
+        photoStorage.down(false);
     }
 
     protected TestClient newClient() {
