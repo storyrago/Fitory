@@ -34,7 +34,7 @@ Fitory PR 템플릿.
 
 <!--
 파일 나열이 아니라 "무엇이 어떻게 달라졌는가"를 적습니다.
-서비스가 5개(member / product / order / payment / size) + frontend 이므로 어느 쪽 변경인지 밝혀주세요.
+서비스가 6개(member / product / order / payment / size / review) + frontend 이므로 어느 쪽 변경인지 밝혀주세요.
 
 핵심 설계 판단은 <이유와 함께> 적습니다. 나중에 이 PR 을 다시 읽는 사람(=본인)이
 "왜 이렇게 했지"를 코드에서 역추적하지 않아도 되게.
@@ -45,6 +45,7 @@ Fitory PR 템플릿.
 - [ ] `backend/order` (Temporal 워크플로 포함)
 - [ ] `backend/payment`
 - [ ] `backend/size` (Kafka 소비자 포함)
+- [ ] `backend/review` (Kafka 소비자·발행, R2)
 - [ ] `frontend` (Next.js)
 - [ ] DB 마이그레이션 (Flyway)
 - [ ] `nginx` · `docker-compose.yml` · `postgres` · 설정
