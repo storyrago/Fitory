@@ -5,6 +5,7 @@ const MEMBER_URL = process.env.MEMBER_URL ?? 'http://localhost:8081';
 const PRODUCT_URL = process.env.PRODUCT_URL ?? 'http://localhost:8082';
 const ORDER_URL = process.env.ORDER_URL ?? 'http://localhost:8083';
 const SIZE_URL = process.env.SIZE_URL ?? 'http://localhost:8085';
+const REVIEW_URL = process.env.REVIEW_URL ?? 'http://localhost:8086';
 
 export class ApiError extends Error {
   constructor(
@@ -49,4 +50,8 @@ export function orderApi<T>(path: string): Promise<T> {
 
 export function sizeApi<T>(path: string): Promise<T> {
   return call<T>(SIZE_URL, path);
+}
+
+export function reviewApi<T>(path: string): Promise<T> {
+  return call<T>(REVIEW_URL, path);
 }
