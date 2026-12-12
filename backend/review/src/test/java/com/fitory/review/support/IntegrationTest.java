@@ -1,5 +1,6 @@
 package com.fitory.review.support;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,6 +16,12 @@ public abstract class IntegrationTest {
 
     @Value("${local.server.port}")
     private int port;
+
+    @BeforeEach
+    void setUpBase() {
+        jdbc.sql("TRUNCATE review_photos, reviews, review_eligibilities, review_outbox, processed_events RESTART IDENTITY")
+                .update();
+    }
 
     protected TestClient newClient() {
         return new TestClient(port);
