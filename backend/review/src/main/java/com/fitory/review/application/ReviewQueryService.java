@@ -35,6 +35,11 @@ public class ReviewQueryService {
         return pageView(reviews.findVisibleByProduct(productId, pageable(page)), page);
     }
 
+    /** 숨기지 않은 후기의 요약. 로그인하지 않아도 본다. */
+    public ReviewSummaryView summary(long productId) {
+        return ReviewSummaryView.of(reviews.summarize(productId));
+    }
+
     /** 내 후기, 최신순. 숨긴 후기도 나온다. */
     public ReviewPageView mine(long memberId, int page) {
         return pageView(reviews.findByMember(memberId, pageable(page)), page);
