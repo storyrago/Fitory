@@ -154,6 +154,15 @@ check_down "추천 API는 응답하지 않는다" "$(code -b "$JAR" "$BASE/api/s
 docker compose start size > /dev/null 2>&1
 wait_for "$BASE/api/sizes/recommendations?productId=$PRODUCT_ID"
 
+echo "== review를 내린다 =="
+docker compose stop review > /dev/null 2>&1
+check "상품 상세가 뜬다" 200 "$(code -b "$JAR" $BASE/products/$PRODUCT_ID)"
+check "주문내역이 뜬다" 200 "$(code -b "$JAR" $BASE/mypage/orders)"
+check "내 후기 화면이 안내와 함께 뜬다" 200 "$(code -b "$JAR" $BASE/mypage/reviews)"
+check_down "후기 API는 응답하지 않는다" "$(code "$BASE/api/reviews?productId=$PRODUCT_ID")"
+docker compose start review > /dev/null 2>&1
+wait_for "$BASE/api/reviews?productId=$PRODUCT_ID"
+
 rm -f "$JAR"
 [ $fail -eq 0 ] && echo "모두 통과" || echo "실패한 항목이 있습니다"
 exit $fail

@@ -6,7 +6,7 @@
 2. 옷 겹침: 상품이 얼마나 흔한지 보여 주고 덜 알려진 상품을 찾게 해 줍니다.
 3. 할인과 품질: 할인 사유와 품질 근거를 상품 화면에서 보여 줍니다.
 
-현재는 2-A 단계까지 구현되어 있습니다. 회원과 상품 조회, 장바구니, 주문, 주문 취소에 더해 사이즈 추천이 동작합니다. 주문은 재고 차감, 결제, 확정이 서비스 세 개에 걸쳐 일어나며, 중간에 실패하면 Temporal 워크플로가 거꾸로 되돌립니다. 결제는 가상 결제이고 설정한 확률로 실패합니다. 주문이 확정되면 order가 Kafka로 이벤트를 보내고, size 서비스가 받아 그 옷의 실측을 내 사이즈 기록으로 저장합니다. 상품 상세에서는 이 기록과 평소 사이즈로 사이즈를 추천합니다.
+현재는 3-A 단계까지 구현되어 있습니다. 회원과 상품 조회, 장바구니, 주문, 주문 취소에 더해 사이즈 추천이 동작합니다. 주문은 재고 차감, 결제, 확정이 서비스 세 개에 걸쳐 일어나며, 중간에 실패하면 Temporal 워크플로가 거꾸로 되돌립니다. 결제는 가상 결제이고 설정한 확률로 실패합니다. 주문이 확정되면 order가 Kafka로 이벤트를 보내고, size 서비스가 받아 그 옷의 실측을 내 사이즈 기록으로 저장합니다. 상품 상세에서는 이 기록과 평소 사이즈로 사이즈를 추천합니다. 확정된 주문의 상품마다 후기(별점, 글, 핏, 사진 3장까지)를 남길 수 있고, 후기에서 고른 핏은 Kafka `review-events`로 size에 전해져 추천에 쓰입니다.
 
 ## 구성
 
@@ -19,6 +19,8 @@
 - product와 payment는 Temporal 작업자로 재고 차감·복구와 결제·결제 취소를 처리합니다. 서비스끼리 직접 부르지 않고 Temporal 서버의 작업 대기열을 거칩니다.
 - order는 주문 확정과 취소 완료를 같은 트랜잭션에서 아웃박스 표에 기록하고, 1초마다 Kafka `order-events` 토픽으로 보냅니다. 사가는 Temporal이 맡고, Kafka는 "일어난 일"을 알리는 데만 씁니다.
 - size는 `order-events`를 받아 구매한 옷의 실측을 product 내부 주소로 가져와 기준 옷으로 저장합니다. 추천을 계산할 때도 상품 사이즈표를 product에 묻습니다. size가 내려가도 상품 화면은 뜨고 추천 카드만 "추천을 불러오지 못했습니다"를 보여 줍니다.
+- review는 `order-events`를 받아 확정된 주문 줄마다 후기 자격을 만들고, 취소가 끝나 남은 수량이 0이 되면 후기를 숨깁니다. 핏을 고른 후기는 같은 트랜잭션에서 아웃박스에 기록해 `review-events`로 보내고, size가 받아 마이페이지 핏 표시와 비교해 늦은 쪽을 남깁니다.
+- 후기 사진은 브라우저가 review에게 받은 미리 서명한 주소로 Cloudflare R2에 바로 올립니다. 서명에 형식과 크기가 들어 있어 다른 파일은 올라가지 않고, 저장할 때 review가 한 번 더 확인합니다.
 - 그림은 1-A 기준입니다.
 
 | 폴더 | 내용 |
@@ -28,6 +30,7 @@
 | `backend/order` | 장바구니, 주문, 주문 워크플로 (Spring Boot, Temporal) |
 | `backend/payment` | 결제 흉내, 결제 액티비티 (Spring Boot, Temporal. HTTP API 없음) |
 | `backend/size` | 평소 사이즈, 기준 옷, 사이즈 추천 계산, 주문 이벤트 수신 (Spring Boot, Kafka) |
+| `backend/review` | 후기 작성 자격, 후기, 사진 업로드 주소, 핏 이벤트 발행 (Spring Boot, Kafka, R2) |
 | `frontend` | 화면 (Next.js App Router) |
 | `nginx` | 주소별 전달 규칙 |
 | `postgres` | 서비스별 DB와 계정을 만드는 초기화 스크립트 |
@@ -44,6 +47,8 @@ Docker가 필요합니다. 관리자 계정은 `.env`로 만듭니다.
 cp .env.example .env
 docker compose up -d --build
 ```
+
+후기 사진을 쓰려면 `.env`에 Cloudflare R2 값을 채웁니다([후기 > R2 설정](#r2-설정)). 비워 두면 사진 없는 후기만 쓸 수 있습니다. 3-A 이전에 띄운 적이 있어 postgres 볼륨이 남아 있으면 [후기 > review_db 만들기](#review_db-만들기)를 한 번 실행합니다.
 
 처음 실행하면 DB가 만들어지고 가상 데이터(브랜드 30개, 상품 600개, 회원 204명)가 채워집니다. 시연 회원의 주문 이벤트는 Kafka를 거쳐 size에 들어가므로, 모두 뜬 뒤 몇 초가 지나야 기준 옷이 보입니다. 서비스가 모두 뜬 뒤 http://localhost:8080 을 엽니다.
 
@@ -103,6 +108,7 @@ cd backend/product && ./gradlew test
 cd backend/order && ./gradlew test
 cd backend/payment && ./gradlew test
 cd backend/size && ./gradlew test       # 추천 계산 단위 테스트, Kafka·DB는 Testcontainers
+cd backend/review && ./gradlew test     # 후기 API, 이벤트, 사진. PostgreSQL·Kafka·MinIO는 Testcontainers
 
 # 프론트엔드 단위 테스트
 cd frontend && npm install && npm run test:unit
@@ -111,13 +117,14 @@ cd frontend && npm install && npm run test:unit
 cd e2e && npm install && npx playwright install chromium && npx playwright test
 ./scripts/e2e-order.sh     # 결제 결과를 고정해 주문 완료와 결제 거절 화면을 확인
 ./scripts/e2e-cancel.sh    # 결제를 고정해 취소 신청·철회·승인·거절 화면과 환불·재고 합계를 확인
+./scripts/e2e-review.sh    # 결제를 고정해 후기 쓰기·지우기와 핏 표시 반영을 확인 (R2가 없으면 사진은 건너뜀)
 
 # 장애 확인 (전체 시스템이 떠 있어야 한다)
 ./scripts/check-isolation.sh   # 서비스 하나를 내려도 다른 화면이 동작하는지
 ./scripts/check-saga.sh        # 결제 지연, order 재시작, payment 중단에서 돈과 재고가 맞는지
 ```
 
-`e2e/tests/order.spec.ts`와 `e2e/tests/cancel.spec.ts`는 결제 결과를 고정해야 하므로 `./scripts/e2e-order.sh`, `./scripts/e2e-cancel.sh`로 실행합니다. `npx playwright test --grep-invert "@confirm|@declined|@cancel"`로 나머지만 실행할 수 있습니다. `e2e/tests/size.spec.ts`의 [바꾸기] 테스트는 시연 회원의 시드 주문 이벤트가 size에서 처리된 뒤에 통과합니다. 처음 띄운 직후라면 최대 1분 기다립니다.
+`e2e/tests/order.spec.ts`, `e2e/tests/cancel.spec.ts`, `e2e/tests/review.spec.ts`는 결제 결과를 고정해야 하므로 `./scripts/e2e-order.sh`, `./scripts/e2e-cancel.sh`, `./scripts/e2e-review.sh`로 실행합니다. `npx playwright test --grep-invert "@confirm|@declined|@cancel|@review"`로 나머지만 실행할 수 있습니다. `e2e/tests/size.spec.ts`의 [바꾸기] 테스트는 시연 회원의 시드 주문 이벤트가 size에서 처리된 뒤에 통과합니다. 처음 띄운 직후라면 최대 1분 기다립니다.
 
 ## 설정
 
@@ -181,6 +188,36 @@ refundPayment (payment)            ← 환불액이 0이면 건너뜀
 | 환불이나 복구 액티비티가 재시도로 두 번 실행 | 취소 번호를 기본 키로 한 환불·복구 기록 |
 | 환불 합계가 결제액을 넘음 | payment의 합계 검사. 재시도하지 않는 실패로 끝내고 ERROR 로그 |
 | payment나 product가 꺼져 있음 | 끝날 때까지 재시도. 취소 건은 APPROVED로 남고 화면은 "취소 처리 중" |
+
+## 후기
+
+- 주문이 확정되면 주문 상세의 "후기" 구역에 상품마다 [후기 쓰기]가 생깁니다. 확정 이벤트가 review에 닿기 전에는 회색 버튼과 "잠시 후 쓸 수 있어요"가 보입니다.
+- 별점 1~5, 글 10~1000자, 핏(큼 / 잘 맞음 / 작음, 고르지 않아도 됨), 사진 3장까지(jpg·png·webp, 한 장 5MB)입니다. 한 주문 줄에 후기 하나이고, 지우면 다시 쓸 수 있습니다.
+- 상품 상세 아래에 후기가 최신순으로 10개씩 나오고, 작성자 이름은 가립니다(김*수).
+- 그 줄이 전부 취소되면 후기는 상품 상세에서 빠지고, 내 후기에서 "주문이 취소되어 다른 사람에게 보이지 않아요"와 [삭제]만 남습니다.
+- 후기에서 고른 핏은 마이페이지 사이즈 관리의 핏 표시와 같은 값입니다. 둘 중 나중에 고른 쪽이 남고, 후기를 지워도 핏 표시는 그대로입니다.
+- review가 내려가도 상품 상세와 주문 상세는 뜨고, 후기 구역만 "잠시 후 다시 시도해 주세요"를 보여 줍니다.
+- 한계: 배송 단계가 없어 주문이 확정되면 바로 후기를 쓸 수 있습니다.
+
+### R2 설정
+
+Cloudflare R2 버킷을 만들고 `.env`의 `R2_ENDPOINT`(`https://<계정 ID>.r2.cloudflarestorage.com`), `R2_BUCKET`, `R2_ACCESS_KEY`, `R2_SECRET_KEY`, `R2_PUBLIC_BASE_URL`(버킷의 공개 주소)을 채웁니다. 버킷 CORS에 아래 규칙을 넣어 브라우저가 바로 올릴 수 있게 합니다. 값이 비어 있으면 review는 뜨지만 사진 관련 요청만 503이고, 사진 없는 후기만 쓸 수 있습니다.
+
+```json
+[{ "AllowedOrigins": ["http://localhost:8080"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["Content-Type"], "MaxAgeSeconds": 3600 }]
+```
+
+### review_db 만들기
+
+DB 초기화 스크립트는 빈 볼륨에서만 돕니다. 3-A 이전에 띄운 적이 있어 postgres 볼륨이 남아 있으면 `review_db`가 없으므로 한 번 만듭니다. 비밀번호는 `.env`의 `REVIEW_DB_PASSWORD`(기본 `review_pw`)와 같아야 합니다.
+
+```bash
+docker compose up -d postgres
+docker compose exec -T postgres psql -U postgres -c "CREATE USER review_user WITH PASSWORD 'review_pw'"
+docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE review_db OWNER review_user"
+docker compose exec -T postgres psql -U postgres -c "REVOKE CONNECT ON DATABASE review_db FROM PUBLIC"
+docker compose up -d --build
+```
 
 ## 사이즈 추천
 
@@ -429,6 +466,6 @@ cm 대신 칸을 쓰는 이유: 부위마다 사이즈 간격이 다릅니다. �
 ## 문서
 
 - [API 문서](docs/api.md)
-- Swagger: 서버를 띄운 뒤 member는 http://localhost:8081/swagger-ui.html, product는 http://localhost:8082/swagger-ui.html, order는 http://localhost:8083/swagger-ui.html, size는 http://localhost:8085/swagger-ui.html
+- Swagger: 서버를 띄운 뒤 member는 http://localhost:8081/swagger-ui.html, product는 http://localhost:8082/swagger-ui.html, order는 http://localhost:8083/swagger-ui.html, size는 http://localhost:8085/swagger-ui.html, review는 http://localhost:8086/swagger-ui.html
 - [ERD](docs/erd.md)
 - [상품 목록 조회: 인덱스 유무 비교](docs/performance/1a-product-list-index.md)
