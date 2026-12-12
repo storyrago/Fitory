@@ -4,6 +4,7 @@ import { ApiError, productApi } from '@/lib/server-api';
 import type { ProductDetail } from '@/lib/types';
 import AddToCart from '@/components/AddToCart';
 import SizeRecommendation from '@/components/size/SizeRecommendation';
+import ReviewSection from '@/components/review/ReviewSection';
 
 function stockText(stock: ProductDetail['stocks'][number]): string {
   if (stock.status === 'SOLD_OUT') {
@@ -109,6 +110,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <img key={i.path} src={i.path} alt="" />
         ))}
       </div>
+      <ReviewSection productId={product.id} />
     </main>
   );
 }

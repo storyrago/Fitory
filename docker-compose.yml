@@ -237,6 +237,7 @@ services:
       PRODUCT_URL: http://product:8080
       ORDER_URL: http://order:8080
       SIZE_URL: http://size:8080
+      REVIEW_URL: http://review:8080
 
   nginx:
     image: nginx:1.30-alpine

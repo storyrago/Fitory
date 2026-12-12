@@ -7,6 +7,7 @@ import { failureMessage, statusText } from '@/lib/order-status';
 import { ApiError, orderApi } from '@/lib/server-api';
 import type { OrderDetail } from '@/lib/types';
 import CancellationWatcher from './CancellationWatcher';
+import OrderReviews from './OrderReviews';
 import WithdrawButton from './WithdrawButton';
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -62,6 +63,18 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             취소 신청
           </Link>
         </p>
+      )}
+      {order.status === 'CONFIRMED' && (
+        <>
+          <h2>후기</h2>
+          <OrderReviews
+            orderId={order.id}
+            lines={order.lines.map((l) => ({
+              orderLineId: l.orderLineId,
+              label: `${l.brandName} ${l.productName} / ${l.sizeLabel}`,
+            }))}
+          />
+        </>
       )}
 
       {order.cancellations.length > 0 && (
