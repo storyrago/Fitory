@@ -4,7 +4,9 @@ import { ApiError, productApi } from '@/lib/server-api';
 import type { ProductDetail } from '@/lib/types';
 import AddToCart from '@/components/AddToCart';
 import SizeRecommendation from '@/components/size/SizeRecommendation';
+import MaterialInfo from '@/components/product/MaterialInfo';
 import ReviewSection from '@/components/review/ReviewSection';
+import FitoryAnalysis from '@/components/insight/FitoryAnalysis';
 
 function stockText(stock: ProductDetail['stocks'][number]): string {
   if (stock.status === 'SOLD_OUT') {
@@ -75,6 +77,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <AddToCart stocks={product.stocks} />
           )}
           <SizeRecommendation productId={product.id} category={product.category} subType={product.subType} sizeChart={product.sizeChart} />
+          <MaterialInfo product={product} />
         </div>
       </div>
 
@@ -110,6 +113,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <img key={i.path} src={i.path} alt="" />
         ))}
       </div>
+      <FitoryAnalysis productId={product.id} />
       <ReviewSection productId={product.id} />
     </main>
   );

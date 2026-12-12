@@ -50,3 +50,14 @@ test('없는 상품은 찾을 수 없습니다 화면이다', async ({ page }) =
   await page.goto('/products/abc');
   await expect(page.getByRole('heading', { name: '찾을 수 없습니다' })).toBeVisible();
 });
+
+test('상품 상세에 판매사의 소재 정보가 보인다', async ({ page, request }) => {
+  const api = await (await request.get('/api/products/1')).json();
+  expect(api.materials.length).toBeGreaterThan(0);
+  await page.goto('/products/1');
+
+  const region = page.getByRole('region', { name: '소재 정보' });
+  await expect(region.getByText('소재', { exact: true })).toBeVisible();
+  await expect(region).toContainText(`${api.materials[0].percent}%`);
+  await expect(region.getByText('계절', { exact: true })).toBeVisible();
+});

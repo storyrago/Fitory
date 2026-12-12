@@ -114,3 +114,19 @@ th { background: #f7f7f7; }
 .review-content { white-space: pre-wrap; }
 .lightbox { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 10; }
 .lightbox img { max-width: 90vw; max-height: 80vh; }
+
+.material-list { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0; }
+.material-list div { display: contents; }
+.material-list dt { color: #666; }
+.material-list dd { margin: 0; }
+
+.fitory-analysis { border-top: 1px solid #ddd; margin-top: 24px; padding-top: 8px; }
+.reason-list { list-style: none; padding: 0; margin: 8px 0; }
+.reason-list li { margin: 8px 0; }
+.reason-list p { margin: 2px 0 0; }
+.price-chart { margin: 16px 0; max-width: 600px; }
+.price-chart svg { width: 100%; height: auto; color: #333; overflow: visible; }
+.price-chart circle { fill: currentColor; }
+.price-chart circle.price-chart-hit { fill: transparent; }
+.price-chart-axis { display: flex; justify-content: space-between; font-size: 12px; color: #666; }
+.review-summary { margin: 4px 0 12px; }

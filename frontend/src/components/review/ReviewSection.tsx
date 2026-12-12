@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { request } from '@/lib/client-api';
 import { appendReviews, RETRY_TEXT, type Review, type ReviewPage } from '@/lib/review';
 import ReviewCard from './ReviewCard';
+import ReviewSummary from './ReviewSummary';
 
 type State =
   | { kind: 'loading' }
@@ -61,6 +62,7 @@ export default function ReviewSection({ productId }: { productId: number }) {
   return (
     <section aria-label="후기">
       <h2>후기 {state.totalCount}개</h2>
+      <ReviewSummary productId={productId} />
       {state.items.length === 0 && <p>아직 후기가 없어요</p>}
       {state.items.map((r) => (
         <ReviewCard key={r.id} review={r} />
