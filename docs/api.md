@@ -1,6 +1,6 @@
 # API 문서
 
-1-A 단계의 API와 2-A 단계의 사이즈 API입니다. 모든 주소는 nginx(`http://localhost:8080`)를 거칩니다. 응답 예시는 시드 데이터로 띄운 서버에서 실제로 받은 값입니다(회원가입 응답의 번호만 예시입니다).
+1-A 단계의 API, 2-A 단계의 사이즈 API, 3-A 단계의 후기 API입니다. 모든 주소는 nginx(`http://localhost:8080`)를 거칩니다. 응답 예시는 시드 데이터로 띄운 서버에서 실제로 받은 값입니다(회원가입 응답의 번호만 예시입니다).
 
 ## 공통
 
@@ -447,6 +447,84 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | `differences` | `SINGLE_SIZE`일 때만. 상품 실측 − 기록의 가중 평균(cm, 0.5 단위). 양수면 상품이 더 큼. 상의·아우터는 가슴·총장, 바지는 허리·허벅지 |
 | `missingItems` | 상품 사이즈표에는 있지만 계산에 쓴 기록 **어느 것과도** 비교하지 못한 부위. 한 벌이라도 비교한 부위는 나오지 않음 |
 | `noDataReason` | `NO_PROFILE`(쓸 기록과 평소 사이즈가 없음. 아우터는 아우터·상의 기록과 상의 평소 사이즈가 모두 없음. 기준 옷을 모두 뺀 경우도 포함), `NO_COMPARABLE_ITEMS`(기록은 있지만 비교할 수 있는 부위가 없음) |
+
+## 후기 (review 서비스)
+
+확정된 주문의 줄마다 후기를 하나 쓸 수 있습니다. 상품 후기 목록 외에는 로그인 필요입니다. size 서비스의 오류 형식과 같고, review 서비스의 code는 아래와 같습니다.
+
+| 상태 코드 | code | 경우 |
+|---|---|---|
+| 400 | `INVALID_INPUT` | 별점이 1~5가 아님, 글이 10자 미만·1000자 초과, 없는 핏 값, 사진 형식(jpg·png·webp)·크기(5MB)·개수(3장) 위반 |
+| 400 | `PHOTO_NOT_OWNED` | 파일 키가 내 것이 아니거나 이미 다른 후기에 붙어 있음 |
+| 400 | `PHOTO_NOT_UPLOADED` | 파일 키가 R2에 없거나 올라간 파일이 규칙 밖 |
+| 401 | `LOGIN_REQUIRED` | 로그인이 필요하거나 만료됨 |
+| 404 | `ORDER_LINE_NOT_FOUND` | 후기 자격이 없거나 남의 주문 줄 |
+| 404 | `REVIEW_NOT_FOUND` | 없는 후기이거나 남의 후기 |
+| 409 | `REVIEW_LINE_CANCELLED` | 그 줄이 전부 취소됨 |
+| 409 | `REVIEW_ALREADY_EXISTS` | 그 줄에 이미 후기가 있음 |
+| 409 | `REVIEW_HIDDEN` | 전부 취소되어 숨긴 후기를 고치려 함(지우기는 됨) |
+| 503 | `PHOTO_STORAGE_UNAVAILABLE` | R2 설정이 비었거나 응답하지 않음. 사진 없는 후기는 그대로 쓸 수 있음 |
+| 503 | `DEPENDENCY_UNAVAILABLE` | member가 응답하지 않아 작성자 이름을 받지 못함. 저장하지 않음 |
+
+### 후기 항목
+
+```json
+{
+  "id": 1, "orderId": 7, "orderLineId": 10, "productId": 5,
+  "brandName": "브랜드A", "productName": "반팔티", "sizeLabel": "L",
+  "rating": 5, "content": "생각보다 두껍고 좋아요", "fit": "GOOD",
+  "photos": [{ "objectKey": "reviews/3/2b9d….jpg", "url": "https://photos.example.com/reviews/3/2b9d….jpg" }],
+  "authorName": "김*수", "createdAt": "2026-12-11T10:00:00.123456Z", "edited": false, "hidden": false
+}
+```
+
+| 항목 | 설명 |
+|---|---|
+| `fit` | `LOOSE`(큼), `GOOD`(잘 맞음), `TIGHT`(작음). 고르지 않았으면 null |
+| `authorName` | 작성할 때의 이름을 가린 것. 두 글자는 김*, 세 글자 이상은 처음과 끝만 남김 |
+| `edited` | 쓴 뒤에 고쳤는지 |
+| `hidden` | 그 줄이 전부 취소되어 상품 목록에서 빠졌는지. 내 후기에서만 true가 나옴 |
+
+후기 페이지는 `{"items": [...], "totalCount": 12, "totalPages": 2, "page": 1}`이고 최신순, 10개씩입니다.
+
+### POST /api/reviews/photo-uploads
+
+로그인 필요. 사진 한 장을 R2에 바로 올릴 주소를 받습니다. 본문 `{"contentType": "image/jpeg", "size": 1048576}`. 응답 201 `{"objectKey": "reviews/3/….jpg", "uploadUrl": "https://…", "expiresAt": "…"}`. 화면은 `uploadUrl`로 `PUT`하고 `Content-Type`을 같은 값으로 보냅니다. 주소는 10분 동안 유효하고, 서명에 형식과 크기가 들어 있어 다른 파일은 올라가지 않습니다. 후기에 붙지 않은 사진은 하루 뒤 지워집니다.
+
+### POST /api/reviews
+
+로그인 필요. 본문 `{"orderLineId": 10, "rating": 5, "content": "…", "fit": "GOOD", "photoKeys": ["reviews/3/….jpg"]}`. `fit`, `photoKeys`는 생략할 수 있습니다. 응답 201 후기 항목. 핏을 고르면 size의 핏 표시에도 반영됩니다(마이페이지에서 더 늦게 표시한 값이 남음).
+
+### PUT /api/reviews/{id}
+
+로그인 필요. 별점, 글, 핏, 사진 목록 전체를 바꿉니다. 목록에서 빠진 사진은 떨어지고 하루 뒤 지워집니다. 응답 200 후기 항목.
+
+### DELETE /api/reviews/{id}
+
+로그인 필요. 응답 204. 지운 뒤 같은 줄에 다시 쓸 수 있습니다. 마이페이지 핏 표시는 그대로 둡니다.
+
+### GET /api/reviews/{id}
+
+로그인 필요. 내 후기 하나(숨긴 후기 포함). 응답 200 후기 항목.
+
+### GET /api/reviews/me?page=
+
+로그인 필요. 내 후기 페이지. 숨긴 후기도 나옵니다.
+
+### GET /api/reviews/orders/{orderId}
+
+로그인 필요. 그 주문에서 후기 자격이 있는 내 줄마다 상태입니다. 주문 확정 이벤트가 아직 처리되지 않은 줄은 빠집니다.
+
+```json
+[{ "orderLineId": 10, "status": "WRITABLE", "reviewId": null },
+ { "orderLineId": 11, "status": "WRITTEN", "reviewId": 3 }]
+```
+
+`status`는 `WRITABLE`(쓸 수 있음), `WRITTEN`(씀), `CANCELLED`(전부 취소).
+
+### GET /api/reviews?productId=&page=
+
+로그인 불필요. 그 상품의 숨기지 않은 후기 페이지.
 
 ## 이미지
 

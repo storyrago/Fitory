@@ -79,6 +79,13 @@ public class MemberService {
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
     }
 
+    /** 다른 서비스가 회원 이름을 물을 때 쓴다(review의 작성자 이름). 탈퇴한 회원은 없는 것으로 본다. */
+    @Transactional(readOnly = true)
+    public Member findActive(long memberId) {
+        return members.findById(memberId).filter(Member::isActive)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+    }
+
     /** newPassword가 null이거나 비어 있으면 비밀번호는 바꾸지 않는다. */
     @Transactional
     public Member updateProfile(long memberId, String currentPassword, String name, String phone, String newPassword) {

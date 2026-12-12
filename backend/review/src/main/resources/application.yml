@@ -1,0 +1,99 @@
+server:
+  port: ${SERVER_PORT:8086}
+
+spring:
+  application:
+    name: review
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/review_db}
+    username: ${DB_USERNAME:review_user}
+    password: ${DB_PASSWORD:review_pw}
+  jpa:
+    # 지연 로딩은 서비스의 트랜잭션 안에서 끝낸다
+    open-in-view: false
+    hibernate:
+      # 스키마는 Flyway가 만든다. JPA는 엔티티와 테이블이 맞는지 확인만 한다
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_batch_fetch_size: 100
+  kafka:
+    # 이 컴퓨터에서 review만 따로 띄울 때는 compose의 바깥 리스너(9094)로 붙는다
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    consumer:
+      group-id: review-service
+      # 처음 붙는 소비자 그룹은 토픽의 처음부터 읽는다. review가 늦게 떠도 그동안 확정된 주문에 후기를 쓸 수 있다
+      auto-offset-reset: earliest
+    producer:
+      # 값은 아웃박스에 저장한 JSON을 그대로 보낸다
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # 브로커가 기록을 마쳤다고 답해야 발행으로 본다. 재시도해도 같은 메시지가 두 번 쓰이지 않게 멱등 발행을 켠다
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+  task:
+    scheduling:
+      pool:
+        # 아웃박스 발행, 아웃박스 정리, 남은 사진 정리가 서로 기다리지 않게 한다
+        size: 3
+
+fitory:
+  member-url: ${MEMBER_URL:http://localhost:8081}
+  product-url: ${PRODUCT_URL:http://localhost:8082}
+
+review:
+  # 상품 상세와 내 후기의 한 페이지 개수
+  page-size: 10
+  content:
+    # 앞뒤 공백을 뺀 글자 수
+    min-length: 10
+    max-length: 1000
+  photo:
+    max-count: 3
+    max-bytes: 5MB
+    allowed-types: image/jpeg, image/png, image/webp
+    # 미리 서명한 업로드 주소의 유효 시간
+    upload-url-ttl: 10m
+    # 후기에 붙지 않은 사진은 올린 지 이 시간이 지나면 지운다
+    orphan-ttl: 1d
+    cleanup-delay: 1h
+    cleanup-batch-size: 100
+  r2:
+    # Cloudflare R2(S3 API). 값은 .env에 둔다. 비어 있으면 사진 관련 요청만 503이다
+    endpoint: ${R2_ENDPOINT:}
+    region: ${R2_REGION:auto}
+    bucket: ${R2_BUCKET:}
+    access-key: ${R2_ACCESS_KEY:}
+    secret-key: ${R2_SECRET_KEY:}
+    # 사진 주소 = 이 값 + "/" + 파일 키. 버킷의 공개 주소(r2.dev 또는 연결한 도메인)
+    public-base-url: ${R2_PUBLIC_BASE_URL:}
+  events:
+    retry:
+      # 처리가 실패하면 이 간격부터 두 배씩, max-interval에서 멈추며 max-retries번 다시 한 뒤 DLT로 보낸다(1, 2, 4, 8, 16, 30, …초).
+      # 확정 이벤트보다 취소 이벤트를 먼저 받아 자격이 없는 경우가 여기에 든다.
+      # product가 응답하지 않으면 아래 unavailable-retry를, 깨진 JSON과 없는 variant는 바로 DLT를 따른다
+      initial-interval: 1s
+      max-interval: 30s
+      max-retries: 10
+    unavailable-retry:
+      # product가 응답하지 않으면 DLT로 보내지 않고 살아날 때까지 다시 한다. 횟수 제한이 없다.
+      # 기다리는 동안 소비자가 poll을 못 하므로 max-interval은 4분 이하여야 한다
+      initial-interval: 1s
+      max-interval: 30s
+  outbox:
+    # 이 간격으로 보내지 않은 이벤트를 오래된 순서로 보낸다
+    publish-delay: 1s
+    batch-size: 100
+    # 프로듀서의 max.block.ms + delivery.timeout.ms(15초)보다 길게 둔다
+    send-timeout: 20s
+    # 발행한 행은 이 기간이 지나면 지운다
+    retention: 7d
+    cleanup-delay: 1h
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"

@@ -3,6 +3,8 @@ name: fitory
 services:
   postgres:
     image: postgres:19-alpine
+    # 기본 연결 수 100으로는 temporal(약 60)과 서비스마다 Hikari 풀 10개를 다 받지 못해 review를 더하면 payment·size가 뜨지 못한다.
+    command: ["postgres", "-c", "max_connections=200"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_pw}
@@ -11,6 +13,7 @@ services:
       ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:-order_pw}
       PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment_pw}
       SIZE_DB_PASSWORD: ${SIZE_DB_PASSWORD:-size_pw}
+      REVIEW_DB_PASSWORD: ${REVIEW_DB_PASSWORD:-review_pw}
       TEMPORAL_DB_PASSWORD: ${TEMPORAL_DB_PASSWORD:-temporal_pw}
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
@@ -200,6 +203,33 @@ services:
       kafka:
         condition: service_healthy
 
+  # 후기. 주문 확정·취소 이벤트를 받아 작성 자격을 만들고, 후기의 핏을 review-events로 size에 보낸다
+  review:
+    build: ./backend/review
+    # Swagger 화면을 보기 위해 이 컴퓨터에서만 열어 둔다. 화면과 API는 nginx(8080)를 거친다
+    ports:
+      - "127.0.0.1:8086:8080"
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/review_db
+      DB_USERNAME: review_user
+      DB_PASSWORD: ${REVIEW_DB_PASSWORD:-review_pw}
+      MEMBER_URL: http://member:8080
+      PRODUCT_URL: http://product:8080
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      # 후기 사진 저장소(Cloudflare R2). 값은 .env에 둔다(.env.example 참고). 비어 있으면 사진 없는 후기만 쓸 수 있다
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCESS_KEY: ${R2_ACCESS_KEY:-}
+      R2_SECRET_KEY: ${R2_SECRET_KEY:-}
+      R2_PUBLIC_BASE_URL: ${R2_PUBLIC_BASE_URL:-}
+      JAVA_TOOL_OPTIONS: -Xmx384m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
   frontend:
     build: ./frontend
     environment:
@@ -220,6 +250,7 @@ services:
       - product
       - order
       - size
+      - review
       - frontend
 
 volumes:
