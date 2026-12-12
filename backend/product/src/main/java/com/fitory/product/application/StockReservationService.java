@@ -1,5 +1,7 @@
 package com.fitory.product.application;
 
+import com.fitory.product.domain.BusinessTime;
+import com.fitory.product.domain.DailySalesRepository;
 import com.fitory.product.domain.ReservationStatus;
 import com.fitory.product.domain.ReservedLine;
 import com.fitory.product.domain.RestoredQuantity;
@@ -11,6 +13,7 @@ import com.fitory.product.domain.StockRestoration;
 import com.fitory.product.domain.StockRestorationRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 주문의 재고 차감과 복구, 취소 건별 복구. 같은 주문에 대해 여러 번 불려도 결과가 같다(Temporal이 액티비티를 다시 실행할 수 있다).
  * 판단 기준은 주문별 기록(stock_reservations) 한 행이다.
+ * 차감과 복구는 같은 트랜잭션에서 날짜별 판매량(variant_daily_sales)도 고친다.
  */
 @Service
 public class StockReservationService {
@@ -30,13 +34,15 @@ public class StockReservationService {
     private final StockRepository stocks;
     private final StockReservationRepository reservations;
     private final StockRestorationRepository restorations;
+    private final DailySalesRepository sales;
     private final Clock clock;
 
     public StockReservationService(StockRepository stocks, StockReservationRepository reservations,
-                                   StockRestorationRepository restorations, Clock clock) {
+                                   StockRestorationRepository restorations, DailySalesRepository sales, Clock clock) {
         this.stocks = stocks;
         this.reservations = reservations;
         this.restorations = restorations;
+        this.sales = sales;
         this.clock = clock;
     }
 
@@ -67,6 +73,9 @@ public class StockReservationService {
             return ReserveOutcome.outOfStock(shortIds);
         }
         wanted.forEach((variantId, quantity) -> locked.get(variantId).deduct(quantity));
+        // 처음 차감할 때만 여기에 온다. 같은 주문이 다시 오면 위에서 기존 기록을 돌려주므로 두 번 더하지 않는다
+        LocalDate saleDate = BusinessTime.date(now);
+        wanted.forEach((variantId, quantity) -> sales.add(variantId, saleDate, quantity));
         reservations.findById(orderId).orElseThrow()
                 .addLines(wanted.entrySet().stream().map(e -> new ReservedLine(e.getKey(), e.getValue())).toList());
         return ReserveOutcome.success();
@@ -86,6 +95,9 @@ public class StockReservationService {
         Map<Long, Stock> locked = stocks.lockAll(reservation.getLines().stream().map(ReservedLine::getVariantId).toList())
                 .stream().collect(Collectors.toMap(Stock::getVariantId, Function.identity()));
         reservation.getLines().forEach(line -> locked.get(line.getVariantId()).restore(line.getQuantity()));
+        // 판매량은 차감한 날짜에서 뺀다
+        LocalDate saleDate = BusinessTime.date(reservation.getCreatedAt());
+        reservation.getLines().forEach(line -> sales.subtract(line.getVariantId(), saleDate, line.getQuantity()));
         reservation.markRestored(now);
     }
 
@@ -123,6 +135,8 @@ public class StockReservationService {
         Map<Long, Stock> locked = stocks.lockAll(wanted.keySet()).stream()
                 .collect(Collectors.toMap(Stock::getVariantId, Function.identity()));
         wanted.forEach((variantId, quantity) -> locked.get(variantId).restore(quantity));
+        LocalDate saleDate = BusinessTime.date(reservation.getCreatedAt());
+        wanted.forEach((variantId, quantity) -> sales.subtract(variantId, saleDate, quantity));
         restorations.save(StockRestoration.record(cancellationId, orderId,
                 wanted.entrySet().stream().map(e -> new ReservedLine(e.getKey(), e.getValue())).toList(),
                 clock.instant()));
