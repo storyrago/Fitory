@@ -4,6 +4,7 @@ import { ApiError, productApi } from '@/lib/server-api';
 import type { ProductDetail } from '@/lib/types';
 import AddToCart from '@/components/AddToCart';
 import SizeRecommendation from '@/components/size/SizeRecommendation';
+import MaterialInfo from '@/components/product/MaterialInfo';
 import ReviewSection from '@/components/review/ReviewSection';
 
 function stockText(stock: ProductDetail['stocks'][number]): string {
@@ -75,6 +76,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <AddToCart stocks={product.stocks} />
           )}
           <SizeRecommendation productId={product.id} category={product.category} subType={product.subType} sizeChart={product.sizeChart} />
+          <MaterialInfo product={product} />
         </div>
       </div>
 
