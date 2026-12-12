@@ -131,3 +131,26 @@ export function reviewErrorText(status: number, error: ErrorBody): string {
   }
   return error.message;
 }
+
+export type ReviewSummary = {
+  count: number;
+  averageRating: number | null;
+  fit: { total: number; loose: number; good: number; tight: number };
+};
+
+/** "★ 4.3 (27개)". 후기가 없으면 null이고 화면은 요약 줄을 그리지 않는다. */
+export function summaryHeadline(summary: ReviewSummary): string | null {
+  if (summary.count === 0 || summary.averageRating === null) {
+    return null;
+  }
+  return `★ ${summary.averageRating.toFixed(1)} (${summary.count}개)`;
+}
+
+/** 작음, 잘 맞음, 큼 순서. 반올림이라 합이 100이 아닐 수 있다. 핏을 고른 후기가 없으면 null. */
+export function fitSummary(fit: ReviewSummary['fit']): string | null {
+  if (fit.total === 0) {
+    return null;
+  }
+  const pct = (n: number) => Math.round((n * 100) / fit.total);
+  return `작음 ${pct(fit.tight)}% / 잘 맞음 ${pct(fit.good)}% / 큼 ${pct(fit.loose)}% (핏 표시 ${fit.total}개 중)`;
+}

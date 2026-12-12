@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   appendReviews,
+  fitSummary,
   contentCount,
   fitText,
   HIDDEN_NOTICE,
@@ -13,6 +14,7 @@ import {
   reviewErrorText,
   reviewFormErrors,
   stars,
+  summaryHeadline,
   UPLOAD_FAILED_TEXT,
   type LineReview,
   type Review,
@@ -93,4 +95,19 @@ test('오류 코드에 맞는 문구를 고른다', () => {
   assert.equal(reviewErrorText(503, body('DEPENDENCY_UNAVAILABLE')), RETRY_TEXT);
   assert.equal(reviewErrorText(0, body('SERVICE_UNAVAILABLE')), RETRY_TEXT);
   assert.equal(reviewErrorText(400, body('INVALID_INPUT', '입력값을 확인해 주세요.')), '입력값을 확인해 주세요.');
+});
+
+test('후기 요약 줄을 만든다', () => {
+  assert.equal(summaryHeadline({ count: 27, averageRating: 4.3, fit: { total: 0, loose: 0, good: 0, tight: 0 } }),
+    '★ 4.3 (27개)');
+  assert.equal(summaryHeadline({ count: 3, averageRating: 5, fit: { total: 0, loose: 0, good: 0, tight: 0 } }),
+    '★ 5.0 (3개)');
+  assert.equal(summaryHeadline({ count: 0, averageRating: null, fit: { total: 0, loose: 0, good: 0, tight: 0 } }),
+    null);
+});
+
+test('핏 비율은 작음, 잘 맞음, 큼 순서다', () => {
+  assert.equal(fitSummary({ total: 20, loose: 4, good: 14, tight: 2 }),
+    '작음 10% / 잘 맞음 70% / 큼 20% (핏 표시 20개 중)');
+  assert.equal(fitSummary({ total: 0, loose: 0, good: 0, tight: 0 }), null);
 });

@@ -1,3 +1,5 @@
+import type { Material, Season, Sheerness, Stretch, Thickness } from './material.ts';
+
 export type FieldError = { field: string; message: string };
 export type ErrorBody = { code: string; message: string; fieldErrors: FieldError[]; detail?: unknown };
 
@@ -54,6 +56,12 @@ export type ProductDetail = {
     sizes: { variantId: number; label: string; values: Record<string, number> }[];
   };
   stocks: { variantId: number; label: string; status: 'SOLD_OUT' | 'LOW' | 'AVAILABLE'; remaining: number | null }[];
+  thickness: Thickness | null;
+  sheerness: Sheerness | null;
+  stretch: Stretch | null;
+  hasLining: boolean | null;
+  materials: Material[];
+  seasons: Season[];
 };
 
 export type StockStatus = 'SOLD_OUT' | 'LOW' | 'AVAILABLE';
