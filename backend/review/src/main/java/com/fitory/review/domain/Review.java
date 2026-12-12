@@ -56,11 +56,6 @@ public class Review {
         this.updatedAt = now;
     }
 
-    /** 그 줄이 전부 취소되면 숨긴다. 수정 시각은 바꾸지 않는다("수정됨"이 붙지 않게). */
-    public void hide() {
-        this.hidden = true;
-    }
-
     public boolean isEdited() {
         return updatedAt.isAfter(createdAt);
     }

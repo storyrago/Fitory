@@ -13,8 +13,12 @@ import com.fitory.review.support.IntegrationTest;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class OrderEventHandlerTest extends IntegrationTest {
 
@@ -25,6 +29,9 @@ class OrderEventHandlerTest extends IntegrationTest {
 
     @Autowired
     ReviewEligibilityRepository eligibilities;
+
+    @Autowired
+    PlatformTransactionManager txManager;
 
     private static OrderConfirmedEvent confirmed(UUID eventId, long orderId, OrderConfirmedEvent.Line... lines) {
         return new OrderConfirmedEvent(eventId, orderId, 3, CONFIRMED_AT, List.of(lines));
@@ -115,6 +122,50 @@ class OrderEventHandlerTest extends IntegrationTest {
 
         assertThat(eligibilities.findById(line).orElseThrow().remainingQuantity()).isZero();
         assertThat(hidden(reviewId)).isTrue();
+    }
+
+    @Test
+    void 고치는_중에_취소로_숨겨도_고친_내용을_되돌리지_않는다() throws Exception {
+        products.put(45, FakeProductClient.tee());
+        long line = nextId();
+        handler.handle(confirmed(UUID.randomUUID(), 7, new OrderConfirmedEvent.Line(line, 45, 1)));
+        long reviewId = insertReview(jdbc, 3, line, "GOOD", false);
+
+        // 수정 쪽이 후기 행을 잠근 채로 있고, 그 사이 취소 처리가 시작된다
+        new TransactionTemplate(txManager).executeWithoutResult(status -> {
+            jdbc.sql("SELECT id FROM reviews WHERE id = ? FOR UPDATE").param(reviewId).query(Long.class).single();
+            CompletableFuture<Boolean> cancel = CompletableFuture.supplyAsync(() -> handler.handle(cancelled(7, line, 1)));
+            waitUntilBlockedOnLock();
+            jdbc.sql("UPDATE reviews SET rating = 1, content = '고친 뒤의 후기입니다 정말로', fit = 'TIGHT', "
+                    + "updated_at = now() + interval '1 minute' WHERE id = ?").param(reviewId).update();
+            // 이 트랜잭션이 커밋되어야 취소 처리가 끝나므로, 끝나기를 기다리는 일은 커밋 뒤로 미룬다
+            pending = cancel;
+        });
+        assertThat(pending.get(10, TimeUnit.SECONDS)).isTrue();
+
+        var row = jdbc.sql("SELECT hidden, rating, content, fit FROM reviews WHERE id = ?").param(reviewId)
+                .query((rs, n) -> rs.getBoolean(1) + "|" + rs.getInt(2) + "|" + rs.getString(3) + "|" + rs.getString(4))
+                .single();
+        assertThat(row).isEqualTo("true|1|고친 뒤의 후기입니다 정말로|TIGHT");
+    }
+
+    private volatile CompletableFuture<Boolean> pending;
+
+    private void waitUntilBlockedOnLock() {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline) {
+            long waiting = jdbc.sql("SELECT count(*) FROM pg_locks WHERE NOT granted").query(Long.class).single();
+            if (waiting > 0) {
+                return;
+            }
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            }
+        }
+        throw new IllegalStateException("취소 처리가 잠금을 기다리는 상태가 되지 않았습니다");
     }
 
     @Test

@@ -2,7 +2,6 @@ package com.fitory.review.application.event;
 
 import com.fitory.review.application.product.VariantInfo;
 import com.fitory.review.domain.ProcessedEventRepository;
-import com.fitory.review.domain.Review;
 import com.fitory.review.domain.ReviewEligibility;
 import com.fitory.review.domain.ReviewEligibilityRepository;
 import com.fitory.review.domain.ReviewRepository;
@@ -67,7 +66,7 @@ public class OrderEventHandler {
                     .orElseThrow(() -> new EligibilityNotFoundException(line.orderLineId()));
             eligibility.cancel(line.cancelledQuantity());
             if (eligibility.remainingQuantity() == 0) {
-                reviews.findByOrderLineId(line.orderLineId()).ifPresent(Review::hide);
+                reviews.hideByOrderLineId(line.orderLineId());
             }
         }
         return true;
