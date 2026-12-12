@@ -90,3 +90,14 @@ th { background: #f7f7f7; }
 /* .size-card .choices와 같은 모양. 마이페이지는 size-card 밖이라 따로 둔다 */
 .garment-list .fit-feedback button { background: #fff; border: 1px solid #111; padding: 2px 8px; font-size: 13px; }
 .garment-list .fit-feedback button[aria-pressed='true'] { background: #111; color: #fff; }
+
+.review-form textarea { width: 100%; padding: 10px; border: 1px solid #ccc; font: inherit; }
+.review-form .stars { display: flex; gap: 4px; }
+.review-form .stars button { background: none; border: 0; font-size: 28px; color: #ccc; padding: 0; }
+.review-form .stars button.on { color: #111; }
+.review-form .choices { display: flex; gap: 8px; margin: 8px 0; }
+.review-form .choices button { background: #fff; border: 1px solid #111; padding: 6px 12px; }
+.review-form .choices button[aria-pressed='true'] { background: #111; color: #fff; }
+.photo-previews { list-style: none; padding: 0; display: flex; gap: 8px; margin: 8px 0; }
+.photo-previews li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.photo-previews img { width: 96px; height: 96px; object-fit: cover; background: #f2f2f2; }
