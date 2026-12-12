@@ -209,7 +209,7 @@ class OrderEventConsumerTest extends IntegrationTest {
         assertThat(processedCount(eventId)).isZero();
         assertThat(processedCount(next)).isZero();
         assertThat(garments.count()).isZero();
-        assertThat(output.getAll()).containsPattern("WARN.*주문 이벤트 처리 실패 5번째\\. 키 " + orderId + ":.*다음 간격 200ms");
+        assertThat(output.getAll()).containsPattern("WARN.*이벤트 처리 실패\\(order-events\\) 5번째\\. 키 " + orderId + ":.*다음 간격 200ms");
 
         products.put(OrderEventHandlerTest.tee(45));
         products.put(OrderEventHandlerTest.tee(46));
@@ -234,7 +234,7 @@ class OrderEventConsumerTest extends IntegrationTest {
         assertThat(awaitDeadLetter(Long.toString(orderId)).value()).isEqualTo(json);
         await().atMost(WAIT).until(() -> deadLetterErrorLogged(output, orderId));
         assertThat(products.variantCalls()).isEqualTo(1);
-        assertThat(output.getAll()).doesNotContainPattern("주문 이벤트 처리 실패 (?:[2-9]|\\d{2,})번째\\. 키 " + orderId + ":");
+        assertThat(output.getAll()).doesNotContainPattern("이벤트 처리 실패\\(order-events\\) (?:[2-9]|\\d{2,})번째\\. 키 " + orderId + ":");
         assertThat(processedCount(eventId)).isZero();
         assertThat(garments.count()).isZero();
     }
@@ -250,8 +250,8 @@ class OrderEventConsumerTest extends IntegrationTest {
         assertThat(awaitDeadLetter(Long.toString(orderId)).value()).isEqualTo(json);
         await().atMost(WAIT).until(() -> deadLetterErrorLogged(output, orderId));
         // 처음 1번 + 재시도 3번 = 실패 4번. 그 뒤로는 다시 하지 않는다
-        assertThat(output.getAll()).containsPattern("주문 이벤트 처리 실패 4번째\\. 키 " + orderId + ":");
-        assertThat(output.getAll()).doesNotContainPattern("주문 이벤트 처리 실패 5번째\\. 키 " + orderId + ":");
+        assertThat(output.getAll()).containsPattern("이벤트 처리 실패\\(order-events\\) 4번째\\. 키 " + orderId + ":");
+        assertThat(output.getAll()).doesNotContainPattern("이벤트 처리 실패\\(order-events\\) 5번째\\. 키 " + orderId + ":");
         assertThat(processedCount(eventId)).isZero();
     }
 
@@ -264,7 +264,7 @@ class OrderEventConsumerTest extends IntegrationTest {
         assertThat(awaitDeadLetter(Long.toString(orderId)).value()).isEqualTo("{깨진");
         await().atMost(WAIT).until(() -> deadLetterErrorLogged(output, orderId));
         // 재시도 WARN은 첫 실패에도 한 번(1번째) 남는다. 다시 시도했다면 간격(100ms) 뒤에 2번째 이상이 DLT보다 먼저 남는다
-        assertThat(output.getAll()).doesNotContainPattern("주문 이벤트 처리 실패 (?:[2-9]|\\d{2,})번째\\. 키 " + orderId + ":");
+        assertThat(output.getAll()).doesNotContainPattern("이벤트 처리 실패\\(order-events\\) (?:[2-9]|\\d{2,})번째\\. 키 " + orderId + ":");
         assertThat(products.variantCalls()).isZero();
     }
 }
