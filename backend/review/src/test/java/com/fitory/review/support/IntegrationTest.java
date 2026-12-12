@@ -14,6 +14,12 @@ public abstract class IntegrationTest {
     @Autowired
     protected JdbcClient jdbc;
 
+    @Autowired
+    protected FakeProductClient products;
+
+    @Autowired
+    protected FakeMemberClient members;
+
     @Value("${local.server.port}")
     private int port;
 
@@ -21,6 +27,8 @@ public abstract class IntegrationTest {
     void setUpBase() {
         jdbc.sql("TRUNCATE review_photos, reviews, review_eligibilities, review_outbox, processed_events RESTART IDENTITY")
                 .update();
+        products.reset();
+        members.reset();
     }
 
     protected TestClient newClient() {
