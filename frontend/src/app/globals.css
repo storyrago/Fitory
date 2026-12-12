@@ -129,3 +129,4 @@ th { background: #f7f7f7; }
 .price-chart circle { fill: currentColor; }
 .price-chart circle.price-chart-hit { fill: transparent; }
 .price-chart-axis { display: flex; justify-content: space-between; font-size: 12px; color: #666; }
+.review-summary { margin: 4px 0 12px; }
