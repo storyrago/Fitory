@@ -29,6 +29,8 @@ create_user size_user "$SIZE_DB_PASSWORD"
 create_db size_db size_user
 create_user review_user "$REVIEW_DB_PASSWORD"
 create_db review_db review_user
+create_user ranking_user "$RANKING_DB_PASSWORD"
+create_db ranking_db ranking_user
 
 # Temporal 서버의 기록용 DB 두 개. 스키마는 Temporal 컨테이너가 시작할 때 만든다
 create_user temporal_user "$TEMPORAL_DB_PASSWORD"

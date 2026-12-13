@@ -2,15 +2,37 @@ package com.fitory.product.infra;
 
 import com.fitory.product.domain.Category;
 import com.fitory.product.domain.ProductQueryRepository;
+import com.fitory.product.domain.ProductSalesStat;
 import com.fitory.product.domain.ProductSort;
 import com.fitory.product.domain.ProductSummary;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /** 목록 조회는 실행되는 SQL을 정확히 알아야 하므로 JPA를 거치지 않고 직접 쓴다. */
 @Repository
 public class JdbcProductQueryRepository implements ProductQueryRepository {
+
+    /** 목록 항목과 카드가 같은 열을 쓴다. 뒤에 WHERE부터 붙인다. */
+    private static final String SUMMARY_SELECT = """
+            SELECT p.id, b.name AS brand_name, p.name, p.list_price, p.discount_rate, p.sale_price,
+                   (SELECT i.path FROM product_images i
+                     WHERE i.product_id = p.id AND i.type = 'MAIN'
+                     ORDER BY i.sort_order LIMIT 1) AS main_image,
+                   NOT EXISTS (SELECT 1 FROM product_variants v
+                                 JOIN stocks s ON s.variant_id = v.id
+                                WHERE v.product_id = p.id AND s.quantity > 0) AS sold_out
+            FROM products p
+            JOIN brands b ON b.id = p.brand_id
+            """;
+
+    private static final RowMapper<ProductSummary> SUMMARY = (rs, rowNum) -> new ProductSummary(rs.getLong("id"),
+            rs.getString("brand_name"), rs.getString("name"), rs.getString("main_image"), rs.getInt("list_price"),
+            rs.getInt("discount_rate"), rs.getInt("sale_price"), rs.getBoolean("sold_out"));
 
     private final JdbcClient jdbc;
 
@@ -26,25 +48,38 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
 
     @Override
     public List<ProductSummary> findPage(Category category, String subType, ProductSort sort, int limit, long offset) {
-        String sql = """
-                SELECT p.id, b.name AS brand_name, p.name, p.list_price, p.discount_rate, p.sale_price,
-                       (SELECT i.path FROM product_images i
-                         WHERE i.product_id = p.id AND i.type = 'MAIN'
-                         ORDER BY i.sort_order LIMIT 1) AS main_image,
-                       NOT EXISTS (SELECT 1 FROM product_variants v
-                                     JOIN stocks s ON s.variant_id = v.id
-                                    WHERE v.product_id = p.id AND s.quantity > 0) AS sold_out
-                FROM products p
-                JOIN brands b ON b.id = p.brand_id
-                WHERE %s
-                ORDER BY %s
-                LIMIT :limit OFFSET :offset""".formatted(where(subType), orderBy(sort));
+        String sql = SUMMARY_SELECT + "WHERE %s ORDER BY %s LIMIT :limit OFFSET :offset"
+                .formatted(where(subType), orderBy(sort));
         return bind(jdbc.sql(sql), category, subType)
                 .param("limit", limit)
                 .param("offset", offset)
-                .query((rs, rowNum) -> new ProductSummary(rs.getLong("id"), rs.getString("brand_name"),
-                        rs.getString("name"), rs.getString("main_image"), rs.getInt("list_price"),
-                        rs.getInt("discount_rate"), rs.getInt("sale_price"), rs.getBoolean("sold_out")))
+                .query(SUMMARY)
+                .list();
+    }
+
+    @Override
+    public List<ProductSummary> findOnSaleByIds(Collection<Long> ids) {
+        return jdbc.sql(SUMMARY_SELECT + "WHERE p.id IN (:ids) AND p.status = 'ON_SALE' ORDER BY p.id")
+                .param("ids", ids)
+                .query(SUMMARY)
+                .list();
+    }
+
+    @Override
+    public List<ProductSalesStat> findOnSaleStats(LocalDate from, LocalDate to) {
+        return jdbc.sql("""
+                        SELECT p.id, p.category, p.sub_type, p.created_at,
+                               coalesce((SELECT sum(d.quantity) FROM variant_daily_sales d
+                                           JOIN product_variants v ON v.id = d.variant_id
+                                          WHERE v.product_id = p.id AND d.sale_date BETWEEN :from AND :to), 0) AS sales
+                        FROM products p
+                        WHERE p.status = 'ON_SALE'
+                        ORDER BY p.id""")
+                .param("from", from)
+                .param("to", to)
+                .query((rs, n) -> new ProductSalesStat(rs.getLong("id"), Category.valueOf(rs.getString("category")),
+                        rs.getString("sub_type"), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                        rs.getInt("sales")))
                 .list();
     }
 
