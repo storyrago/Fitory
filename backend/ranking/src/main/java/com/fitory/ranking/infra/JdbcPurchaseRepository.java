@@ -5,6 +5,8 @@ import com.fitory.ranking.domain.PurchaseRepository;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.HashSet;
+import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -44,6 +46,14 @@ public class JdbcPurchaseRepository implements PurchaseRepository {
     @Override
     public int deleteBefore(Instant at) {
         return jdbc.sql("DELETE FROM member_purchases WHERE confirmed_at < ?").param(utc(at)).update();
+    }
+
+    @Override
+    public Set<Long> activeProductIds(long memberId) {
+        return new HashSet<>(jdbc.sql("""
+                        SELECT DISTINCT product_id FROM member_purchases
+                        WHERE member_id = ? AND cancelled_quantity < quantity""")
+                .param(memberId).query(Long.class).list());
     }
 
     private static OffsetDateTime utc(Instant at) {

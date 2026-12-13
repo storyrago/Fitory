@@ -1,6 +1,7 @@
 package com.fitory.ranking.domain;
 
 import java.time.Instant;
+import java.util.Set;
 
 public interface PurchaseRepository {
 
@@ -14,4 +15,7 @@ public interface PurchaseRepository {
 
     /** at보다 앞서 확정된 기록을 지우고 지운 수를 돌려준다. */
     int deleteBefore(Instant at);
+
+    /** 회원이 산 상품 번호. 다 취소된 줄은 뺀다. */
+    Set<Long> activeProductIds(long memberId);
 }
