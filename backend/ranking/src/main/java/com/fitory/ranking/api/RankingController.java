@@ -2,10 +2,17 @@ package com.fitory.ranking.api;
 
 import com.fitory.ranking.application.BestPageView;
 import com.fitory.ranking.application.BestService;
+import com.fitory.ranking.application.ViewService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class RankingController {
 
     private final BestService best;
+    private final ViewService views;
 
-    public RankingController(BestService best) {
+    public RankingController(BestService best, ViewService views) {
         this.best = best;
+        this.views = views;
     }
 
     @Operation(summary = "베스트 (최근 30일 판매량순, 한 페이지 20개, 최대 5페이지)")
@@ -27,5 +36,13 @@ public class RankingController {
                       @Parameter(description = "세부 유형 코드. category에 속하지 않으면 400") @RequestParam(required = false) String subType,
                       @Parameter(description = "1~5. 기본값 1") @RequestParam(required = false) String page) {
         return best.page(category, subType, page);
+    }
+
+    @Operation(summary = "상품 상세 조회 기록 (하루에 한 번만 센다)", security = @SecurityRequirement(name = "cookieAuth"))
+    @PostMapping("/views")
+    ResponseEntity<Void> view(@Parameter(hidden = true) @AuthenticationPrincipal Long memberId,
+                              @Valid @RequestBody ViewRequest request) {
+        views.record(memberId, request.productId());
+        return ResponseEntity.noContent().build();
     }
 }
