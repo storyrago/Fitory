@@ -21,6 +21,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./data/dumps:/dumps:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 3s
@@ -269,7 +270,7 @@ services:
       - "8080:80"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - product-images:/var/www/images:ro
+      - ./data/images:/var/www/images:ro
     depends_on:
       - member
       - product
