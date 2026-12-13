@@ -30,7 +30,7 @@ public class ProductController {
     @GetMapping
     ProductListResult list(@Parameter(description = "TOP, OUTER, BOTTOM 중 하나 (필수)") @RequestParam(required = false) String category,
                            @Parameter(description = "세부 유형 코드. category에 속하지 않으면 400") @RequestParam(required = false) String subType,
-                           @Parameter(description = "latest, price_asc, price_desc, discount_desc. 기본값 latest") @RequestParam(required = false) String sort,
+                           @Parameter(description = "latest, price_asc, price_desc, discount_desc, sales_desc. 기본값 latest") @RequestParam(required = false) String sort,
                            @Parameter(description = "1 이상의 정수. 기본값 1") @RequestParam(required = false) String page) {
         return queryService.list(category, subType, sort, page);
     }
