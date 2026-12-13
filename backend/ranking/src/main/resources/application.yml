@@ -8,6 +8,17 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/ranking_db}
     username: ${DB_USERNAME:ranking_user}
     password: ${DB_PASSWORD:ranking_pw}
+  kafka:
+    # 이 컴퓨터에서 ranking만 따로 띄울 때는 compose의 바깥 리스너(9094)로 붙는다
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    consumer:
+      group-id: ranking-service
+      # 처음 붙는 소비자 그룹은 토픽의 처음부터 읽는다. ranking이 늦게 떠도 그동안 확정된 주문을 구매로 센다
+      auto-offset-reset: earliest
+    producer:
+      # 처리하지 못한 이벤트를 DLT로 보낼 때만 쓴다. 받은 값을 그대로 보낸다
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
   task:
     scheduling:
       pool:
@@ -41,6 +52,17 @@ ranking:
   best:
     page-size: 20
     max-pages: 5
+  events:
+    retry:
+      # 처리가 실패하면 이 간격부터 두 배씩, max-interval에서 멈추며 max-retries번 다시 한 뒤 DLT로 보낸다(review와 같다).
+      # 확정 이벤트보다 취소 이벤트를 먼저 받아 구매 기록이 없는 경우가 여기에 든다
+      initial-interval: 1s
+      max-interval: 30s
+      max-retries: 10
+    unavailable-retry:
+      # product가 응답하지 않으면 DLT로 보내지 않고 살아날 때까지 다시 한다. max-interval은 4분 이하여야 한다
+      initial-interval: 1s
+      max-interval: 30s
 
 logging:
   pattern:

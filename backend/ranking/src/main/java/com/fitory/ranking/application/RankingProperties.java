@@ -1,5 +1,6 @@
 package com.fitory.ranking.application;
 
+import com.fitory.ranking.domain.picks.PickRules;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -30,6 +31,11 @@ public record RankingProperties(Sync sync, int windowDays, Picks picks, Best bes
             if (purchaseWeight < 0 || newProductDays < 1 || maxNewSlots < 0) {
                 throw new IllegalArgumentException("구매 가중치, 신상품 기간, 신상품 자리 값을 확인하세요");
             }
+        }
+
+        public PickRules rules() {
+            return new PickRules(totalSlots, maxSections, minSlotsPerSection, purchaseWeight, commonSalesShare,
+                    newProductDays, maxNewSlots);
         }
     }
 

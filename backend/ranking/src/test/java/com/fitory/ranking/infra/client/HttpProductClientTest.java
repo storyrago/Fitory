@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fitory.ranking.application.product.ProductCard;
+import com.fitory.ranking.application.product.ProductNotFoundException;
 import com.fitory.ranking.application.product.ProductStatsRow;
 import com.fitory.ranking.application.product.ProductUnavailableException;
 import com.fitory.ranking.domain.Category;
@@ -11,6 +12,7 @@ import com.fitory.ranking.support.FakeHttpServer;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -99,5 +101,35 @@ class HttpProductClientTest {
 
         assertThatThrownBy(() -> clientAt(product.baseUrl()).cards(List.of(1L)))
                 .isInstanceOf(ProductUnavailableException.class);
+    }
+
+    @Test
+    void variant의_상품_번호를_찾는다() {
+        product.respond(200, """
+                [{"variantId": 45, "productId": 12, "brandName": "A", "productName": "후드", "sizeLabel": "L"},
+                 {"variantId": 46, "productId": 13, "brandName": "A", "productName": "코트", "sizeLabel": "M"}]""");
+
+        Map<Long, Long> found = clientAt(product.baseUrl()).productIdsOf(List.of(45L, 46L));
+
+        assertThat(product.requests().getFirst().getPath()).isEqualTo("/internal/variants");
+        assertThat(product.requests().getFirst().getQuery()).isEqualTo("ids=45,46");
+        assertThat(found).containsExactlyInAnyOrderEntriesOf(Map.of(45L, 12L, 46L, 13L));
+    }
+
+    @Test
+    void product가_모르는_variant가_있으면_ProductNotFoundException이다() {
+        product.respond(200, "[{\"variantId\": 45, \"productId\": 12}]");
+
+        assertThatThrownBy(() -> clientAt(product.baseUrl()).productIdsOf(List.of(45L, 46L)))
+                .isInstanceOf(ProductNotFoundException.class);
+    }
+
+    @Test
+    void variant는_50개씩_나눠_부른다() {
+        product.respond(200, "[]");
+
+        assertThatThrownBy(() -> clientAt(product.baseUrl()).productIdsOf(LongStream.rangeClosed(1, 60).boxed().toList()))
+                .isInstanceOf(ProductNotFoundException.class);
+        assertThat(product.requests()).hasSize(2);
     }
 }
