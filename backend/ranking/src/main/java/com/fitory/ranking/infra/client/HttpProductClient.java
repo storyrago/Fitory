@@ -2,13 +2,16 @@ package com.fitory.ranking.infra.client;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fitory.ranking.application.product.ProductCard;
+import com.fitory.ranking.application.product.ProductNotFoundException;
 import com.fitory.ranking.application.product.ProductStatsRow;
 import com.fitory.ranking.application.product.ProductUnavailableException;
 import com.fitory.ranking.domain.SubTypes;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -26,6 +29,9 @@ public class HttpProductClient implements ProductClient {
 
     /** product의 /internal/products/cards가 한 번에 받는 최대 개수. */
     static final int CARD_BATCH = 100;
+
+    /** product의 /internal/variants가 한 번에 받는 최대 개수. */
+    static final int VARIANT_BATCH = 50;
 
     private final RestClient productClient;
 
@@ -85,6 +91,43 @@ public class HttpProductClient implements ProductClient {
             cards.addAll(part);
         }
         return cards;
+    }
+
+    @Override
+    public Map<Long, Long> productIdsOf(Collection<Long> variantIds) {
+        List<Long> ids = variantIds.stream().distinct().toList();
+        Map<Long, Long> found = new HashMap<>();
+        for (int from = 0; from < ids.size(); from += VARIANT_BATCH) {
+            String joined = ids.subList(from, Math.min(from + VARIANT_BATCH, ids.size())).stream()
+                    .map(String::valueOf).collect(Collectors.joining(","));
+            List<VariantBody> part;
+            try {
+                part = productClient.get().uri("/internal/variants?ids={ids}", joined).retrieve()
+                        .body(new ParameterizedTypeReference<List<VariantBody>>() {});
+            } catch (RestClientException e) {
+                log.warn("product에 variant를 묻지 못했습니다: {}", e.getMessage());
+                throw new ProductUnavailableException("product에 variant를 묻지 못했습니다", e);
+            }
+            if (part == null) {
+                throw new ProductUnavailableException("product variant 응답이 비어 있습니다", null);
+            }
+            for (VariantBody b : part) {
+                if (b == null || b.variantId() == null || b.productId() == null) {
+                    throw new ProductUnavailableException("product variant 응답에 필요한 값이 없습니다", null);
+                }
+                found.put(b.variantId(), b.productId());
+            }
+        }
+        for (Long id : ids) {
+            if (!found.containsKey(id)) {
+                throw new ProductNotFoundException(id);
+            }
+        }
+        return found;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record VariantBody(Long variantId, Long productId) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

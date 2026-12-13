@@ -1,13 +1,17 @@
 package com.fitory.ranking.support;
 
 import com.fitory.ranking.application.product.ProductCard;
+import com.fitory.ranking.application.product.ProductNotFoundException;
 import com.fitory.ranking.application.product.ProductStatsRow;
 import com.fitory.ranking.application.product.ProductUnavailableException;
 import com.fitory.ranking.infra.client.ProductClient;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** product 대신 쓴다. 카드는 숨기지 않은 번호마다 card(번호)를 만든다. */
 public class FakeProductClient implements ProductClient {
@@ -15,6 +19,8 @@ public class FakeProductClient implements ProductClient {
     private final Set<Long> hidden = ConcurrentHashMap.newKeySet();
     private volatile List<ProductStatsRow> stats = List.of();
     private volatile boolean down;
+    private final Map<Long, Long> variantProducts = new ConcurrentHashMap<>();
+    private final AtomicInteger variantCalls = new AtomicInteger();
 
     /** 브랜드{번호}, 상품{번호}, 30000원, 품절 아님. */
     public static ProductCard card(long id) {
@@ -39,6 +45,16 @@ public class FakeProductClient implements ProductClient {
         hidden.clear();
         stats = List.of();
         down = false;
+        variantProducts.clear();
+        variantCalls.set(0);
+    }
+
+    public void variant(long variantId, long productId) {
+        variantProducts.put(variantId, productId);
+    }
+
+    public int variantCalls() {
+        return variantCalls.get();
     }
 
     @Override
@@ -51,6 +67,21 @@ public class FakeProductClient implements ProductClient {
     public List<ProductCard> cards(Collection<Long> productIds) {
         failIfDown();
         return productIds.stream().distinct().filter(id -> !hidden.contains(id)).map(FakeProductClient::card).toList();
+    }
+
+    @Override
+    public Map<Long, Long> productIdsOf(Collection<Long> variantIds) {
+        variantCalls.incrementAndGet();
+        failIfDown();
+        Map<Long, Long> found = new HashMap<>();
+        for (Long id : variantIds) {
+            Long productId = variantProducts.get(id);
+            if (productId == null) {
+                throw new ProductNotFoundException(id);
+            }
+            found.put(id, productId);
+        }
+        return found;
     }
 
     private void failIfDown() {

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitory.ranking.domain.BusinessTime;
 import com.fitory.ranking.support.IntegrationTest;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,5 +31,24 @@ class ActivityPurgerTest extends IntegrationTest {
 
         assertThat(jdbc.sql("SELECT product_id FROM member_views ORDER BY product_id").query(Long.class).list())
                 .containsExactly(2L, 3L);
+    }
+
+    private void purchase(long orderLineId, Instant confirmedAt) {
+        jdbc.sql("""
+                INSERT INTO member_purchases (order_line_id, member_id, product_id, quantity, confirmed_at)
+                VALUES (?, 3, 75, 1, ?::timestamptz)""")
+                .params(orderLineId, confirmedAt.toString()).update();
+    }
+
+    @Test
+    void 구매는_31일_전_0시보다_앞선_기록을_지운다() {
+        Instant keepFrom = BusinessTime.startOfDay(LocalDate.now(BusinessTime.ZONE).minusDays(30));
+        purchase(1, keepFrom.minus(Duration.ofSeconds(1)));
+        purchase(2, keepFrom);
+
+        purger.purgeOnce();
+
+        assertThat(jdbc.sql("SELECT order_line_id FROM member_purchases").query(Long.class).list())
+                .containsExactly(2L);
     }
 }

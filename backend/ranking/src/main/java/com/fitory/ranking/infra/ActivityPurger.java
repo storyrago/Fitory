@@ -2,6 +2,7 @@ package com.fitory.ranking.infra;
 
 import com.fitory.ranking.application.RankingProperties;
 import com.fitory.ranking.domain.BusinessTime;
+import com.fitory.ranking.domain.PurchaseRepository;
 import com.fitory.ranking.domain.ViewRepository;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -20,11 +21,13 @@ public class ActivityPurger {
     private static final Logger log = LoggerFactory.getLogger(ActivityPurger.class);
 
     private final ViewRepository views;
+    private final PurchaseRepository purchases;
     private final RankingProperties props;
     private final Clock clock;
 
-    public ActivityPurger(ViewRepository views, RankingProperties props, Clock clock) {
+    public ActivityPurger(ViewRepository views, PurchaseRepository purchases, RankingProperties props, Clock clock) {
         this.views = views;
+        this.purchases = purchases;
         this.props = props;
         this.clock = clock;
     }
@@ -37,6 +40,7 @@ public class ActivityPurger {
     public void purgeOnce() {
         LocalDate keepFrom = BusinessTime.today(clock).minusDays(props.windowDays());
         int deletedViews = views.deleteBefore(keepFrom);
-        log.info("{} 이전 조회 기록 {}건을 지웠습니다", keepFrom, deletedViews);
+        int deletedPurchases = purchases.deleteBefore(BusinessTime.startOfDay(keepFrom));
+        log.info("{} 이전 조회 기록 {}건, 구매 기록 {}건을 지웠습니다", keepFrom, deletedViews, deletedPurchases);
     }
 }

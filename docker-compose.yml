@@ -245,9 +245,12 @@ services:
       MEMBER_URL: http://member:8080
       PRODUCT_URL: http://product:8080
       REVIEW_URL: http://review:8080
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       JAVA_TOOL_OPTIONS: -Xmx384m
     depends_on:
       postgres:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
 
   frontend:
