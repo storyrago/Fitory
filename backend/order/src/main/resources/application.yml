@@ -71,12 +71,6 @@ fitory:
     # 발행한 행은 이 기간이 지나면 지운다. 받는 쪽의 중복 확인은 이벤트 번호로 따로 한다
     retention: 7d
     cleanup-delay: 1h
-  seed:
-    # dev 프로필에서만 쓴다. 여러 벌 구매 시연 회원(member 시드가 만든다)
-    demo-member-email: demo-multi@fitory.com
-    # member와 product의 시드가 끝날 때까지 이 간격으로 다시 시도하고, 이 시간이 지나면 그만둔다
-    retry-interval: 5s
-    wait-timeout: 10m
 
 logging:
   pattern:

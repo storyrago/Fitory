@@ -51,7 +51,7 @@ docker compose up -d --build
 
 후기 사진을 쓰려면 `.env`에 Cloudflare R2 값을 채웁니다([후기 > R2 설정](#r2-설정)). 비워 두면 사진 없는 후기만 쓸 수 있습니다. 3-A 이전에 띄운 적이 있어 postgres 볼륨이 남아 있으면 [후기 > review_db 만들기](#review_db-만들기)를 한 번 실행합니다. 4단계 이전에 띄운 적이 있으면 [베스트와 이건 어때요? > ranking_db 만들기](#ranking_db-만들기)도 한 번 실행합니다.
 
-처음 실행하면 DB가 만들어지고 가상 데이터(브랜드 30개, 상품 600개, 회원 204명)가 채워집니다. 시연 회원의 주문 이벤트는 Kafka를 거쳐 size에 들어가므로, 모두 뜬 뒤 몇 초가 지나야 기준 옷이 보입니다. 서비스가 모두 뜬 뒤 http://localhost:8080 을 엽니다.
+처음 실행하면 DB가 만들어지고 `data/dumps`의 가상 데이터(브랜드 30개, 상품 600개, 회원 204명과 시연 주문)가 들어갑니다([데이터](#데이터)). 이미 띄운 적이 있어 postgres 볼륨이 남아 있으면 덤프가 들어가지 않으므로, 같은 데이터로 다시 시작하려면 `docker compose down -v` 뒤에 띄웁니다. 서비스가 모두 뜬 뒤 http://localhost:8080 을 엽니다.
 
 | 테스트 계정 | |
 |---|---|
@@ -64,7 +64,7 @@ docker compose up -d --build
 | `demo-usual@fitory.com` | 평소 사이즈만 있음. "평소 사이즈로 추정했어요" 추천이 보이고, 아우터 상품에서는 상의 평소 사이즈로 추천하며 상의 비중 주의 문구가 보입니다 |
 | `demo-multi@fitory.com` | 상의, 바지, 아우터를 여러 벌 구매함. 사다리 그림과 [바꾸기]를 볼 수 있습니다 |
 
-시드 실측은 핏·세부 유형·실루엣 보정 규칙에 맞춰 만듭니다. 시연 데이터를 규칙에 맞춘 것이지 규칙을 검증한 것은 아닙니다.
+시드 실측은 핏·세부 유형·실루엣 보정 규칙에 맞춰 만들었습니다. 시연 데이터를 규칙에 맞춘 것이지 규칙을 검증한 것은 아닙니다.
 
 | 관리자 계정 | |
 |---|---|
@@ -125,14 +125,12 @@ cd e2e && npm install && npx playwright install chromium && npx playwright test
 ./scripts/check-saga.sh        # 결제 지연, order 재시작, payment 중단에서 돈과 재고가 맞는지
 ```
 
-`e2e/tests/order.spec.ts`, `e2e/tests/cancel.spec.ts`, `e2e/tests/review.spec.ts`는 결제 결과를 고정해야 하므로 `./scripts/e2e-order.sh`, `./scripts/e2e-cancel.sh`, `./scripts/e2e-review.sh`로 실행합니다. `npx playwright test --grep-invert "@confirm|@declined|@cancel|@review"`로 나머지만 실행할 수 있습니다. `e2e/tests/size.spec.ts`의 [바꾸기] 테스트는 시연 회원의 시드 주문 이벤트가 size에서 처리된 뒤에 통과합니다. 처음 띄운 직후라면 최대 1분 기다립니다.
+`e2e/tests/order.spec.ts`, `e2e/tests/cancel.spec.ts`, `e2e/tests/review.spec.ts`는 결제 결과를 고정해야 하므로 `./scripts/e2e-order.sh`, `./scripts/e2e-cancel.sh`, `./scripts/e2e-review.sh`로 실행합니다. `npx playwright test --grep-invert "@confirm|@declined|@cancel|@review"`로 나머지만 실행할 수 있습니다.
 
 ## 설정
 
 | 환경 변수 | 기본값 | 설명 |
 |---|---|---|
-| `SEED_PRODUCT_COUNT` | 600 | 가상 상품 수 |
-| `SEED_WRITE_IMAGES` | true | 자리표시 이미지 파일을 만들지 여부 |
 | `POSTGRES_PORT` | 5433 | 호스트에 여는 PostgreSQL 포트 |
 
 ## 주문 사가
@@ -334,19 +332,20 @@ curl -X PUT localhost:8082/internal/products/1/price -H 'Content-Type: applicati
   -d '{"listPrice": 59000, "discountRate": 30}'
 ```
 
-### 시드
+### 시연 데이터
 
-개발 환경에서 상품 시드 다음에 소재 정보, 과거 가격 이력, 최근 90일 판매량을 만든다. 계절 표가 비어 있을 때만 돌고, 기준일은 2026-12-12다.
+덤프의 소재 정보, 과거 가격 이력, 최근 90일 판매량은 4단계 이전의 시드 코드가 만들었다. 기준일은 2026-12-12다.
 
-- 통계값(`backend/product/src/main/resources/seed-hm-stats.yml`): 월별 판매 계수, 출시 뒤 주차별 계수, 첫 할인 시점, 할인 폭. `source`가 `HM_KAGGLE_2022`면 H&M Personalized Fashion Recommendations(Kaggle, 2022) 거래 기록에서 뽑은 값이고, `HYPOTHESIS`면 가설값이다. 지금 값은 H&M 거래 기록에서 뽑았다. 대회 규칙(비상업적 사용, 대회 데이터 재배포 금지)에 따라 비상업적 학습 목적으로만 쓰고, 원본은 저장소에 넣지 않으며 집계한 숫자만 둔다. 다시 만드는 방법은 `scripts/hm-stats/README.md`.
-- 가설값(`application.yml`의 `fitory.insight-seed`): 하루 판매 속도 = 재고 ÷ 판매 소진 일수(중앙값 40일), 지금 할인의 시작일(기준일에서 7~100일 전).
-- 시나리오 상품: 상시 할인, 시즌오프 50일째·70일째, 과잉 재고, 판매 정지와 그 반례(재고 29벌), 사이즈 빠짐과 그 반례(첫·끝 품절), 사유 없음, 신상품. 상품 번호는 product 로그의 "할인 사유 시나리오 상품" 줄에 나온다.
+- 통계값: 월별 판매 계수, 출시 뒤 주차별 계수, 첫 할인 시점, 할인 폭은 H&M Personalized Fashion Recommendations(Kaggle, 2022) 거래 기록에서 뽑았다. 대회 규칙(비상업적 사용, 대회 데이터 재배포 금지)에 따라 비상업적 학습 목적으로만 쓰고, 원본과 추출 스크립트는 저장소에 두지 않는다.
+- 가설값: 하루 판매 속도 = 재고 ÷ 판매 소진 일수(중앙값 40일), 지금 할인의 시작일(기준일에서 7~100일 전).
+- 시나리오 상품: 상시 할인, 시즌오프 50일째·70일째, 과잉 재고, 판매 정지와 그 반례(재고 29벌), 사이즈 빠짐과 그 반례(첫·끝 품절), 사유 없음, 신상품.
 
 ### 한계
 
 - 판매사의 실제 할인 이유를 모른다. 기록으로 보이는 점만 말한다.
 - 시드 데이터라 판매량과 가격 이력이 실제 쇼핑몰과 다르다. 통계값이 가설값이면 더 그렇다.
 - 기준일이 고정이라 시간이 지나면 시나리오 상품에 붙는 사유가 바뀔 수 있다(예: 계절이 바뀌면 시즌 지남이 사라진다).
+- 판매량은 기준일까지만 있어 시간이 지날수록 최근 30일 판매량이 줄고, 베스트와 판매량순도 그만큼 빈다. 날짜를 옮기는 방법은 [데이터](#데이터).
 - 재고 정리의 숫자(30일, 30벌, 90일)와 사이즈 빠짐의 3개는 근거 있는 출처가 없는 가설값이다.
 
 ## 사이즈 추천
@@ -593,10 +592,35 @@ cm 대신 칸을 쓰는 이유: 부위마다 사이즈 간격이 다릅니다. �
 
 다음 단계에서 체형, 구매 기록, 정답 사이즈를 갖춘 목 데이터셋으로 적중률을 재고, 2-B의 핏 표시(큼 / 잘 맞음 / 작음)가 쌓이면 실제 데이터로 다시 잽니다.
 
+## 데이터
+
+`data/dumps`에 서비스 DB 일곱 개(member, product, order, payment, size, review, ranking)의 덤프가, `data/images`에 상품 이미지가 있습니다. postgres를 빈 볼륨으로 처음 띄울 때 `postgres/init/02-restore-dumps.sh`가 덤프를 넣고, nginx가 `data/images`를 `/images/`로 내보냅니다. Temporal DB는 덤프하지 않습니다(띄울 때 만들어집니다). 관리자 계정은 덤프에 없고 `.env`로 만듭니다.
+
+### 덤프 다시 만들기
+
+스키마를 바꾸는 마이그레이션을 더했거나 데이터를 바꿨으면 덤프를 다시 만듭니다. 관리자 계정이 들어가지 않게 비워 두고 띄웁니다.
+
+```bash
+docker compose down -v
+ADMIN_EMAIL= ADMIN_PASSWORD= docker compose up -d --build
+# 고칠 데이터를 고친다. 이벤트 처리가 끝날 때까지 db-counts 결과가 변하지 않는지 확인한다
+./scripts/db-counts.sh
+./scripts/db-dump.sh
+```
+
+### 기준일 옮기기
+
+판매량과 가격 이력은 2026-12-12까지만 있습니다. 날짜를 N일 뒤로 옮기려면 덤프를 다시 만들기 전에 아래를 실행합니다(상품 출시일, 가격 이력, 날짜별 판매량을 옮깁니다).
+
+```bash
+docker compose exec -T postgres psql -U postgres -d product_db -v days=30 -f - < scripts/shift-product-dates.sql
+```
+
+ranking은 5분 안에 새 판매량을 받습니다.
+
 ## 문서
 
 - [API 문서](docs/api.md)
 - Swagger: 서버를 띄운 뒤 member는 http://localhost:8081/swagger-ui.html, product는 http://localhost:8082/swagger-ui.html, order는 http://localhost:8083/swagger-ui.html, size는 http://localhost:8085/swagger-ui.html, review는 http://localhost:8086/swagger-ui.html
 - [ERD](docs/erd.md)
-- [H&M 통계값 추출](scripts/hm-stats/README.md)
 - [상품 목록 조회: 인덱스 유무 비교](docs/performance/1a-product-list-index.md)

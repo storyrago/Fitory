@@ -2,9 +2,6 @@ server:
   port: ${SERVER_PORT:8082}
 
 spring:
-  config:
-    # 3-B 시드 통계값. scripts/hm-stats가 다시 쓰는 파일이라 따로 둔다
-    import: classpath:seed-hm-stats.yml
   application:
     name: product
   datasource:
@@ -30,12 +27,6 @@ spring:
       packages: com.fitory.product.infra.temporal
 
 fitory:
-  seed:
-    product-count: ${SEED_PRODUCT_COUNT:600}
-    brand-count: 30
-    random-seed: 20261130
-    write-images: ${SEED_WRITE_IMAGES:true}
-    image-dir: ${IMAGE_DIR:./build/images}
   # 할인 사유 기준값. 출처와 근거는 README의 "할인 사유"
   insight:
     long-discount:
@@ -49,15 +40,6 @@ fitory:
       default-compare-days: 90
     broken-sizes:
       min-sizes: 3
-  # 3-B 시드의 가설값. 통계값은 seed-hm-stats.yml
-  insight-seed:
-    base-date: 2026-12-12
-    supply-days-median: 40
-    supply-days-sigma: 0.7
-    sales-history-days: 90
-    markdown-age-min-days: 7
-    markdown-age-max-days: 100
-    new-arrival-count: 6
 
 logging:
   pattern:
