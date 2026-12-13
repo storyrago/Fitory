@@ -11,6 +11,7 @@ const SORTS = [
   { code: 'price_asc', name: '낮은 가격순' },
   { code: 'price_desc', name: '높은 가격순' },
   { code: 'discount_desc', name: '할인율순' },
+  { code: 'sales_desc', name: '판매량순' },
 ];
 
 type Search = { category?: string; subType?: string; sort?: string; page?: string };

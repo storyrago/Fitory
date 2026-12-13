@@ -222,7 +222,7 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 |---|---|---|
 | category | `TOP`, `OUTER`, `BOTTOM` | 필수 |
 | subType | 세부 유형 코드 | 선택. category에 속하지 않는 값이면 400 |
-| sort | `latest`, `price_asc`, `price_desc`, `discount_desc` | 기본값 `latest`. 가격순은 판매가 기준 |
+| sort | `latest`, `price_asc`, `price_desc`, `discount_desc`, `sales_desc` | 기본값 `latest`. 가격순은 판매가 기준. `sales_desc`는 최근 30일 판매량 내림차순, 같으면 번호 오름차순 |
 | page | 1 이상의 정수 | 기본값 1. 한 페이지는 20개 |
 
 - 판매 중인 상품만 나옵니다. 전 사이즈가 품절인 상품은 나오고 `soldOut`이 true입니다.
@@ -588,6 +588,65 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | `count` | 후기 수 |
 | `averageRating` | 별점 평균. 소수 첫째 자리 반올림. 후기가 없으면 null |
 | `fit.total` | 핏을 고른 후기 수. `loose`(큼), `good`(잘 맞음), `tight`(작음)의 합 |
+
+## 베스트와 이건 어때요? (ranking 서비스)
+
+판매량과 후기 통계는 5분마다 product와 review에서 받는다. 동기화가 한 번도 성공하지 못했으면 아래 두 조회 API는 503 `RANKING_NOT_READY`, 카드를 product에서 받지 못하면 503 `PRODUCT_UNAVAILABLE`이다. 카드(`product`)는 `GET /api/products`의 항목과 같은 모양이다.
+
+### GET /api/rankings?category=&subType=&page=
+
+로그인 불필요. 최근 30일 판매량 내림차순, 같으면 번호 오름차순. 한 페이지 20개, 최대 5페이지.
+
+| 파라미터 | 설명 |
+|---|---|
+| category | `TOP`, `OUTER`, `BOTTOM`. 없으면 전체 |
+| subType | 세부 유형 코드. category에 속하지 않으면 400 |
+| page | 1~5. 기본값 1. 범위 밖이면 400 `INVALID_INPUT` |
+
+```json
+{
+  "items": [
+    { "rank": 1, "product": { "id": 75, "brandName": "노던 웍스", "name": "옥스포드 셔츠", "mainImage": "/images/products/75/main.svg",
+                              "listPrice": 39900, "discountRate": 15, "salePrice": 33915, "soldOut": false },
+      "averageRating": 4.3, "reviewCount": 27 }
+  ],
+  "page": 1,
+  "totalPages": 5
+}
+```
+
+- `averageRating`은 보정 전 평균이고 후기가 없으면 null.
+- 동기화 사이에 판매가 멈춘 상품은 빠지고 순위 번호는 다시 매기지 않는다.
+
+### GET /api/rankings/picks
+
+로그인 선택. 토큰이 있고 최근 30일 조회·구매 기록이 있으면 개인화(`personalized: true`), 아니면 상의·아우터·하의의 대체 구역.
+
+```json
+{
+  "personalized": true,
+  "sections": [
+    {
+      "subType": "HOODIE", "subTypeName": "후드", "category": "TOP", "reason": "VIEWED",
+      "items": [ { "product": { "id": 120, "...": "카드" }, "averageRating": null, "reviewCount": 0, "isNew": true } ]
+    }
+  ]
+}
+```
+
+- `reason`: `VIEWED`(자주 봄), `POPULAR_CATEGORY`(대체 구역).
+- `isNew`: 출시 30일 이내이고 후기가 없는 상품. 구역 앞쪽에 최대 2개.
+- 상품이 하나도 없는 구역은 빠진다.
+
+### POST /api/rankings/views
+
+로그인 필요. 상품 상세를 열 때 보낸다.
+
+```json
+{ "productId": 75 }
+```
+
+204. 같은 날 두 번째부터와 판매 중이 아닌 상품은 204로 무시한다. `productId`가 없으면 400 `INVALID_INPUT`.
 
 ## 이미지
 

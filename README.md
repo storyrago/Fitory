@@ -31,6 +31,7 @@
 | `backend/payment` | 결제 흉내, 결제 액티비티 (Spring Boot, Temporal. HTTP API 없음) |
 | `backend/size` | 평소 사이즈, 기준 옷, 사이즈 추천 계산, 주문 이벤트 수신 (Spring Boot, Kafka) |
 | `backend/review` | 후기 작성 자격, 후기, 사진 업로드 주소, 핏 이벤트 발행 (Spring Boot, Kafka, R2) |
+| `backend/ranking` | 베스트, 이건 어때요?, 상품 조회·구매 기록, 판매량·후기 통계 동기화 (Spring Boot, Kafka, 포트 8087) |
 | `frontend` | 화면 (Next.js App Router) |
 | `nginx` | 주소별 전달 규칙 |
 | `postgres` | 서비스별 DB와 계정을 만드는 초기화 스크립트 |
@@ -48,7 +49,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-후기 사진을 쓰려면 `.env`에 Cloudflare R2 값을 채웁니다([후기 > R2 설정](#r2-설정)). 비워 두면 사진 없는 후기만 쓸 수 있습니다. 3-A 이전에 띄운 적이 있어 postgres 볼륨이 남아 있으면 [후기 > review_db 만들기](#review_db-만들기)를 한 번 실행합니다.
+후기 사진을 쓰려면 `.env`에 Cloudflare R2 값을 채웁니다([후기 > R2 설정](#r2-설정)). 비워 두면 사진 없는 후기만 쓸 수 있습니다. 3-A 이전에 띄운 적이 있어 postgres 볼륨이 남아 있으면 [후기 > review_db 만들기](#review_db-만들기)를 한 번 실행합니다. 4단계 이전에 띄운 적이 있으면 [베스트와 이건 어때요? > ranking_db 만들기](#ranking_db-만들기)도 한 번 실행합니다.
 
 처음 실행하면 DB가 만들어지고 가상 데이터(브랜드 30개, 상품 600개, 회원 204명)가 채워집니다. 시연 회원의 주문 이벤트는 Kafka를 거쳐 size에 들어가므로, 모두 뜬 뒤 몇 초가 지나야 기준 옷이 보입니다. 서비스가 모두 뜬 뒤 http://localhost:8080 을 엽니다.
 
@@ -216,6 +217,86 @@ docker compose up -d postgres
 docker compose exec -T postgres psql -U postgres -c "CREATE USER review_user WITH PASSWORD 'review_pw'"
 docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE review_db OWNER review_user"
 docker compose exec -T postgres psql -U postgres -c "REVOKE CONNECT ON DATABASE review_db FROM PUBLIC"
+docker compose up -d --build
+```
+
+## 베스트와 이건 어때요?
+
+상단 메뉴의 "베스트"와 "이건 어때요?"는 ranking 서비스가 만든다. 화면에는 "랭킹"이라는 말을 쓰지 않는다. 많이 팔린 상품을 배지로 표시하지 않고, 두 탭에 나눠 배치해서 보여 준다.
+
+### 베스트
+
+- 최근 30일(오늘 포함) 판매량 내림차순, 같으면 상품 번호순. 카테고리와 세부 유형으로 거른다.
+- 한 페이지 20개, 100위(5페이지)까지. 카드에 순위, 별점 평균, 후기 수를 보여 준다. 품절 상품도 순서대로 두고 품절 표시만 한다.
+- 상품 목록의 "판매량순"과 같은 숫자를 쓴다.
+
+### 이건 어때요?
+
+- 로그인한 회원이 최근 30일 동안 본 상품(하루 한 번)과 산 상품(3배로 친다)으로 세부 유형마다 관심 점수를 매기고, 높은 세 개까지 구역을 만든다. 20자리를 점수 비율로 나누고 구역마다 최소 4자리다.
+- 구역마다 많이 팔려 남과 겹치기 쉬운 상품을 뺀다. 세부 유형 안에서 판매량 순으로 더해 그 세부 유형 판매량 합의 50%를 채우는 상품까지가 "흔한 상품"이다. 이미 산 상품도 뺀다.
+- 출시 30일 이내이고 후기가 없는 상품은 구역마다 최대 2자리를 앞에 받고 "새로 나왔어요"를 붙인다. 판매량도 후기도 없어 평점 순서로는 나오지 못하기 때문이다.
+- 나머지 자리는 보정 평점 순서다. 같으면 덜 팔린 상품이 먼저다.
+- 기록이 없으면(비로그인 포함) 상의·아우터·하의에서 판매량 합이 가장 큰 세부 유형 하나씩 세 구역(7, 7, 6자리)을 보여 주고, 이미 산 상품 빼기는 하지 않는다.
+
+### 보정 평점
+
+```
+보정 평점 = (별점 합 + C × m) ÷ (후기 수 + m)
+C = 전체 별점 평균, m = 후기가 있는 상품의 후기 수 중앙값 (후기가 하나도 없으면 C = 4.0, m = 1)
+```
+
+평균 별점으로만 줄 세우면 후기 하나에 5점인 상품이 후기 수백 개에 4.8점인 상품보다 위에 온다. 위 식은 후기가 적은 상품을 전체 평균 쪽으로 당기고, 후기가 많을수록 자기 평점에 가깝게 둔다. IMDb가 Top 250에 써 온 가중 평점 `(v÷(v+m))×R + (m÷(v+m))×C`와 같은 식이다. m을 후기 수 중앙값으로 잡은 것은 흔히 쓰는 출발점이고 증명된 값은 아니다.
+
+- IMDb 가중 평점 도움말: https://help.imdb.com/article/imdb/track-movies-tv/weighted-average-ratings/GWT2DSBYVT2F25SK (IMDb는 지금 공식의 세부를 공개하지 않는다. 식은 예전 공개 문서 기준)
+- Evan Miller, How Not To Sort By Average Rating: https://www.evanmiller.org/how-not-to-sort-by-average-rating.html
+- Evan Miller, Bayesian Average Ratings: https://evanmiller.org/bayesian-average-ratings.html
+
+### 데이터를 받는 방법
+
+- ranking은 5분마다 product(`/internal/products/stats`)와 review(`/internal/reviews/stats`)에서 판매량과 후기 통계를 통째로 받아 바꾼다. 시드 판매량은 주문 이벤트 없이 product에 바로 들어가 있어서, 이벤트로 세면 처음에 비거나 두 번 셀 수 있기 때문이다. 대신 최대 5분 늦다.
+- 둘 중 하나라도 받지 못하면 이전 데이터로 응답한다. review나 product가 내려가도 베스트는 마지막 데이터로 뜬다(카드는 product에서 받으므로 product가 내려가면 "잠시 후 다시 시도해 주세요").
+- 조회 기록은 상품 상세를 열 때 화면이 보내고, 구매 기록은 `order-events`의 확정·취소 이벤트로 쌓는다. 31일보다 오래된 기록은 매일 새벽 지운다.
+
+### 시드에서 빠지는 흔한 상품 수
+
+`scripts/ranking-common-products.sql`로 잰 값이다(시드 기준일 2026-12-12).
+
+| 세부 유형 | 상품 수 | 최근 30일 판매량 합 | 흔한 상품 수 |
+|---|---|---|---|
+| CARDIGAN | 23 | 4505 | 4 |
+| COAT | 24 | 7091 | 6 |
+| COTTON_PANTS | 41 | 9651 | 9 |
+| DENIM | 38 | 8921 | 11 |
+| HOODIE | 41 | 12796 | 11 |
+| JACKET | 24 | 6669 | 7 |
+| JUMPER | 24 | 5956 | 7 |
+| KNIT | 40 | 11841 | 10 |
+| LONG_SLEEVE_TEE | 40 | 9684 | 11 |
+| PADDING | 26 | 5718 | 7 |
+| SHIRT | 42 | 12582 | 11 |
+| SHORTS | 42 | 11597 | 11 |
+| SHORT_SLEEVE_TEE | 41 | 10141 | 11 |
+| SLACKS | 36 | 10431 | 10 |
+| SWEATSHIRT | 40 | 10039 | 10 |
+| TRAINING_PANTS | 38 | 12669 | 8 |
+| VEST | 25 | 5791 | 7 |
+
+### 한계
+
+- 판매량은 최대 5분 늦다.
+- 비로그인 조회는 기록하지 않는다.
+- 상품 목록 화면에는 별점이 없다. 베스트와 이건 어때요?에만 있다.
+- 시드 데이터에는 후기가 거의 없어 보정 평점이 대부분 C와 같고, 그러면 덜 팔린 상품이 먼저 나온다.
+
+### ranking_db 만들기
+
+DB 초기화 스크립트는 빈 볼륨에서만 돕니다. 4단계 이전에 띄운 적이 있어 postgres 볼륨이 남아 있으면 `ranking_db`가 없으므로 한 번 만듭니다. 비밀번호는 `.env`의 `RANKING_DB_PASSWORD`(기본 `ranking_pw`)와 같아야 합니다.
+
+```bash
+docker compose up -d postgres
+docker compose exec -T postgres psql -U postgres -c "CREATE USER ranking_user WITH PASSWORD 'ranking_pw'"
+docker compose exec -T postgres psql -U postgres -c "CREATE DATABASE ranking_db OWNER ranking_user"
+docker compose exec -T postgres psql -U postgres -c "REVOKE CONNECT ON DATABASE ranking_db FROM PUBLIC"
 docker compose up -d --build
 ```
 

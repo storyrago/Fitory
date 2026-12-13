@@ -163,6 +163,23 @@ check_down "후기 API는 응답하지 않는다" "$(code "$BASE/api/reviews?pro
 docker compose start review > /dev/null 2>&1
 wait_for "$BASE/api/reviews?productId=$PRODUCT_ID"
 
+echo "== review를 내려도 베스트는 마지막 데이터로 응답한다 =="
+docker compose stop review > /dev/null 2>&1
+check "베스트가 응답한다" 200 "$(code $BASE/api/rankings)"
+check "이건 어때요?가 응답한다" 200 "$(code $BASE/api/rankings/picks)"
+check "베스트 화면이 뜬다" 200 "$(code $BASE/best)"
+docker compose start review > /dev/null 2>&1
+wait_for "$BASE/api/reviews?productId=$PRODUCT_ID"
+
+echo "== ranking을 내린다 =="
+docker compose stop ranking > /dev/null 2>&1
+check "메인 화면이 뜬다" 200 "$(code $BASE/)"
+check "상품 목록이 뜬다" 200 "$(code "$BASE/products?category=TOP&sort=sales_desc&page=1")"
+check "상품 상세가 뜬다" 200 "$(code -b "$JAR" $BASE/products/$PRODUCT_ID)"
+check_down "베스트 API는 응답하지 않는다" "$(code $BASE/api/rankings)"
+docker compose start ranking > /dev/null 2>&1
+wait_for "$BASE/api/rankings"
+
 rm -f "$JAR"
 [ $fail -eq 0 ] && echo "모두 통과" || echo "실패한 항목이 있습니다"
 exit $fail
