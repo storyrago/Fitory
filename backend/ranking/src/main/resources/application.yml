@@ -1,0 +1,47 @@
+server:
+  port: ${SERVER_PORT:8087}
+
+spring:
+  application:
+    name: ranking
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/ranking_db}
+    username: ${DB_USERNAME:ranking_user}
+    password: ${DB_PASSWORD:ranking_pw}
+  task:
+    scheduling:
+      pool:
+        # 통계 동기화와 기록 정리가 서로 기다리지 않게 한다
+        size: 2
+
+fitory:
+  member-url: ${MEMBER_URL:http://localhost:8081}
+  product-url: ${PRODUCT_URL:http://localhost:8082}
+  review-url: ${REVIEW_URL:http://localhost:8086}
+
+# 기본값과 근거는 설계서 10장과 README의 "베스트와 이건 어때요?"
+ranking:
+  sync:
+    enabled: true
+    # product와 review에서 통계를 받아 바꾸는 간격. 서버가 뜨면 바로 한 번 한다
+    interval: 5m
+  # 판매량, 관심 점수를 세는 기간(오늘 포함). product의 SalesWindow와 같아야 한다
+  window-days: 30
+  picks:
+    total-slots: 20
+    max-sections: 3
+    min-slots-per-section: 4
+    # 구매 한 줄을 조회 몇 번으로 칠지
+    purchase-weight: 3
+    # 세부 유형 판매량 합의 이 비율을 채우는 상품까지 흔한 상품으로 뺀다
+    common-sales-share: 0.5
+    # 출시 이 일수 이내이고 후기가 없으면 신상품
+    new-product-days: 30
+    max-new-slots: 2
+  best:
+    page-size: 20
+    max-pages: 5
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"

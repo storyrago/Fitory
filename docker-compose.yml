@@ -14,6 +14,7 @@ services:
       PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment_pw}
       SIZE_DB_PASSWORD: ${SIZE_DB_PASSWORD:-size_pw}
       REVIEW_DB_PASSWORD: ${REVIEW_DB_PASSWORD:-review_pw}
+      RANKING_DB_PASSWORD: ${RANKING_DB_PASSWORD:-ranking_pw}
       TEMPORAL_DB_PASSWORD: ${TEMPORAL_DB_PASSWORD:-temporal_pw}
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
@@ -230,6 +231,25 @@ services:
       kafka:
         condition: service_healthy
 
+  # 베스트와 이건 어때요?. 5분마다 product와 review에서 통계를 받고, 주문 확정·취소 이벤트로 구매 기록을 쌓는다
+  ranking:
+    build: ./backend/ranking
+    # Swagger 화면을 보기 위해 이 컴퓨터에서만 열어 둔다. 화면과 API는 nginx(8080)를 거친다
+    ports:
+      - "127.0.0.1:8087:8080"
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/ranking_db
+      DB_USERNAME: ranking_user
+      DB_PASSWORD: ${RANKING_DB_PASSWORD:-ranking_pw}
+      MEMBER_URL: http://member:8080
+      PRODUCT_URL: http://product:8080
+      REVIEW_URL: http://review:8080
+      JAVA_TOOL_OPTIONS: -Xmx384m
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   frontend:
     build: ./frontend
     environment:
@@ -252,6 +272,7 @@ services:
       - order
       - size
       - review
+      - ranking
       - frontend
 
 volumes:
