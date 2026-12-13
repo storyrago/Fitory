@@ -16,12 +16,20 @@ public abstract class IntegrationTest {
     @Autowired
     protected JdbcClient jdbc;
 
+    @Autowired
+    protected FakeProductClient products;
+
+    @Autowired
+    protected FakeReviewClient reviews;
+
     @Value("${local.server.port}")
     private int port;
 
     @BeforeEach
     void setUpBase() {
         jdbc.sql("TRUNCATE product_stats, rating_baseline, member_views, member_purchases, processed_events").update();
+        products.reset();
+        reviews.reset();
     }
 
     protected TestClient newClient() {

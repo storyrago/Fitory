@@ -14,4 +14,16 @@ public class FakeBeans {
     PublicKeySource fakePublicKeySource() {
         return new FakePublicKeySource();
     }
+
+    @Bean
+    @Primary
+    FakeProductClient fakeProductClient() {
+        return new FakeProductClient();
+    }
+
+    @Bean
+    @Primary
+    FakeReviewClient fakeReviewClient() {
+        return new FakeReviewClient();
+    }
 }
