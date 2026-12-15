@@ -15,7 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 손으로 만든 상품과 옷. 시드(SeedGenerator)의 상수를 쓰지 않는다. */
+/** 손으로 만든 상품과 옷. 시연 데이터의 값을 쓰지 않는다. */
 final class RecommendFixtures {
 
     private RecommendFixtures() {}

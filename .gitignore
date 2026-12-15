@@ -11,7 +11,5 @@ build/
 node_modules/
 .next/
 test-results/
-# H&M 원본 데이터. 통계값만 저장소에 넣는다
-scripts/hm-stats/data/
 __pycache__/
 playwright-report/

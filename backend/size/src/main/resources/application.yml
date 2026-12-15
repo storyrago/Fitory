@@ -33,12 +33,6 @@ fitory:
       # product가 응답하지 않는 경우는 아래 size.events.unavailable-retry를 따른다. 깨진 JSON과 없는 상품은 바로 DLT로 보낸다
       initial-interval: 1s
       max-retries: 3
-  seed:
-    # dev 프로필에서만 쓴다. "평소 사이즈만" 시연 회원(member 시드가 만든다)
-    usual-size-member-email: demo-usual@fitory.com
-    # member 시드가 끝날 때까지 이 간격으로 다시 시도하고, 이 시간이 지나면 그만둔다
-    retry-interval: 5s
-    wait-timeout: 10m
 
 size:
   events:
