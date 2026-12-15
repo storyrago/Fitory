@@ -59,7 +59,8 @@ class OutboxPublisherTest extends IntegrationTest {
         assertThat(payload.get("orderLineId").asLong()).isEqualTo(line);
         assertThat(payload.get("memberId").asLong()).isEqualTo(3);
         assertThat(payload.get("fit").asString()).isEqualTo("GOOD");
-        await().atMost(WAIT).until(() -> jdbc.sql("SELECT count(*) FROM review_outbox WHERE published_at IS NOT NULL")
+        await().atMost(WAIT).until(() -> jdbc.sql(
+                        "SELECT count(*) FROM review_outbox WHERE type = 'REVIEW_FIT_MARKED' AND published_at IS NOT NULL")
                 .query(Long.class).single() == 1);
     }
 
