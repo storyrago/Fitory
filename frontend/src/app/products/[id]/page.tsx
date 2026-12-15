@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { won } from '@/lib/format';
 import { ApiError, productApi } from '@/lib/server-api';
@@ -9,6 +10,7 @@ import MaterialInfo from '@/components/product/MaterialInfo';
 import ReviewSection from '@/components/review/ReviewSection';
 import FitoryAnalysis from '@/components/insight/FitoryAnalysis';
 import ViewRecorder from '@/components/ranking/ViewRecorder';
+import WishButton from '@/components/WishButton';
 
 function stockText(stock: ProductDetail['stocks'][number]): string {
   if (stock.status === 'SOLD_OUT') {
@@ -53,8 +55,11 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         </div>
 
         <div>
-          <p className="brand">{product.brand.name}</p>
+          <p className="brand">
+            <Link href={`/brands/${product.brand.id}`}>{product.brand.name}</Link>
+          </p>
           <h1>{product.name}</h1>
+          <WishButton productId={product.id} wished={product.wished} wishCount={product.wishCount} />
           <p>
             {product.categoryName} / {product.subTypeName}
           </p>
