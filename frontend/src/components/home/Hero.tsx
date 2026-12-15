@@ -10,10 +10,19 @@ const TOOL_SHADOW = 'drop-shadow-[0px_18px_14px_#00084073]';
 const BADGE_TEXT = 'GET YOUR SIZE • FOR FREE • ';
 const BADGE_STEP = 360 / BADGE_TEXT.length;
 
-/** 피그마 홈 히어로(14:584). 화면 폭(1440) 전체를 채운다. 그림은 장식이라 읽지 않는다. */
+// 1440 밖으로 넓은 화면에서는 피그마 격자(64px, brand-line)를 같은 자리에 이어 그린다
+const GRID_BEYOND = {
+  backgroundImage:
+    'linear-gradient(to right, var(--color-brand-line) 1px, transparent 1px), linear-gradient(to bottom, var(--color-brand-line) 1px, transparent 1px)',
+  backgroundSize: '64px 64px',
+  backgroundPosition: 'calc(50% - 720px) 0',
+};
+
+/** 피그마 홈 히어로(14:584). 파랑 바탕은 화면 끝까지, 그림 배치는 가운데 1440. 그림은 장식이라 읽지 않는다. */
 export default function Hero() {
   return (
-    <section aria-labelledby="hero-title" className="relative h-[800px] w-[1440px] overflow-hidden bg-brand text-white">
+    <div className="bg-brand" style={GRID_BEYOND}>
+    <section aria-labelledby="hero-title" className="relative mx-auto h-[800px] w-[1440px] overflow-hidden bg-brand text-white">
       <img src="/hero/grid.svg" alt="" width={1440.5} height={800.5} className="absolute top-0 left-0 max-w-none" />
 
       <h1 id="hero-title" className="absolute top-[90px] left-0 flex w-full flex-col items-center gap-7 text-center">
@@ -90,5 +99,6 @@ export default function Hero() {
         </div>
       </div>
     </section>
+    </div>
   );
 }

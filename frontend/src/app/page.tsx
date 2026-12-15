@@ -19,16 +19,16 @@ export default async function HomePage() {
   );
   return (
     <main className="flex flex-col gap-14">
-      {/* 히어로와 줄자 띠는 상단 메뉴 바로 아래, 화면 폭(1440) 전체에 붙인다 */}
-      <div className="-mx-[120px] -mt-10 flex w-[1440px] flex-col">
+      {/* 히어로와 줄자 띠는 상단 메뉴 바로 아래, 화면 폭 전체에 붙인다 */}
+      <div className="relative left-1/2 w-screen min-w-[1440px] -translate-x-1/2 -mt-10 flex flex-col">
         <Hero />
         <TapeStrip />
       </div>
       {CATEGORIES.map((c, i) => (
         <Fragment key={c.code}>
-          {/* 피그마처럼 구분선은 화면 폭(1440) 전체에 긋는다 */}
+          {/* 피그마처럼 구분선은 화면 폭 전체에 긋는다 */}
           {i > 0 && (
-            <div className="-mx-[120px] w-[1440px]">
+            <div className="relative left-1/2 w-screen min-w-[1440px] -translate-x-1/2">
               <RulerDivider />
             </div>
           )}

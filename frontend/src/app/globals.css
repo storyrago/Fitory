@@ -47,3 +47,10 @@
 body {
   @apply flex min-h-screen min-w-[1440px] flex-col bg-canvas font-sans text-body text-ink;
 }
+
+/* 화면 폭 전체에 붙는 띠(w-screen)가 세로 스크롤바 폭만큼 넘치지 않게 한다. 1440보다 좁으면 가로 스크롤을 남긴다 */
+@media (min-width: 1440px) {
+  html {
+    overflow-x: clip;
+  }
+}
