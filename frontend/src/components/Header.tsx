@@ -3,6 +3,7 @@ import { currentMember } from '@/lib/auth';
 import { CATEGORIES } from '@/lib/categories';
 import { productListHref } from '@/lib/query';
 import LogoutButton from './LogoutButton';
+import SearchBox from './SearchBox';
 
 export default async function Header() {
   const member = await currentMember();
@@ -22,6 +23,7 @@ export default async function Header() {
         <Link href="/best">베스트</Link>
         <Link href="/picks">이건 어때요?</Link>
       </nav>
+      <SearchBox />
       <div className="account">
         {member ? (
           <>

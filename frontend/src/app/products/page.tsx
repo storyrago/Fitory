@@ -1,18 +1,11 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import ProductCard from '@/components/ProductCard';
+import Pagination from '@/components/Pagination';
+import ProductGrid from '@/components/ProductGrid';
 import { CATEGORIES, isCategory } from '@/lib/categories';
-import { pageWindow, productListHref } from '@/lib/query';
+import { LIST_SORTS, productListHref } from '@/lib/query';
 import { ApiError, productApi } from '@/lib/server-api';
 import type { Category, ProductList } from '@/lib/types';
-
-const SORTS = [
-  { code: 'latest', name: '최신순' },
-  { code: 'price_asc', name: '낮은 가격순' },
-  { code: 'price_desc', name: '높은 가격순' },
-  { code: 'discount_desc', name: '할인율순' },
-  { code: 'sales_desc', name: '판매량순' },
-];
 
 type Search = { category?: string; subType?: string; sort?: string; page?: string };
 
@@ -81,7 +74,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       </nav>
 
       <nav aria-label="정렬" className="chips">
-        {SORTS.map((s) => (
+        {LIST_SORTS.map((s) => (
           <Link
             key={s.code}
             href={productListHref({ category, subType: sp.subType, sort: s.code })}
@@ -94,25 +87,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
       <p>상품 {list.totalCount.toLocaleString('ko-KR')}개</p>
 
-      {list.items.length === 0 ? (
-        <p className="notice">상품이 없습니다.</p>
-      ) : (
-        <ul className="grid">
-          {list.items.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </ul>
-      )}
-
-      <nav aria-label="페이지" className="pagination">
-        {page > 1 && <Link href={productListHref({ ...base, page: page - 1 })}>이전</Link>}
-        {pageWindow(page, list.totalPages).map((n) => (
-          <Link key={n} href={productListHref({ ...base, page: n })} aria-current={n === page ? 'page' : undefined}>
-            {n}
-          </Link>
-        ))}
-        {page < list.totalPages && <Link href={productListHref({ ...base, page: page + 1 })}>다음</Link>}
-      </nav>
+      <ProductGrid items={list.items} empty="상품이 없습니다." />
+      <Pagination page={page} totalPages={list.totalPages} href={(n) => productListHref({ ...base, page: n })} />
     </main>
   );
 }
