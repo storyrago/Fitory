@@ -44,7 +44,7 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
     /** 목록 카드. 카드 조회(SUMMARY_COLUMNS)에 브랜드 번호, 상태, 별점 사본을 더한다. */
     private static final String LIST_COLUMNS = """
             SELECT p.id, p.brand_id, b.name AS brand_name, p.name, p.list_price, p.discount_rate, p.sale_price,
-                   p.status,
+                   p.status, p.wish_count,
                    (SELECT i.path FROM product_images i
                      WHERE i.product_id = p.id AND i.type = 'MAIN'
                      ORDER BY i.sort_order LIMIT 1) AS main_image,
@@ -63,7 +63,8 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
         return new ProductListItem(rs.getLong("id"), rs.getLong("brand_id"), rs.getString("brand_name"),
                 rs.getString("name"), rs.getString("main_image"), rs.getInt("list_price"),
                 rs.getInt("discount_rate"), rs.getInt("sale_price"), rs.getBoolean("sold_out"),
-                rs.getString("status"), rating == null ? null : rating.doubleValue(), rs.getInt("review_count"));
+                rs.getString("status"), rating == null ? null : rating.doubleValue(), rs.getInt("review_count"),
+                rs.getInt("wish_count"), false);
     };
 
     private static final RowMapper<ProductSummary> SUMMARY = (rs, rowNum) -> new ProductSummary(rs.getLong("id"),
@@ -128,6 +129,28 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
                 .list();
     }
 
+    @Override
+    public long countWishes(long memberId) {
+        return jdbc.sql("SELECT count(*) FROM wishes WHERE member_id = ?").param(memberId).query(Long.class).single();
+    }
+
+    @Override
+    public List<ProductListItem> findWishes(long memberId, int limit, long offset) {
+        return jdbc.sql(LIST_COLUMNS + LIST_FROM + """
+                         JOIN wishes w ON w.product_id = p.id
+                        WHERE w.member_id = :memberId
+                        ORDER BY w.created_at DESC, p.id DESC
+                        LIMIT :limit OFFSET :offset""")
+                .param("memberId", memberId)
+                .param("limit", limit)
+                .param("offset", offset)
+                .query(LIST_ITEM)
+                .list()
+                .stream()
+                .map(item -> item.withWished(true))
+                .toList();
+    }
+
     /** 별점 사본은 늘 붙이고, 검색할 때만 문서 테이블을 붙인다. 문서가 없는 상품은 검색 결과에서 빠진다. */
     private static String from(ProductFilter filter) {
         return filter.hasQuery() ? LIST_FROM + " JOIN product_search ps ON ps.product_id = p.id" : LIST_FROM;
@@ -181,6 +204,7 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
                     (coalesce(rs.rating_sum, 0) + :priorMean * :priorCount)
                         / (coalesce(rs.review_count, 0) + :priorCount) DESC,
                     coalesce(rs.review_count, 0) DESC, p.id ASC""";
+            case WISH_DESC -> "p.wish_count DESC, p.created_at DESC, p.id DESC";
             case RELEVANCE -> "ts_rank(ps.document, to_tsquery('simple', :query)) DESC, p.created_at DESC, p.id DESC";
         };
     }

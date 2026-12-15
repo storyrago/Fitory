@@ -10,7 +10,9 @@ public enum ProductSort {
     /** 검색어와 맞는 정도(ts_rank). 검색어가 있을 때만 쓴다. */
     RELEVANCE("relevance"),
     /** 보정 평점. 후기가 없는 상품은 전체 평균(C)으로 친다. */
-    RATING_DESC("rating_desc");
+    RATING_DESC("rating_desc"),
+    /** 지금 찜해 둔 사람 수. */
+    WISH_DESC("wish_desc");
 
     private final String param;
 

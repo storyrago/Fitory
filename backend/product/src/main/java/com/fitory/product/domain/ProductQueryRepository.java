@@ -18,4 +18,9 @@ public interface ProductQueryRepository {
 
     /** 판매 중인 상품 전체, 번호순. 판매량은 from부터 to까지(둘 다 포함)의 합이다. */
     List<ProductSalesStat> findOnSaleStats(LocalDate from, LocalDate to);
+
+    long countWishes(long memberId);
+
+    /** 회원이 찜한 상품. 판매가 멈춘 상품도 넣는다. 최근 찜한 순. wished는 모두 true다. */
+    List<ProductListItem> findWishes(long memberId, int limit, long offset);
 }

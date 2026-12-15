@@ -4,6 +4,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -61,6 +64,28 @@ public class WishService {
                 .param(productId).query(Integer.class).single();
         record(memberId, productId, "WISH_REMOVED");
         return new WishView(false, count);
+    }
+
+    /** 상세 화면의 찜 버튼. 비로그인(memberId null)이면 wished는 false다. 상품이 있는지는 부르는 쪽이 이미 확인했다. */
+    @Transactional(readOnly = true)
+    public WishView state(Long memberId, long productId) {
+        boolean wished = memberId != null && jdbc.sql(
+                        "SELECT EXISTS (SELECT 1 FROM wishes WHERE member_id = ? AND product_id = ?)")
+                .params(memberId, productId).query(Boolean.class).single();
+        return new WishView(wished, wishCount(productId));
+    }
+
+    /** 목록 한 페이지 중 회원이 찜한 상품 번호. 비로그인이거나 목록이 비면 빈 집합이다. */
+    @Transactional(readOnly = true)
+    public Set<Long> wishedAmong(Long memberId, Collection<Long> productIds) {
+        if (memberId == null || productIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(jdbc.sql("SELECT product_id FROM wishes WHERE member_id = :memberId AND product_id IN (:ids)")
+                .param("memberId", memberId)
+                .param("ids", productIds)
+                .query(Long.class)
+                .list());
     }
 
     private String status(long productId) {

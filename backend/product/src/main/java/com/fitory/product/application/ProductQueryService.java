@@ -18,6 +18,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,18 +33,21 @@ public class ProductQueryService {
     private final StockRepository stocks;
     private final CodeTable codes;
     private final RatingBaselineService baselines;
+    private final WishService wishes;
 
     public ProductQueryService(ProductQueryRepository listQuery, ProductRepository products,
-                               StockRepository stocks, CodeTable codes, RatingBaselineService baselines) {
+                               StockRepository stocks, CodeTable codes, RatingBaselineService baselines,
+                               WishService wishes) {
         this.listQuery = listQuery;
         this.products = products;
         this.stocks = stocks;
         this.codes = codes;
         this.baselines = baselines;
+        this.wishes = wishes;
     }
 
-    public ProductListResult list(String category, String subType, String brandId, String q, String sort,
-                                  String page) {
+    public ProductListResult list(Long memberId, String category, String subType, String brandId, String q,
+                                  String sort, String page) {
         String query = searchQuery(q);
         Long brand = parseBrandId(brandId);
         // 검색어나 브랜드가 있으면 카테고리를 생략할 수 있다
@@ -61,14 +65,34 @@ public class ProductQueryService {
         List<ProductListItem> items = p > totalPages
                 ? List.of()
                 : listQuery.findPage(filter, s, baseline, PAGE_SIZE, (long) (p - 1) * PAGE_SIZE);
+        return new ProductListResult(markWished(memberId, items), totalCount, totalPages, p);
+    }
+
+    /** 회원이 찜한 상품만 wished를 true로 바꾼다. 비로그인이면 그대로 둔다. */
+    private List<ProductListItem> markWished(Long memberId, List<ProductListItem> items) {
+        Set<Long> wished = wishes.wishedAmong(memberId, items.stream().map(ProductListItem::id).toList());
+        if (wished.isEmpty()) {
+            return items;
+        }
+        return items.stream().map(item -> item.withWished(wished.contains(item.id()))).toList();
+    }
+
+    /** 내 찜 목록. 최근 찜한 순, 한 페이지 20개. 판매가 멈춘 상품도 넣는다. */
+    public ProductListResult myWishes(long memberId, String page) {
+        int p = parsePage(page);
+        long totalCount = listQuery.countWishes(memberId);
+        int totalPages = (int) ((totalCount + PAGE_SIZE - 1) / PAGE_SIZE);
+        List<ProductListItem> items = p > totalPages
+                ? List.of()
+                : listQuery.findWishes(memberId, PAGE_SIZE, (long) (p - 1) * PAGE_SIZE);
         return new ProductListResult(items, totalCount, totalPages, p);
     }
 
     /**
-     * 이 메서드 안에서 실행되는 조회는 일곱 번이다: 상품과 브랜드(조인), 이미지, 사이즈 옵션, 실측값, 재고, 혼용률, 계절.
+     * 이 메서드 안에서 실행되는 조회는 여덟 번이다: 상품과 브랜드(조인), 이미지, 사이즈 옵션, 실측값, 재고, 혼용률, 계절, 찜.
      * 실측값은 사이즈 옵션마다 따로 읽지 않고 한 번에 묶어 읽는다(application.yml의 default_batch_fetch_size).
      */
-    public ProductDetail detail(long id) {
+    public ProductDetail detail(long id, Long memberId) {
         Product product = products.findWithBrandById(id).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
 
         List<Long> variantIds = product.getVariants().stream().map(ProductVariant::getId).toList();
@@ -91,12 +115,13 @@ public class ProductQueryService {
                 .toList();
         List<Season> seasons = product.getSeasons().stream().sorted().toList();
 
+        WishView wish = wishes.state(memberId, product.getId());
         return new ProductDetail(product.getId(), product.getName(), product.getDescription(),
                 product.getCategory(), product.getSubType(), product.getFit(), product.getSilhouette(),
                 product.getListPrice(), product.getDiscountRate(), product.getSalePrice(), product.getStatus(),
                 product.getBrand().getId(), product.getBrand().getName(), images, variants,
                 product.getThickness(), product.getSheerness(), product.getStretch(), product.getHasLining(),
-                materials, seasons);
+                materials, seasons, wish.wishCount(), wish.wished());
     }
 
     private static String searchQuery(String q) {
