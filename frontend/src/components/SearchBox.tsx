@@ -15,11 +15,9 @@ export default function SearchBox() {
         required
         className="h-full min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-subtle focus:outline-none"
       />
-      <button type="submit" aria-label="검색" className="cursor-pointer text-brand">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2.2" />
-          <path d="m16.5 16.5 4 4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-        </svg>
+      <button type="submit" aria-label="검색" className="shrink-0 cursor-pointer">
+        {/* eslint-disable-next-line @next/next/no-img-element -- 피그마 아이콘(icon/search) */}
+        <img src="/icons/search.svg" alt="" width={24} height={24} />
       </button>
     </form>
   );

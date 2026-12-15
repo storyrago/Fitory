@@ -5,29 +5,47 @@ import { productListHref } from '@/lib/query';
 import LogoutButton from './LogoutButton';
 import SearchBox from './SearchBox';
 
+/** 파랑 바탕 위 흰 테두리 버튼(로그인·회원가입·로그아웃) */
+const OUTLINE = 'cursor-pointer rounded-sm border-[1.5px] border-white px-3 py-[7px] font-bold';
+
+function Icon({ name }: { name: 'bag' | 'user' }) {
+  // eslint-disable-next-line @next/next/no-img-element -- 피그마 아이콘(icon/bag, icon/user)
+  return <img src={`/icons/${name}.svg`} alt="" width={20} height={20} />;
+}
+
 /** 피그마 Header(5:75). 윗줄은 로고·검색·계정, 아랫줄은 카테고리와 둘러보기. */
 export default async function Header() {
   const member = await currentMember();
   return (
     <header className="bg-brand text-white">
       <div className="flex h-[100px] items-center gap-10 px-6">
-        <Link href="/" className="font-display text-[34px] leading-none font-black">
+        <Link href="/" className="font-display text-[34px] leading-none font-black tracking-[-1.02px]">
           FITORY
         </Link>
         <SearchBox />
-        <div className="flex shrink-0 items-center gap-[22px] text-small font-bold">
+        <div className="flex shrink-0 items-center gap-[22px] text-body">
           {member ? (
             <>
               {member.role === 'ADMIN' && <Link href="/admin/cancellations">관리자</Link>}
-              <Link href="/cart">장바구니</Link>
-              <Link href="/mypage">마이페이지</Link>
-              <LogoutButton />
+              <Link href="/cart" className="flex items-center gap-[5px]">
+                <Icon name="bag" />
+                장바구니
+              </Link>
+              <Link href="/mypage" className="flex items-center gap-[5px]">
+                <Icon name="user" />
+                마이페이지
+              </Link>
+              <LogoutButton className={OUTLINE} />
             </>
           ) : (
-            <>
-              <Link href="/login">로그인</Link>
-              <Link href="/signup">회원가입</Link>
-            </>
+            <div className="flex items-center gap-3">
+              <Link href="/login" className={OUTLINE}>
+                로그인
+              </Link>
+              <Link href="/signup" className={OUTLINE}>
+                회원가입
+              </Link>
+            </div>
           )}
         </div>
       </div>
