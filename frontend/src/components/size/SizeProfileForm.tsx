@@ -49,7 +49,7 @@ function SelectFrame({ id, label, onboarding, children }: FrameProps) {
         {children}
         {onboarding ? (
           // eslint-disable-next-line @next/next/no-img-element -- 고정 크기 SVG라 최적화가 필요 없다
-          <img src="/icons/chevron-down.svg" alt="" width={16} height={16}
+          <img src="/icons/chevron-down-16.svg" alt="" width={16} height={16}
                className="pointer-events-none absolute top-1/2 right-[17px] -translate-y-1/2" />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element -- 고정 크기 SVG라 최적화가 필요 없다
