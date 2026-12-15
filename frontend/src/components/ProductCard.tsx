@@ -16,34 +16,50 @@ type Props = {
   wish?: WishState;
 };
 
+const LIME_BADGE = 'rounded-sm bg-lime px-2 py-1 text-micro font-bold text-brand';
+const INK_BADGE = 'rounded-sm bg-ink px-2 py-1 text-micro font-bold text-white';
+
+/** 피그마 ProductCard(5:61). e2e가 product-card·name·brand·rank·badge 클래스로 찾는다. */
 export default function ProductCard({ product, rank, rating, isNew, wish }: Props) {
   const href = `/products/${product.id}`;
   const stopped = product.status === 'STOPPED';
+  const stock = stopped ? '판매 중지' : product.soldOut ? '품절' : null;
   return (
-    <li className="product-card">
-      <Link href={href} className="thumb" tabIndex={-1} aria-hidden="true">
-        {product.mainImage && <img src={product.mainImage} alt="" />}
-        {stopped ? <span className="badge">판매 중지</span> : product.soldOut && <span className="badge">품절</span>}
-        {rank !== undefined && <span className="rank">{rank}</span>}
+    <li className="product-card flex flex-col">
+      <Link
+        href={href}
+        className="relative block aspect-[228/274] overflow-hidden rounded-md bg-surface"
+        tabIndex={-1}
+        aria-hidden="true"
+      >
+        {product.mainImage && <img src={product.mainImage} alt="" className="h-full w-full object-cover" />}
+        <span className="absolute top-2.5 left-2.5 flex gap-1">
+          {rank !== undefined && <span className={`rank ${LIME_BADGE}`}>{rank}</span>}
+          {isNew && <span className={LIME_BADGE}>NEW</span>}
+          {stock && <span className={`badge ${INK_BADGE}`}>{stock}</span>}
+        </span>
       </Link>
-      <p className="brand">
+      <p className="brand mt-2.5 text-small font-bold">
         {product.brandId !== undefined ? (
           <Link href={`/brands/${product.brandId}`}>{product.brandName}</Link>
         ) : (
           product.brandName
         )}
       </p>
-      <p className="name">
+      <p className="name text-small text-muted">
         <Link href={href}>{product.name}</Link>
       </p>
-      <p className="price">
-        {product.discountRate > 0 && <span className="rate">{product.discountRate}%</span>}
-        <strong>{won(product.salePrice)}</strong>
-        {product.discountRate > 0 && <s>{won(product.listPrice)}</s>}
+      <p className="flex items-baseline gap-1 pt-1">
+        {product.discountRate > 0 && <span className="text-small font-bold text-brand">{product.discountRate}%</span>}
+        <strong className="text-body font-bold">{won(product.salePrice)}</strong>
+        {product.discountRate > 0 && <s className="text-small text-subtle">{won(product.listPrice)}</s>}
       </p>
-      {isNew && <p className="new-label">새로 나왔어요</p>}
-      {rating && <p className="rating">{rating}</p>}
-      {wish && <WishButton productId={product.id} wished={wish.wished} wishCount={wish.wishCount} />}
+      {(rating || wish) && (
+        <div className="mt-1 flex items-center gap-2 text-micro text-subtle">
+          {rating && <span>{rating}</span>}
+          {wish && <WishButton productId={product.id} wished={wish.wished} wishCount={wish.wishCount} />}
+        </div>
+      )}
     </li>
   );
 }

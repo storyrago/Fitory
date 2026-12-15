@@ -5,6 +5,7 @@ import { checkoutHref } from '@/lib/checkout';
 import { redirectToLoginIfExpired, request, type ApiResult } from '@/lib/client-api';
 import { won } from '@/lib/format';
 import type { Cart, CartLine } from '@/lib/types';
+import { buttonClass } from '@/components/ui/Button';
 
 const BASE = '/api/carts/me';
 
@@ -86,7 +87,7 @@ export default function CartView({ initial }: { initial: CartLine[] }) {
               </label>
               <button
                 type="button"
-                className="secondary"
+                className={buttonClass('outline')}
                 onClick={async () => apply(await request('DELETE', `${BASE}/items/${l.id}`))}
               >
                 삭제
@@ -96,7 +97,7 @@ export default function CartView({ initial }: { initial: CartLine[] }) {
         ))}
       </ul>
       {error && <p className="field-error">{error}</p>}
-      <button type="button" className="primary" onClick={order}>
+      <button type="button" className={buttonClass('primary')} onClick={order}>
         선택 상품 주문하기
       </button>
     </>

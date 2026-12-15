@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { redirectToLoginIfExpired, request } from '@/lib/client-api';
+import { buttonClass } from '@/components/ui/Button';
 
 export default function DecisionButtons({ id }: { id: number }) {
   const router = useRouter();
@@ -33,19 +34,19 @@ export default function DecisionButtons({ id }: { id: number }) {
 
   return (
     <div className="actions">
-      <button type="button" className="primary" onClick={() => decide('approve')} disabled={busy}>
+      <button type="button" className={buttonClass('primary')} onClick={() => decide('approve')} disabled={busy}>
         승인
       </button>
       {rejecting ? (
         <>
           <label htmlFor={`reject-${id}`}>거절 사유</label>
           <input id={`reject-${id}`} type="text" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
-          <button type="button" className="secondary" onClick={reject} disabled={busy}>
+          <button type="button" className={buttonClass('outline')} onClick={reject} disabled={busy}>
             거절하기
           </button>
         </>
       ) : (
-        <button type="button" className="secondary" onClick={() => setRejecting(true)} disabled={busy}>
+        <button type="button" className={buttonClass('outline')} onClick={() => setRejecting(true)} disabled={busy}>
           거절
         </button>
       )}

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { redirectToLoginIfExpired, request } from '@/lib/client-api';
 import { won } from '@/lib/format';
 import type { Address, OrderItem, Quote } from '@/lib/types';
+import { buttonClass } from '@/components/ui/Button';
 
 export default function CheckoutForm({
   items,
@@ -105,7 +106,7 @@ export default function CheckoutForm({
 
       {notice && <p className="notice">{notice}</p>}
       {error && <p className="field-error">{error}</p>}
-      <button type="button" className="primary" onClick={pay} disabled={submitting}>
+      <button type="button" className={buttonClass('primary')} onClick={pay} disabled={submitting}>
         결제하기
       </button>
     </div>

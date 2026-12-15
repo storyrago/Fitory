@@ -5,6 +5,7 @@ import { request } from '@/lib/client-api';
 import { appendReviews, RETRY_TEXT, type Review, type ReviewPage } from '@/lib/review';
 import ReviewCard from './ReviewCard';
 import ReviewSummary from './ReviewSummary';
+import { buttonClass } from '@/components/ui/Button';
 
 type State =
   | { kind: 'loading' }
@@ -69,7 +70,7 @@ export default function ReviewSection({ productId }: { productId: number }) {
       ))}
       {state.page < state.totalPages && (
         <p>
-          <button type="button" className="secondary" onClick={more} disabled={busy}>
+          <button type="button" className={buttonClass('outline')} onClick={more} disabled={busy}>
             후기 더 보기
           </button>
         </p>

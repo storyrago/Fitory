@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Field } from '@/components/Field';
+import { Field } from '@/components/ui/Field';
 import { fieldErrors, redirectToLoginIfExpired, request, type ApiResult } from '@/lib/client-api';
 import type { Address } from '@/lib/types';
+import { buttonClass } from '@/components/ui/Button';
 
 const BASE = '/api/members/me/addresses';
 const EMPTY = { label: '', recipient: '', phone: '', zipcode: '', address1: '', address2: '' };
@@ -77,16 +78,16 @@ export default function AddressManager({ initial }: { initial: Address[] }) {
               ({a.zipcode}) {a.address1} {a.address2}
             </p>
             <div className="actions">
-              <button type="button" className="secondary" onClick={() => startEdit(a)}>
+              <button type="button" className={buttonClass('outline')} onClick={() => startEdit(a)}>
                 수정
               </button>
               {!a.defaultAddress && (
-                <button type="button" className="secondary"
+                <button type="button" className={buttonClass('outline')}
                         onClick={async () => apply(await request('PUT', `${BASE}/${a.id}/default`))}>
                   기본으로 지정
                 </button>
               )}
-              <button type="button" className="secondary"
+              <button type="button" className={buttonClass('outline')}
                       onClick={async () => apply(await request('DELETE', `${BASE}/${a.id}`))}>
                 삭제
               </button>
@@ -114,11 +115,11 @@ export default function AddressManager({ initial }: { initial: Address[] }) {
             {formError}
           </p>
         )}
-        <button type="submit" className="primary">
+        <button type="submit" className={buttonClass('primary')}>
           {editingId === null ? '배송지 추가' : '수정 저장'}
         </button>{' '}
         {editingId !== null && (
-          <button type="button" className="secondary" onClick={cancelEdit}>
+          <button type="button" className={buttonClass('outline')} onClick={cancelEdit}>
             취소
           </button>
         )}

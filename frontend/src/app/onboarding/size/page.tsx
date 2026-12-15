@@ -3,6 +3,7 @@ import SizeProfileForm from '@/components/size/SizeProfileForm';
 import { requireMember } from '@/lib/auth';
 import { safeRedirect } from '@/lib/redirect';
 import { loadSizeForm } from '@/lib/size-server';
+import { buttonClass } from '@/components/ui/Button';
 
 export default async function SizeOnboardingPage({
   searchParams,
@@ -28,7 +29,7 @@ export default async function SizeOnboardingPage({
           <p className="form-error" role="alert">
             사이즈 정보를 불러오지 못했습니다. 마이페이지의 사이즈 관리에서 나중에 입력할 수 있습니다.
           </p>
-          <Link href={target} className="secondary">
+          <Link href={target} className={buttonClass('outline')}>
             건너뛰기
           </Link>
         </>

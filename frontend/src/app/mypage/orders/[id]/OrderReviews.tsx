@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { request } from '@/lib/client-api';
 import { missingLines, POLL_LIMIT, POLL_MS, RETRY_TEXT, reviewAction, type LineReview } from '@/lib/review';
+import { buttonClass } from '@/components/ui/Button';
 
 type Props = { orderId: number; lines: { orderLineId: number; label: string }[] };
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; statuses: LineReview[]; stale: boolean };
@@ -58,18 +59,18 @@ export default function OrderReviews({ orderId, lines }: Props) {
             {l.label}
             <div className="actions">
               {action.kind === 'write' && (
-                <Link className="secondary" href={`/mypage/reviews/new?orderId=${orderId}&lineId=${l.orderLineId}`}>
+                <Link className={buttonClass('outline')} href={`/mypage/reviews/new?orderId=${orderId}&lineId=${l.orderLineId}`}>
                   후기 쓰기
                 </Link>
               )}
               {action.kind === 'edit' && (
-                <Link className="secondary" href={`/mypage/reviews/${action.reviewId}/edit`}>
+                <Link className={buttonClass('outline')} href={`/mypage/reviews/${action.reviewId}/edit`}>
                   후기 수정
                 </Link>
               )}
               {action.kind === 'pending' && (
                 <>
-                  <button type="button" className="secondary" disabled>
+                  <button type="button" className={buttonClass('outline')} disabled>
                     후기 쓰기
                   </button>
                   <span className="muted">{state.stale ? '새로고침해 주세요' : '잠시 후 쓸 수 있어요'}</span>

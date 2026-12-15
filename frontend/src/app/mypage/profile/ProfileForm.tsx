@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Field } from '@/components/Field';
+import { Field } from '@/components/ui/Field';
 import { fieldErrors, redirectToLoginIfExpired, request } from '@/lib/client-api';
 import type { Member } from '@/lib/types';
+import { buttonClass } from '@/components/ui/Button';
 
 export default function ProfileForm({ member }: { member: Member }) {
   // 서버가 그려 준 초기값으로 시작한다
@@ -59,7 +60,7 @@ export default function ProfileForm({ member }: { member: Member }) {
           회원정보를 수정했습니다.
         </p>
       )}
-      <button type="submit" className="primary">
+      <button type="submit" className={buttonClass('primary')}>
         저장
       </button>
     </form>
