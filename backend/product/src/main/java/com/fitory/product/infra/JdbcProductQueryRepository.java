@@ -1,10 +1,13 @@
 package com.fitory.product.infra;
 
+import com.fitory.product.domain.BusinessTime;
 import com.fitory.product.domain.Category;
 import com.fitory.product.domain.ProductQueryRepository;
 import com.fitory.product.domain.ProductSalesStat;
 import com.fitory.product.domain.ProductSort;
 import com.fitory.product.domain.ProductSummary;
+import com.fitory.product.domain.SalesWindow;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
@@ -35,9 +38,11 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
             rs.getInt("discount_rate"), rs.getInt("sale_price"), rs.getBoolean("sold_out"));
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    public JdbcProductQueryRepository(JdbcClient jdbc) {
+    public JdbcProductQueryRepository(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -50,11 +55,14 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
     public List<ProductSummary> findPage(Category category, String subType, ProductSort sort, int limit, long offset) {
         String sql = SUMMARY_SELECT + "WHERE %s ORDER BY %s LIMIT :limit OFFSET :offset"
                 .formatted(where(subType), orderBy(sort));
-        return bind(jdbc.sql(sql), category, subType)
+        JdbcClient.StatementSpec spec = bind(jdbc.sql(sql), category, subType)
                 .param("limit", limit)
-                .param("offset", offset)
-                .query(SUMMARY)
-                .list();
+                .param("offset", offset);
+        if (sort == ProductSort.SALES_DESC) {
+            LocalDate today = BusinessTime.today(clock);
+            spec = spec.param("salesFrom", SalesWindow.from(today)).param("salesTo", today);
+        }
+        return spec.query(SUMMARY).list();
     }
 
     @Override
@@ -100,6 +108,10 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
             case PRICE_ASC -> "p.sale_price ASC, p.id ASC";
             case PRICE_DESC -> "p.sale_price DESC, p.id DESC";
             case DISCOUNT_DESC -> "p.discount_rate DESC, p.id DESC";
+            case SALES_DESC -> """
+                    (SELECT coalesce(sum(d.quantity), 0) FROM variant_daily_sales d
+                       JOIN product_variants v ON v.id = d.variant_id
+                      WHERE v.product_id = p.id AND d.sale_date BETWEEN :salesFrom AND :salesTo) DESC, p.id ASC""";
         };
     }
 }

@@ -2,8 +2,10 @@ package com.fitory.product.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fitory.product.domain.BusinessTime;
 import com.fitory.product.support.IntegrationTest;
 import com.fitory.product.support.TestClient.Res;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -140,5 +142,25 @@ class ProductListApiTest extends IntegrationTest {
         assertThat(r.status()).as(path).isEqualTo(400);
         assertThat(r.body().get("code").asString()).isEqualTo("INVALID_INPUT");
         assertThat(r.body().get("fieldErrors").get(0).get("field").asString()).isEqualTo(field);
+    }
+
+    @Test
+    void 판매량순은_최근_30일_판매량_내림차순이고_같으면_번호_순이다() {
+        LocalDate today = LocalDate.now(BusinessTime.ZONE);
+        long a = shirt("A", 50000, 0, "2026-01-01T00:00:00Z");
+        long c = shirt("C", 50000, 0, "2026-01-02T00:00:00Z");
+        long d = shirt("D", 50000, 0, "2026-01-03T00:00:00Z");
+        long none = shirt("E", 50000, 0, "2026-01-04T00:00:00Z");
+        sales(variant(a, "M", 1, 5, Map.of()), today.toString(), 3);
+        sales(variant(c, "M", 1, 5, Map.of()), today.minusDays(29).toString(), 3);
+        long dm = variant(d, "M", 1, 5, Map.of());
+        sales(dm, today.toString(), 1);
+        // 30일 전 판매는 세지 않는다
+        sales(dm, today.minusDays(30).toString(), 50);
+
+        Res r = client.get("/api/products?category=TOP&sort=sales_desc");
+
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(ids(r)).containsExactly(a, c, d, none);
     }
 }

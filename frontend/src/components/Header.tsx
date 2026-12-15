@@ -11,12 +11,16 @@ export default async function Header() {
       <Link href="/" className="logo">
         Fitory
       </Link>
-      <nav aria-label="카테고리">
+      <nav aria-label="카테고리" className="categories">
         {CATEGORIES.map((c) => (
           <Link key={c.code} href={productListHref({ category: c.code })}>
             {c.name}
           </Link>
         ))}
+      </nav>
+      <nav aria-label="둘러보기" className="browse">
+        <Link href="/best">베스트</Link>
+        <Link href="/picks">이건 어때요?</Link>
       </nav>
       <div className="account">
         {member ? (

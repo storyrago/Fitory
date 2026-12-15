@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { won } from '@/lib/format';
 import { ApiError, productApi } from '@/lib/server-api';
@@ -7,6 +8,7 @@ import SizeRecommendation from '@/components/size/SizeRecommendation';
 import MaterialInfo from '@/components/product/MaterialInfo';
 import ReviewSection from '@/components/review/ReviewSection';
 import FitoryAnalysis from '@/components/insight/FitoryAnalysis';
+import ViewRecorder from '@/components/ranking/ViewRecorder';
 
 function stockText(stock: ProductDetail['stocks'][number]): string {
   if (stock.status === 'SOLD_OUT') {
@@ -30,6 +32,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     throw e;
   }
 
+  // 로그인 쿠키가 있을 때만 조회 기록을 보낸다. 만료된 토큰이면 ranking이 401로 거절하고 화면은 무시한다
+  const loggedIn = (await cookies()).has('access_token');
   const mainImage = product.images.find((i) => i.type === 'MAIN');
   const subImages = product.images.filter((i) => i.type === 'SUB');
   const detailImages = product.images.filter((i) => i.type === 'DETAIL');
@@ -37,6 +41,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
   return (
     <main>
+      {loggedIn && <ViewRecorder productId={product.id} />}
       <div className="detail">
         <div>
           {mainImage && <img className="main-image" src={mainImage.path} alt={product.name} />}
