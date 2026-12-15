@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Field } from '@/components/Field';
+import { Field } from '@/components/ui/Field';
 import { fieldErrors, request } from '@/lib/client-api';
 import { safeRedirect } from '@/lib/redirect';
+import { buttonClass } from '@/components/ui/Button';
 
 // 입력 중 안내용이다. 최종 검사는 서버가 한다
 const PASSWORD_RULES = [
@@ -83,7 +84,7 @@ export default function SignupPage() {
         <div className="field-row">
           <Field label="이메일" name="email" type="email" value={form.email}
                  onChange={(e) => change('email', e.target.value)} error={errors.email} />
-          <button type="button" className="secondary" onClick={checkEmail} disabled={form.email === ''}>
+          <button type="button" className={buttonClass('outline')} onClick={checkEmail} disabled={form.email === ''}>
             중복 확인
           </button>
         </div>
@@ -125,7 +126,7 @@ export default function SignupPage() {
             {formError}
           </p>
         )}
-        <button type="submit" className="primary" disabled={submitting}>
+        <button type="submit" className={buttonClass('primary')} disabled={submitting}>
           가입하기
         </button>
       </form>

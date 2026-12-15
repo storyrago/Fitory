@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Field } from '@/components/Field';
+import { Field } from '@/components/ui/Field';
 import { request } from '@/lib/client-api';
+import { buttonClass } from '@/components/ui/Button';
 
 export default function LoginForm({ redirectTo }: { redirectTo: string }) {
   const [email, setEmail] = useState('');
@@ -33,7 +34,7 @@ export default function LoginForm({ redirectTo }: { redirectTo: string }) {
           {error}
         </p>
       )}
-      <button type="submit" className="primary" disabled={submitting}>
+      <button type="submit" className={buttonClass('primary')} disabled={submitting}>
         로그인
       </button>
     </form>
