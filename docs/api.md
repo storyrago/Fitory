@@ -220,9 +220,11 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 
 | 이름 | 값 | 설명 |
 |---|---|---|
-| category | `TOP`, `OUTER`, `BOTTOM` | 필수 |
-| subType | 세부 유형 코드 | 선택. category에 속하지 않는 값이면 400 |
-| sort | `latest`, `price_asc`, `price_desc`, `discount_desc`, `sales_desc` | 기본값 `latest`. 가격순은 판매가 기준. `sales_desc`는 최근 30일 판매량 내림차순, 같으면 번호 오름차순 |
+| category | `TOP`, `OUTER`, `BOTTOM` | q나 brandId가 없으면 필수 |
+| subType | 세부 유형 코드 | 선택. category와 함께만 쓴다. category에 속하지 않는 값이면 400 |
+| brandId | 브랜드 번호 | 선택. 숫자가 아니면 400 |
+| q | 검색어 | 선택. 앞뒤 공백을 뺀 50자, 공백으로 나눈 단어 5개까지. 단어마다 앞부분이 맞으면 되고 모든 단어가 맞아야 한다. 기호는 단어를 나누는 자리로 본다. 글자·숫자가 없으면 400 |
+| sort | `latest`, `price_asc`, `price_desc`, `discount_desc`, `sales_desc`, `relevance` | 기본값은 q가 있으면 `relevance`, 없으면 `latest`. 가격순은 판매가 기준. `sales_desc`는 최근 30일 판매량 내림차순, 같으면 번호 오름차순. `relevance`는 검색어와 맞는 정도이고 상품명·브랜드명에 맞으면 소재·계절 등 속성에 맞는 것보다 위다. q가 있을 때만 쓴다 |
 | page | 1 이상의 정수 | 기본값 1. 한 페이지는 20개 |
 
 - 판매 중인 상품만 나옵니다. 전 사이즈가 품절인 상품은 나오고 `soldOut`이 true입니다.
@@ -368,6 +370,18 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | `BROKEN_SIZES` | `soldOut` 품절 사이즈, `available` 남은 사이즈. 사이즈 순서 |
 | `LONG_DISCOUNT` | `windowDays` 본 기간(최대 90일), `fullPriceDays` 그중 정가로 판 날 |
 | `priceHistory` | 출시부터 지금까지 가격 구간. 날짜는 서울 기준. `to`는 다음 가격이 시작한 날(포함하지 않음), 지금 가격은 null |
+
+### GET /api/brands/{id}
+
+로그인 없이 호출한다. 브랜드 페이지 머리말에 쓴다. 상품은 `GET /api/products?brandId=`로 받는다.
+
+```json
+{ "id": 1, "name": "노던 웍스" }
+```
+
+| 상태 | code | 경우 |
+|---|---|---|
+| 404 | BRAND_NOT_FOUND | 없는 브랜드 |
 
 ## 사이즈 (size 서비스)
 
