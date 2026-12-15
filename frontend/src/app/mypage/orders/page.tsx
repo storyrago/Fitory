@@ -5,7 +5,7 @@ import { failureMessage, listStatusText } from '@/lib/order-status';
 import { orderApi } from '@/lib/server-api';
 import type { OrderPage } from '@/lib/types';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PageHeading } from '@/components/purchase/PageHeading';
+import { MyPageHeading, MyPageLayout } from '@/components/mypage/MyPageLayout';
 
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { page: pageValue } = await searchParams;
@@ -13,8 +13,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   await requireMember(`/mypage/orders?page=${page}`);
   const result = await orderApi<OrderPage>(`/api/orders?page=${page}`);
   return (
-    <div className="flex flex-col gap-10 pb-10">
-      <PageHeading label="ORDERS" title="주문내역" />
+    <MyPageLayout active="orders">
+      <MyPageHeading label="ORDERS" title="주문내역" />
       {result.items.length === 0 ? (
         <EmptyState illustration="box" message="주문내역이 없습니다." />
       ) : (
@@ -57,6 +57,6 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           )}
         </nav>
       )}
-    </div>
+    </MyPageLayout>
   );
 }
