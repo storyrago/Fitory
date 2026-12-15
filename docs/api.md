@@ -224,7 +224,7 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | subType | 세부 유형 코드 | 선택. category와 함께만 쓴다. category에 속하지 않는 값이면 400 |
 | brandId | 브랜드 번호 | 선택. 숫자가 아니면 400 |
 | q | 검색어 | 선택. 앞뒤 공백을 뺀 50자, 공백으로 나눈 단어 5개까지. 단어마다 앞부분이 맞으면 되고 모든 단어가 맞아야 한다. 기호는 단어를 나누는 자리로 본다. 글자·숫자가 없으면 400 |
-| sort | `latest`, `price_asc`, `price_desc`, `discount_desc`, `sales_desc`, `rating_desc`, `relevance` | 기본값은 q가 있으면 `relevance`, 없으면 `latest`. 가격순은 판매가 기준. `sales_desc`는 최근 30일 판매량 내림차순, 같으면 번호 오름차순. `rating_desc`는 보정 평점 = (별점 합 + C × m) ÷ (후기 수 + m) 내림차순. C는 전체 평균, m은 후기 수 중앙값이고 5분마다 다시 계산한다. 후기가 없는 상품은 C로 친다. 같으면 후기 많은순, 번호순. `relevance`는 검색어와 맞는 정도이고 상품명·브랜드명에 맞으면 소재·계절 등 속성에 맞는 것보다 위다. q가 있을 때만 쓴다 |
+| sort | `latest`, `price_asc`, `price_desc`, `discount_desc`, `sales_desc`, `rating_desc`, `wish_desc`, `relevance` | 기본값은 q가 있으면 `relevance`, 없으면 `latest`. 가격순은 판매가 기준. `sales_desc`는 최근 30일 판매량 내림차순, 같으면 번호 오름차순. `rating_desc`는 보정 평점 = (별점 합 + C × m) ÷ (후기 수 + m) 내림차순. C는 전체 평균, m은 후기 수 중앙값이고 5분마다 다시 계산한다. 후기가 없는 상품은 C로 친다. 같으면 후기 많은순, 번호순. `wish_desc`는 찜 수 내림차순, 같으면 최신순. `relevance`는 검색어와 맞는 정도이고 상품명·브랜드명에 맞으면 소재·계절 등 속성에 맞는 것보다 위다. q가 있을 때만 쓴다 |
 | page | 1 이상의 정수 | 기본값 1. 한 페이지는 20개 |
 
 - 판매 중인 상품만 나옵니다. 전 사이즈가 품절인 상품은 나오고 `soldOut`이 true입니다.
@@ -250,7 +250,9 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
       "soldOut": true,
       "status": "ON_SALE",
       "ratingAverage": 4.2,
-      "reviewCount": 11
+      "reviewCount": 11,
+      "wishCount": 12,
+      "wished": false
     }
   ],
   "totalCount": 244,
@@ -265,6 +267,8 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | status | 판매 상태. 이 API는 판매 중인 상품만 주므로 늘 ON_SALE이다 |
 | ratingAverage | 별점 평균, 소수 첫째 자리. 후기가 없으면 null. review가 보낸 사본이라 후기를 쓴 뒤 몇 초 늦을 수 있다 |
 | reviewCount | 숨기지 않은 후기 수 |
+| wishCount | 지금 찜해 둔 사람 수 |
+| wished | 로그인한 회원이 찜했는지. 비로그인이면 false |
 
 오류 400 `INVALID_INPUT` 예 (`page=0`):
 
@@ -330,7 +334,9 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
     { "fiber": "COTTON", "percent": 80 },
     { "fiber": "POLYESTER", "percent": 20 }
   ],
-  "seasons": ["SPRING", "SUMMER"]
+  "seasons": ["SPRING", "SUMMER"],
+  "wishCount": 12,
+  "wished": false
 }
 ```
 
@@ -348,6 +354,8 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | `stretch` | 신축성. `NONE`, `SLIGHT`, `GOOD`. 값이 없으면 null |
 | `hasLining` | 안감 여부. 아우터만 값이 있고 그 밖은 null |
 | `materials` | 혼용률. 비율 내림차순. `fiber`는 `COTTON`, `POLYESTER`, `NYLON`, `WOOL`, `ACRYLIC`, `RAYON`, `LINEN`, `POLYURETHANE`, `CASHMERE`, `MODAL`. 값이 없으면 빈 배열 |
+| `wishCount` | 지금 찜해 둔 사람 수 |
+| `wished` | 로그인한 회원이 찜했는지. 비로그인이면 false |
 | `seasons` | 상품의 계절. 봄(3~5월) `SPRING`, 여름(6~8월) `SUMMER`, 가을(9~11월) `FALL`, 겨울(12~2월) `WINTER` 순서. 값이 없으면 빈 배열 |
 
 ### GET /api/products/{id}/price-insight
@@ -381,6 +389,26 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | `BROKEN_SIZES` | `soldOut` 품절 사이즈, `available` 남은 사이즈. 사이즈 순서 |
 | `LONG_DISCOUNT` | `windowDays` 본 기간(최대 90일), `fullPriceDays` 그중 정가로 판 날 |
 | `priceHistory` | 출시부터 지금까지 가격 구간. 날짜는 서울 기준. `to`는 다음 가격이 시작한 날(포함하지 않음), 지금 가격은 null |
+
+### PUT /api/products/{id}/wish, DELETE /api/products/{id}/wish
+
+로그인 필요. 찜하기와 풀기. 이미 찜했는데 PUT, 찜하지 않았는데 DELETE도 성공이다(두 번 눌러도 결과가 같다).
+
+```json
+{ "wished": true, "wishCount": 12 }
+```
+
+| 상태 | code | 경우 |
+|---|---|---|
+| 400 | PRODUCT_NOT_ON_SALE | 판매 정지 상품을 찜함(풀기는 된다) |
+| 401 | LOGIN_REQUIRED | 비로그인, 토큰 만료 |
+| 404 | PRODUCT_NOT_FOUND | 없는 상품 |
+
+찜 줄이 실제로 생기거나 지워졌을 때만 `wishlist-events`에 `WISH_ADDED`·`WISH_REMOVED`를 보낸다(키는 상품 번호). ranking이 받아 "이건 어때요?" 관심 점수에 넣는다.
+
+### GET /api/me/wishes?page=
+
+로그인 필요. 내가 찜한 상품을 최근 찜한 순으로 한 페이지 20개 준다. 응답은 `GET /api/products`와 같은 모양이다. 판매가 멈춘 상품도 `status: "STOPPED"`로 넣는다.
 
 ### GET /api/brands/{id}
 
