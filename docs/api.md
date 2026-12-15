@@ -220,9 +220,11 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 
 | 이름 | 값 | 설명 |
 |---|---|---|
-| category | `TOP`, `OUTER`, `BOTTOM` | 필수 |
-| subType | 세부 유형 코드 | 선택. category에 속하지 않는 값이면 400 |
-| sort | `latest`, `price_asc`, `price_desc`, `discount_desc`, `sales_desc` | 기본값 `latest`. 가격순은 판매가 기준. `sales_desc`는 최근 30일 판매량 내림차순, 같으면 번호 오름차순 |
+| category | `TOP`, `OUTER`, `BOTTOM` | q나 brandId가 없으면 필수 |
+| subType | 세부 유형 코드 | 선택. category와 함께만 쓴다. category에 속하지 않는 값이면 400 |
+| brandId | 브랜드 번호 | 선택. 숫자가 아니면 400 |
+| q | 검색어 | 선택. 앞뒤 공백을 뺀 50자, 공백으로 나눈 단어 5개까지. 단어마다 앞부분이 맞으면 되고 모든 단어가 맞아야 한다. 기호는 단어를 나누는 자리로 본다. 글자·숫자가 없으면 400 |
+| sort | `latest`, `price_asc`, `price_desc`, `discount_desc`, `sales_desc`, `rating_desc`, `relevance` | 기본값은 q가 있으면 `relevance`, 없으면 `latest`. 가격순은 판매가 기준. `sales_desc`는 최근 30일 판매량 내림차순, 같으면 번호 오름차순. `rating_desc`는 보정 평점 = (별점 합 + C × m) ÷ (후기 수 + m) 내림차순. C는 전체 평균, m은 후기 수 중앙값이고 5분마다 다시 계산한다. 후기가 없는 상품은 C로 친다. 같으면 후기 많은순, 번호순. `relevance`는 검색어와 맞는 정도이고 상품명·브랜드명에 맞으면 소재·계절 등 속성에 맞는 것보다 위다. q가 있을 때만 쓴다 |
 | page | 1 이상의 정수 | 기본값 1. 한 페이지는 20개 |
 
 - 판매 중인 상품만 나옵니다. 전 사이즈가 품절인 상품은 나오고 `soldOut`이 true입니다.
@@ -238,13 +240,17 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
   "items": [
     {
       "id": 75,
+      "brandId": 3,
       "brandName": "코튼 웍스",
       "name": "빈티지 레귤러 긴팔티 00075",
       "mainImage": "/images/products/75/main.svg",
       "listPrice": 35000,
       "discountRate": 68,
       "salePrice": 11200,
-      "soldOut": true
+      "soldOut": true,
+      "status": "ON_SALE",
+      "ratingAverage": 4.2,
+      "reviewCount": 11
     }
   ],
   "totalCount": 244,
@@ -252,6 +258,13 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
   "page": 1
 }
 ```
+
+| 항목 | 설명 |
+|---|---|
+| brandId | 브랜드 번호. 브랜드 페이지 링크에 쓴다 |
+| status | 판매 상태. 이 API는 판매 중인 상품만 주므로 늘 ON_SALE이다 |
+| ratingAverage | 별점 평균, 소수 첫째 자리. 후기가 없으면 null. review가 보낸 사본이라 후기를 쓴 뒤 몇 초 늦을 수 있다 |
+| reviewCount | 숨기지 않은 후기 수 |
 
 오류 400 `INVALID_INPUT` 예 (`page=0`):
 
@@ -368,6 +381,18 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | `BROKEN_SIZES` | `soldOut` 품절 사이즈, `available` 남은 사이즈. 사이즈 순서 |
 | `LONG_DISCOUNT` | `windowDays` 본 기간(최대 90일), `fullPriceDays` 그중 정가로 판 날 |
 | `priceHistory` | 출시부터 지금까지 가격 구간. 날짜는 서울 기준. `to`는 다음 가격이 시작한 날(포함하지 않음), 지금 가격은 null |
+
+### GET /api/brands/{id}
+
+로그인 없이 호출한다. 브랜드 페이지 머리말에 쓴다. 상품은 `GET /api/products?brandId=`로 받는다.
+
+```json
+{ "id": 1, "name": "노던 웍스" }
+```
+
+| 상태 | code | 경우 |
+|---|---|---|
+| 404 | BRAND_NOT_FOUND | 없는 브랜드 |
 
 ## 사이즈 (size 서비스)
 
@@ -588,6 +613,8 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 | `count` | 후기 수 |
 | `averageRating` | 별점 평균. 소수 첫째 자리 반올림. 후기가 없으면 null |
 | `fit.total` | 핏을 고른 후기 수. `loose`(큼), `good`(잘 맞음), `tight`(작음)의 합 |
+
+후기를 쓰거나, 별점을 바꾸거나, 지우거나, 취소로 숨기면 `review-events`에 `REVIEW_STATS_CHANGED`를 보낸다(키는 상품 번호). 값은 그 상품의 지금 후기 수, 별점 합, 버전이다. product는 버전이 클 때만 사본을 덮어쓴다.
 
 ## 베스트와 이건 어때요? (ranking 서비스)
 

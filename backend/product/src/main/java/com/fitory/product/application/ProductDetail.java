@@ -19,7 +19,7 @@ public record ProductDetail(long id, String name, String description, Category c
                             Silhouette silhouette, int listPrice, int discountRate, int salePrice, ProductStatus status,
                             long brandId, String brandName, List<Image> images, List<Variant> variants,
                             Thickness thickness, Sheerness sheerness, Stretch stretch, Boolean hasLining,
-                            List<Material> materials, List<Season> seasons) {
+                            List<Material> materials, List<Season> seasons, int wishCount, boolean wished) {
 
     public record Image(String type, String path) {}
 

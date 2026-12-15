@@ -10,8 +10,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 // Temporal 서버 없이 테스트용 서버를 프로세스 안에 띄운다
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "spring.temporal.test-server.enabled=true")
-@Import(TestcontainersConfiguration.class)
+        properties = {
+                "spring.temporal.test-server.enabled=true",
+                "fitory.events.retry.initial-interval=50ms",
+                "fitory.events.retry.max-interval=200ms"})
+@Import({TestcontainersConfiguration.class, FakeBeans.class})
 public abstract class IntegrationTest {
 
     @Autowired
@@ -26,11 +29,23 @@ public abstract class IntegrationTest {
     void setUpBase() {
         // 코드 테이블(sub_types, sub_type_measurement_items)은 지우지 않는다
         jdbc.sql("""
-                TRUNCATE variant_daily_sales, price_histories, product_seasons, product_materials,
-                         stock_restoration_items, stock_restorations, stock_reservation_items, stock_reservations,
-                         stocks, variant_measurements, product_variants, product_images, products, brands
+                TRUNCATE wishes, product_outbox, product_rating_baseline, product_review_stats, product_search, variant_daily_sales, price_histories, product_seasons,
+                         product_materials, stock_restoration_items, stock_restorations, stock_reservation_items,
+                         stock_reservations, stocks, variant_measurements, product_variants, product_images,
+                         products, brands
                 RESTART IDENTITY""").update();
         client = new TestClient(port);
+    }
+
+    protected int port() {
+        return port;
+    }
+
+    /** 이 회원으로 로그인한 상태의 클라이언트. */
+    protected TestClient clientFor(long memberId) {
+        TestClient c = new TestClient(port);
+        c.cookie(TestKeys.cookieFor(memberId));
+        return c;
     }
 
     protected long brand(String name) {
@@ -90,5 +105,16 @@ public abstract class IntegrationTest {
 
     protected void season(long productId, String season) {
         jdbc.sql("INSERT INTO product_seasons (product_id, season) VALUES (?, ?)").params(productId, season).update();
+    }
+
+    protected void material(long productId, String fiber, int percent) {
+        jdbc.sql("INSERT INTO product_materials (product_id, fiber, percent) VALUES (?, ?, ?)")
+                .params(productId, fiber, percent).update();
+    }
+
+    /** 별점 사본 한 줄을 직접 넣는다(버전 1). */
+    protected void reviewStats(long productId, int count, int ratingSum) {
+        jdbc.sql("INSERT INTO product_review_stats (product_id, review_count, rating_sum, version) VALUES (?, ?, ?, 1)")
+                .params(productId, count, ratingSum).update();
     }
 }
