@@ -1,6 +1,23 @@
 import type { Metadata } from 'next';
+import localFont from 'next/font/local';
+import { Unbounded } from 'next/font/google';
+import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import './globals.css';
+
+const pretendard = localFont({
+  src: './fonts/PretendardVariable.woff2',
+  weight: '45 920',
+  variable: '--font-pretendard',
+  display: 'swap',
+});
+
+const unbounded = Unbounded({
+  subsets: ['latin'],
+  weight: ['700', '900'],
+  variable: '--font-unbounded',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Fitory',
@@ -12,10 +29,12 @@ export const dynamic = 'force-dynamic';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko">
+    <html lang="ko" className={`${pretendard.variable} ${unbounded.variable}`}>
       <body>
         <Header />
-        <div className="container">{children}</div>
+        {/* 각 화면이 <main>을 그리므로 여기서는 div로 감싼다 */}
+        <div className="mx-auto w-[1280px] pt-10 pb-20">{children}</div>
+        <Footer />
       </body>
     </html>
   );

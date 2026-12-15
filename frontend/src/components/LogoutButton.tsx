@@ -8,7 +8,7 @@ export default function LogoutButton() {
   }
 
   return (
-    <button type="button" className="link-button" onClick={logout}>
+    <button type="button" className="cursor-pointer" onClick={logout}>
       로그아웃
     </button>
   );
