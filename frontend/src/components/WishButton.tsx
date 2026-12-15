@@ -28,7 +28,14 @@ export default function WishButton({ productId, wished, wishCount }: Props) {
   }
 
   return (
-    <button type="button" className="wish" aria-label="찜" aria-pressed={state.wished} disabled={busy} onClick={toggle}>
+    <button
+      type="button"
+      className={`wish cursor-pointer disabled:opacity-40 ${state.wished ? 'text-brand' : ''}`}
+      aria-label="찜"
+      aria-pressed={state.wished}
+      disabled={busy}
+      onClick={toggle}
+    >
       {wishText(state.wished, state.wishCount)}
     </button>
   );
