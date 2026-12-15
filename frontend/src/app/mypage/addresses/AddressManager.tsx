@@ -6,9 +6,7 @@ import { fieldErrors, redirectToLoginIfExpired, request, type ApiResult } from '
 import type { Address } from '@/lib/types';
 import { buttonClass } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-
-/** 배송지 카드 안의 작은 버튼(피그마 Btn). */
-const SMALL_BUTTON = 'cursor-pointer rounded-md border border-hairline bg-white px-3 py-[7px] text-caption';
+import { SMALL_BUTTON } from '@/components/mypage/small-button';
 
 const BASE = '/api/members/me/addresses';
 const EMPTY = { label: '', recipient: '', phone: '', zipcode: '', address1: '', address2: '' };

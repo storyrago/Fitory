@@ -31,7 +31,7 @@ export function MyPageLayout({ active, children }: Props) {
             {MENU.map((m) => (
               <li key={m.key}>
                 <Link href={m.href} aria-current={m.key === active ? 'page' : undefined}
-                      className="hover:text-brand aria-[current=page]:font-bold aria-[current=page]:text-ink">
+                      className="hover:text-brand aria-[current=page]:font-bold aria-[current=page]:text-brand">
                   {m.text}
                 </Link>
               </li>
