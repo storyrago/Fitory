@@ -41,8 +41,9 @@ export default function ProfileForm({ member }: { member: Member }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate>
-      <Field label="이메일" name="email" type="email" value={member.email} readOnly />
+    <form onSubmit={submit} noValidate className="flex w-[440px] flex-col gap-5">
+      <Field label="이메일" name="email" type="email" value={member.email} readOnly
+             className="read-only:bg-surface" />
       <Field label="이름" name="name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} />
       <Field label="휴대폰 번호" name="phone" type="tel" value={phone}
              onChange={(e) => setPhone(e.target.value)} error={errors.phone} />
@@ -51,16 +52,16 @@ export default function ProfileForm({ member }: { member: Member }) {
       <Field label="현재 비밀번호" name="currentPassword" type="password" value={currentPassword}
              onChange={(e) => setCurrentPassword(e.target.value)} error={errors.currentPassword} />
       {formError && (
-        <p className="form-error" role="alert">
+        <p className="text-caption text-danger" role="alert">
           {formError}
         </p>
       )}
       {saved && (
-        <p className="field-ok" role="status">
+        <p className="text-small text-positive" role="status">
           회원정보를 수정했습니다.
         </p>
       )}
-      <button type="submit" className={buttonClass('primary')}>
+      <button type="submit" className={buttonClass('primary', 'w-60')}>
         저장
       </button>
     </form>
