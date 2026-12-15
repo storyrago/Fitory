@@ -45,5 +45,5 @@
 }
 
 body {
-  @apply min-w-[1440px] bg-canvas font-sans text-body text-ink;
+  @apply flex min-h-screen min-w-[1440px] flex-col bg-canvas font-sans text-body text-ink;
 }
