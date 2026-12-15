@@ -19,7 +19,7 @@ public record RankingProperties(Sync sync, int windowDays, Picks picks, Best bes
     }
 
     public record Picks(int totalSlots, int maxSections, int minSlotsPerSection, int purchaseWeight,
-                        double commonSalesShare, int newProductDays, int maxNewSlots) {
+                        double commonSalesShare, int newProductDays, int maxNewSlots, int wishWeight) {
 
         public Picks {
             if (maxSections < 1 || minSlotsPerSection < 1 || (long) maxSections * minSlotsPerSection > totalSlots) {
@@ -28,14 +28,14 @@ public record RankingProperties(Sync sync, int windowDays, Picks picks, Best bes
             if (commonSalesShare <= 0 || commonSalesShare > 1) {
                 throw new IllegalArgumentException("흔한 상품 판매량 비율은 0보다 크고 1 이하여야 합니다: " + commonSalesShare);
             }
-            if (purchaseWeight < 0 || newProductDays < 1 || maxNewSlots < 0) {
-                throw new IllegalArgumentException("구매 가중치, 신상품 기간, 신상품 자리 값을 확인하세요");
+            if (purchaseWeight < 0 || wishWeight < 0 || newProductDays < 1 || maxNewSlots < 0) {
+                throw new IllegalArgumentException("구매·찜 가중치, 신상품 기간, 신상품 자리 값을 확인하세요");
             }
         }
 
         public PickRules rules() {
             return new PickRules(totalSlots, maxSections, minSlotsPerSection, purchaseWeight, commonSalesShare,
-                    newProductDays, maxNewSlots);
+                    newProductDays, maxNewSlots, wishWeight);
         }
     }
 

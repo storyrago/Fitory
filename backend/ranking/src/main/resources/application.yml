@@ -44,6 +44,9 @@ ranking:
     min-slots-per-section: 4
     # 구매 한 줄을 조회 몇 번으로 칠지
     purchase-weight: 3
+    # 지금 찜해 둔 상품 하나를 조회 몇 번으로 칠지. 찜한 지 window-days(30)일 안인 것만 센다.
+    # 조회보다 강하고 구매보다 약한 관심으로 본 가설이다(출처 없음)
+    wish-weight: 2
     # 세부 유형 판매량 합의 이 비율을 채우는 상품까지 흔한 상품으로 뺀다
     common-sales-share: 0.5
     # 출시 이 일수 이내이고 후기가 없으면 신상품

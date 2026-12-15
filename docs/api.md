@@ -620,7 +620,9 @@ Set-Cookie: access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
 
 ### GET /api/rankings/picks
 
-로그인 선택. 토큰이 있고 최근 30일 조회·구매 기록이 있으면 개인화(`personalized: true`), 아니면 상의·아우터·하의의 대체 구역.
+로그인 선택. 토큰이 있고 최근 30일 조회·구매·찜 기록이 있으면 개인화(`personalized: true`), 아니면 상의·아우터·하의의 대체 구역.
+
+관심 점수 = 최근 30일 조회(상품마다 하루 한 번) 1점 + 구매 줄 3점 + 지금 찜해 둔 상품(찜한 지 30일 안) 2점.
 
 ```json
 {
