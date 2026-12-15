@@ -1,4 +1,7 @@
-import Link from 'next/link';
+import LinkTabs from '@/components/browse/LinkTabs';
+import Notice from '@/components/browse/Notice';
+import PageTitle from '@/components/browse/PageTitle';
+import ResultBar from '@/components/browse/ResultBar';
 import Pagination from '@/components/Pagination';
 import ProductGrid from '@/components/ProductGrid';
 import { CATEGORIES, isCategory } from '@/lib/categories';
@@ -15,8 +18,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   if (!q) {
     return (
       <main>
-        <h1>검색</h1>
-        <p className="notice">검색어를 입력해 주세요.</p>
+        <PageTitle label="SEARCH" title="검색" />
+        <Notice>검색어를 입력해 주세요.</Notice>
       </main>
     );
   }
@@ -37,8 +40,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     if (e instanceof ApiError && e.status === 400) {
       return (
         <main>
-          <h1>‘{q}’ 검색 결과</h1>
-          <p className="notice">{e.body?.fieldErrors[0]?.message ?? e.body?.message ?? '검색어를 확인해 주세요.'}</p>
+          <PageTitle label="SEARCH" title={`‘${q}’ 검색 결과`} />
+          <Notice>{e.body?.fieldErrors[0]?.message ?? e.body?.message ?? '검색어를 확인해 주세요.'}</Notice>
         </main>
       );
     }
@@ -47,37 +50,32 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <main>
-      <h1>‘{q}’ 검색 결과</h1>
-
-      <nav aria-label="검색 카테고리" className="chips">
-        <Link href={searchHref({ q, sort })} aria-current={category ? undefined : 'true'}>
-          전체
-        </Link>
-        {CATEGORIES.map((c) => (
-          <Link
-            key={c.code}
-            href={searchHref({ q, category: c.code, sort })}
-            aria-current={category === c.code ? 'true' : undefined}
-          >
-            {c.name}
-          </Link>
-        ))}
-      </nav>
-
-      <nav aria-label="정렬" className="chips">
-        {SEARCH_SORTS.map((s) => (
-          <Link
-            key={s.code}
-            href={searchHref({ q, category, sort: s.code })}
-            aria-current={sort === s.code ? 'true' : undefined}
-          >
-            {s.name}
-          </Link>
-        ))}
-      </nav>
-
-      <p>상품 {list.totalCount.toLocaleString('ko-KR')}개</p>
-      <ProductGrid items={list.items} empty="검색 결과가 없습니다" />
+      <PageTitle label="SEARCH" title={`‘${q}’ 검색 결과`} />
+      <div className="pt-4">
+        <LinkTabs
+          label="검색 카테고리"
+          underline
+          items={[
+            { href: searchHref({ q, sort }), label: '전체', active: !category },
+            ...CATEGORIES.map((c) => ({
+              href: searchHref({ q, category: c.code, sort }),
+              label: c.name,
+              active: category === c.code,
+            })),
+          ]}
+        />
+      </div>
+      <ResultBar
+        count={list.totalCount}
+        sorts={SEARCH_SORTS.map((s) => ({
+          href: searchHref({ q, category, sort: s.code }),
+          label: s.name,
+          active: sort === s.code,
+        }))}
+      />
+      <div className="pt-2 pb-6">
+        <ProductGrid items={list.items} empty="검색 결과가 없습니다" />
+      </div>
       <Pagination page={page} totalPages={list.totalPages} href={(n) => searchHref({ ...base, page: n })} />
     </main>
   );
