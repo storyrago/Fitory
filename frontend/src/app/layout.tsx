@@ -33,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Header />
         {/* 각 화면이 <main>을 그리므로 여기서는 div로 감싼다 */}
-        <div className="mx-auto w-[1280px] flex-1 pt-10 pb-20">{children}</div>
+        <div className="mx-auto w-[1200px] flex-1 pt-10 pb-20">{children}</div>
         <Footer />
       </body>
     </html>

@@ -9,7 +9,7 @@ export default function ProductGrid({ items, empty }: { items: ProductListItem[]
     return <EmptyState illustration="hanger" message={empty} />;
   }
   return (
-    <ul className="grid grid-cols-4 gap-x-4 gap-y-10">
+    <ul className="grid grid-cols-5 gap-x-[15px] gap-y-10">
       {items.map((p) => (
         <ProductCard
           key={p.id}
