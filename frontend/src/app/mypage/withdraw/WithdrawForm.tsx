@@ -26,15 +26,15 @@ export default function WithdrawForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       <Field label="현재 비밀번호" name="currentPassword" type="password" value={currentPassword}
              onChange={(e) => setCurrentPassword(e.target.value)} error={errors.currentPassword} />
       {formError && (
-        <p className="form-error" role="alert">
+        <p className="text-caption text-danger" role="alert">
           {formError}
         </p>
       )}
-      <button type="submit" className={buttonClass('primary')}>
+      <button type="submit" className={buttonClass('primary', 'w-60')}>
         탈퇴하기
       </button>
     </form>
