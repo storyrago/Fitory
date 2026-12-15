@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { Checkbox } from '@/components/form/Checkbox';
 import { Field } from '@/components/ui/Field';
 import { fieldErrors, request } from '@/lib/client-api';
 import { safeRedirect } from '@/lib/redirect';
@@ -131,13 +132,7 @@ export default function SignupPage() {
 
         <div className="flex flex-col gap-2">
           <label className="inline-flex cursor-pointer items-center gap-2 self-start text-small">
-            <span className="relative flex size-5 shrink-0 items-center justify-center">
-              <input type="checkbox" checked={termsAgreed} onChange={(e) => setTermsAgreed(e.target.checked)}
-                     className="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-sm border-[1.5px] border-subtle bg-white checked:border-brand checked:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
-              {/* eslint-disable-next-line @next/next/no-img-element -- 고정 크기 SVG라 최적화가 필요 없다 */}
-              <img src="/icons/checkbox-check.svg" alt="" width={12} height={12}
-                   className="pointer-events-none relative hidden peer-checked:block" />
-            </span>
+            <Checkbox checked={termsAgreed} onChange={(e) => setTermsAgreed(e.target.checked)} />
             약관에 동의합니다
           </label>
           {errors.termsAgreed && (
