@@ -70,7 +70,7 @@ public class OutboxPublisher {
             Thread.currentThread().interrupt();
             return false;
         } catch (ExecutionException | TimeoutException | RuntimeException e) {
-            log.warn("후기 이벤트 {}({}, 주문 줄 {})를 보내지 못했습니다. 다음 주기에 다시 보냅니다: {}",
+            log.warn("후기 이벤트 {}({}, 키 {})를 보내지 못했습니다. 다음 주기에 다시 보냅니다: {}",
                     event.getId(), event.getType(), event.getAggregateId(), e.getMessage());
             return false;
         }

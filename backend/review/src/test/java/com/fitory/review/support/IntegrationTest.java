@@ -37,7 +37,9 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void setUpBase() {
-        jdbc.sql("TRUNCATE review_photos, reviews, review_eligibilities, review_outbox, processed_events RESTART IDENTITY")
+        jdbc.sql("""
+                TRUNCATE review_photos, reviews, review_eligibilities, review_outbox, processed_events,
+                         product_review_stats RESTART IDENTITY""")
                 .update();
         products.reset();
         members.reset();

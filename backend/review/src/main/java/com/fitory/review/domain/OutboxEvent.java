@@ -25,7 +25,7 @@ public class OutboxEvent implements Persistable<UUID> {
     @Id
     private UUID id;
 
-    /** 주문 줄 번호. Kafka 키다. */
+    /** Kafka 키. 핏 이벤트는 주문 줄 번호, 합계 이벤트는 상품 번호다. */
     private Long aggregateId;
 
     @Enumerated(EnumType.STRING)

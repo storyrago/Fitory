@@ -30,14 +30,23 @@ public final class ReviewTestData {
                 .param(orderLineId).update();
     }
 
-    /** 자격이 이미 있어야 한다. fit은 null 가능. 별점 4, 이름 김*수. */
+    /** 자격이 이미 있어야 한다. fit은 null 가능. 별점 4, 이름 김*수. 숨기지 않은 후기면 상품 5의 합계에도 더한다. */
     public static long insertReview(JdbcClient jdbc, long memberId, long orderLineId, String fit, boolean hidden) {
-        return jdbc.sql("""
+        long id = jdbc.sql("""
                 INSERT INTO reviews (order_line_id, member_id, product_id, size_label, author_name_masked, rating,
                                      content, fit, hidden, created_at, updated_at)
                 VALUES (?, ?, 5, 'L', '김*수', 4, '열 글자가 넘는 후기입니다', ?, ?, now(), now())
                 RETURNING id""")
                 .params(orderLineId, memberId, fit, hidden)
                 .query(Long.class).single();
+        if (!hidden) {
+            jdbc.sql("""
+                    INSERT INTO product_review_stats AS s (product_id, review_count, rating_sum, version)
+                    VALUES (5, 1, 4, 1)
+                    ON CONFLICT (product_id) DO UPDATE
+                    SET review_count = s.review_count + 1, rating_sum = s.rating_sum + 4, version = s.version + 1""")
+                    .update();
+        }
+        return id;
     }
 }

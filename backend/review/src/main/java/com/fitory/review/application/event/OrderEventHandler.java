@@ -1,5 +1,6 @@
 package com.fitory.review.application.event;
 
+import com.fitory.review.application.ReviewStatsWriter;
 import com.fitory.review.application.product.VariantInfo;
 import com.fitory.review.domain.ProcessedEventRepository;
 import com.fitory.review.domain.ReviewEligibility;
@@ -27,14 +28,17 @@ public class OrderEventHandler {
     private final ReviewRepository reviews;
     private final ProductClient products;
     private final Clock clock;
+    private final ReviewStatsWriter stats;
 
     public OrderEventHandler(ProcessedEventRepository processed, ReviewEligibilityRepository eligibilities,
-                             ReviewRepository reviews, ProductClient products, Clock clock) {
+                             ReviewRepository reviews, ProductClient products, Clock clock,
+                             ReviewStatsWriter stats) {
         this.processed = processed;
         this.eligibilities = eligibilities;
         this.reviews = reviews;
         this.products = products;
         this.clock = clock;
+        this.stats = stats;
     }
 
     /** 줄마다 상품 정보를 product에서 받아 작성 자격을 만든다. 이미 있는 줄은 넘어간다. */
@@ -66,10 +70,25 @@ public class OrderEventHandler {
                     .orElseThrow(() -> new EligibilityNotFoundException(line.orderLineId()));
             eligibility.cancel(line.cancelledQuantity());
             if (eligibility.remainingQuantity() == 0) {
-                reviews.hideByOrderLineId(line.orderLineId());
+                hide(line.orderLineId());
             }
         }
         return true;
+    }
+
+    /**
+     * 후기 행을 잠그고 숨긴다. 이미 숨겼거나 지운 후기는 합계에서 다시 빼지 않는다.
+     * hideByOrderLineId는 영속성 컨텍스트를 비우므로 값을 먼저 꺼내 둔다.
+     */
+    private void hide(long orderLineId) {
+        reviews.findByOrderLineIdForUpdate(orderLineId)
+                .filter(review -> !review.isHidden())
+                .ifPresent(review -> {
+                    long productId = review.getProductId();
+                    int rating = review.getRating();
+                    reviews.hideByOrderLineId(orderLineId);
+                    stats.apply(productId, -1, -rating);
+                });
     }
 
     private boolean firstTime(UUID eventId) {
