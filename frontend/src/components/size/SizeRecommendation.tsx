@@ -233,7 +233,7 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
           >
             바꾸기
             {/* eslint-disable-next-line @next/next/no-img-element -- 피그마 아이콘(icon/chevron-right) */}
-            <img src="/icons/chevron-right.svg" alt="" width={12} height={12} />
+            <img src="/icons/chevron-right-white.svg" alt="" width={12} height={12} />
           </button>
         )}
       </div>
