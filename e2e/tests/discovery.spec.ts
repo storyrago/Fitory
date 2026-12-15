@@ -95,7 +95,8 @@ test('찜하면 찜 수가 오르고 찜 목록과 찜 많은순에 나온다', 
   await expect(heart).toHaveAttribute('aria-pressed', 'false');
   await heart.click();
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
-  await expect(heart).toHaveText(`♥ ${(target.wishCount + 1).toLocaleString('ko-KR')}`);
+  // 상세의 찜은 하트 아이콘 상자라 찜 수만 글자로 보인다
+  await expect(heart).toHaveText((target.wishCount + 1).toLocaleString('ko-KR'));
 
   try {
     await page.goto('/mypage');

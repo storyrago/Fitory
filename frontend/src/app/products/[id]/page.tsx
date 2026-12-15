@@ -43,11 +43,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const detailImages = product.images.filter((i) => i.type === 'DETAIL');
   const { items, sizes } = product.sizeChart;
 
-  const wish = (
-    <div className="flex size-14 shrink-0 items-center justify-center rounded-[10px] border border-hairline text-micro text-muted">
-      <WishButton productId={product.id} wished={product.wished} wishCount={product.wishCount} />
-    </div>
-  );
+  const wish = <WishButton productId={product.id} wished={product.wished} wishCount={product.wishCount} variant="box" />;
 
   return (
     <main>
