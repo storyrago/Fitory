@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Checkbox } from '@/components/form/Checkbox';
 import { redirectToLoginIfExpired, request } from '@/lib/client-api';
 import {
   categoryLabel,
@@ -81,35 +82,37 @@ export default function GarmentChecklist({ category, onChanged, fitFeedback = fa
 
   if (garments === null) {
     return error ? (
-      <p className="form-error" role="alert">
+      <p className="text-caption text-danger" role="alert">
         {error}
       </p>
     ) : (
-      <p className="muted">불러오는 중입니다.</p>
+      <p className="text-small text-muted">불러오는 중입니다.</p>
     );
   }
   if (garments.length === 0) {
-    return <p className="muted">{categoryLabel(category)} 구매 기록이 없습니다.</p>;
+    return <p className="text-small text-muted">{categoryLabel(category)} 구매 기록이 없습니다.</p>;
   }
   return (
     <>
       <ul className="garment-list" aria-label={`${categoryLabel(category)} 기준 옷`}>
         {garments.map((g) => (
-          <li key={g.id}>
-            <label>
-              <input type="checkbox" id={`garment-${g.id}`} checked={g.included}
-                     onChange={(e) => toggle(g, e.target.checked)} />
-              {garmentLabel(g)}
-            </label>
-            <span className="muted">
-              {' '}
-              · {fitLabel(category, g.fit)} · {g.purchasedAt.slice(0, 10)} 구매
-            </span>
+          <li key={g.id} className="flex items-center gap-3 border-b border-hairline py-3.5">
+            <Checkbox id={`garment-${g.id}`} checked={g.included} onChange={(e) => toggle(g, e.target.checked)} />
+            <p className="min-w-0 flex-1 text-small">
+              <label htmlFor={`garment-${g.id}`} className="cursor-pointer">
+                {garmentLabel(g)}
+              </label>
+              <span className="text-muted">
+                {' '}
+                · {fitLabel(category, g.fit)} · {g.purchasedAt.slice(0, 10)} 구매
+              </span>
+            </p>
             {fitFeedback && (
-              <span className="choices fit-feedback" role="group" aria-label={`${garmentLabel(g)} 핏 표시`}>
+              <span className="flex shrink-0 gap-1.5" role="group" aria-label={`${garmentLabel(g)} 핏 표시`}>
                 {FIT_FEEDBACK_CHOICES.map((c) => (
                   <button key={c.value} type="button" aria-pressed={g.fitFeedback === c.value}
-                          onClick={() => mark(g, c.value)}>
+                          onClick={() => mark(g, c.value)}
+                          className="cursor-pointer rounded-md border border-hairline bg-white px-3 py-1.5 text-small aria-pressed:border-[1.5px] aria-pressed:border-brand aria-pressed:font-bold aria-pressed:text-brand">
                     {c.label}
                   </button>
                 ))}
@@ -119,7 +122,7 @@ export default function GarmentChecklist({ category, onChanged, fitFeedback = fa
         ))}
       </ul>
       {error && (
-        <p className="form-error" role="alert">
+        <p className="mt-2 text-caption text-danger" role="alert">
           {error}
         </p>
       )}

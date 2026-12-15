@@ -25,16 +25,18 @@ export default function LoginForm({ redirectTo }: { redirectTo: string }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate>
-      <Field label="이메일" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <Field label="비밀번호" name="password" type="password" value={password}
-             onChange={(e) => setPassword(e.target.value)} />
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-      <button type="submit" className={buttonClass('primary')} disabled={submitting}>
+    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+      <div className="flex flex-col gap-5">
+        <Field label="이메일" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field label="비밀번호" name="password" type="password" value={password}
+               onChange={(e) => setPassword(e.target.value)} />
+        {error && (
+          <p className="text-caption text-danger" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+      <button type="submit" className={buttonClass('primary', 'w-full')} disabled={submitting}>
         로그인
       </button>
     </form>

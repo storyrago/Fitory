@@ -1,12 +1,13 @@
 import { notFound } from 'next/navigation';
 import ReviewForm from '@/components/review/ReviewForm';
+import { MyPageHeading, MyPageLayout } from '@/components/mypage/MyPageLayout';
 import { requireMember } from '@/lib/auth';
 import { ApiError, orderApi } from '@/lib/server-api';
 import type { OrderDetail } from '@/lib/types';
 
 const ID = /^\d{1,18}$/;
 
-/** 주문 상세의 [후기 쓰기]에서 온다. 줄이 그 주문에 없으면 404. 쓸 수 있는지는 저장할 때 서버가 본다. */
+/** 피그마 Review Write(40:5780). 주문 상세의 [후기 쓰기]에서 온다. 줄이 그 주문에 없으면 404. 쓸 수 있는지는 저장할 때 서버가 본다. */
 export default async function NewReviewPage({
   searchParams,
 }: {
@@ -31,10 +32,10 @@ export default async function NewReviewPage({
     notFound();
   }
   return (
-    <main>
-      <h1>후기 쓰기</h1>
+    <MyPageLayout active="reviews">
+      <MyPageHeading label="REVIEW" title="후기 쓰기" />
       <ReviewForm orderId={order.id} orderLineId={line.orderLineId}
                   label={`${line.brandName} ${line.productName} / ${line.sizeLabel}`} />
-    </main>
+    </MyPageLayout>
   );
 }

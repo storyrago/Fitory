@@ -129,71 +129,94 @@ export default function ReviewForm({ orderId, label, orderLineId, initial }: Pro
 
   const busy = phase !== 'idle';
   return (
-    <form className="form review-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <p>{label}</p>
+    <form className="flex w-[640px] flex-col gap-7" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <p className="border-y border-hairline py-4 text-body font-bold">{label}</p>
 
-      <div className="field">
-        <span id="rating-label">별점</span>
-        <span className="stars" role="group" aria-labelledby="rating-label">
+      <div className="flex flex-col gap-2">
+        <span id="rating-label" className="text-small font-bold">별점</span>
+        {/* 피그마는 별 다섯 개를 한 그림으로 내보내 버튼마다 나눌 수 없다. 같은 크기·색의 별 글자로 그린다 */}
+        <span className="flex gap-2" role="group" aria-labelledby="rating-label">
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} type="button" aria-label={`별점 ${n}점`} aria-pressed={rating === n}
-                    className={n <= rating ? 'on' : undefined} onClick={() => setRating(n)}>
-              ★
+                    className={[n <= rating ? 'on' : '', 'size-9 cursor-pointer text-[32px] leading-none text-brand'].join(' ')}
+                    onClick={() => setRating(n)}>
+              {n <= rating ? '★' : '☆'}
             </button>
           ))}
         </span>
-        {errors.rating && <p className="field-error">{errors.rating}</p>}
+        {errors.rating && <p className="text-caption text-danger">{errors.rating}</p>}
       </div>
 
-      <div className="field">
-        <label htmlFor="review-content">후기</label>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="review-content" className="text-small font-bold">후기</label>
         <textarea id="review-content" rows={6} value={content} maxLength={CONTENT_MAX + 200}
-                  onChange={(e) => setContent(e.target.value)} />
-        <p className="muted">{contentCount(content)} / {CONTENT_MAX}</p>
-        {errors.content && <p className="field-error">{errors.content}</p>}
+                  onChange={(e) => setContent(e.target.value)}
+                  className="h-40 resize-none rounded-md border border-hairline bg-white px-4 pt-3.5 text-body focus:border-brand focus:outline-none" />
+        <p className="text-caption text-muted">{contentCount(content)} / {CONTENT_MAX}</p>
+        {errors.content && <p className="text-caption text-danger">{errors.content}</p>}
       </div>
 
-      <div className="field">
-        <span id="fit-label">핏 (고르지 않아도 돼요)</span>
-        <span className="choices" role="group" aria-labelledby="fit-label">
+      <div className="flex flex-col gap-2">
+        <span id="fit-label" className="text-small font-bold">핏 (고르지 않아도 돼요)</span>
+        <span className="flex gap-2" role="group" aria-labelledby="fit-label">
           {FIT_FEEDBACK_CHOICES.map((c) => (
             <button key={c.value} type="button" aria-pressed={fit === c.value}
-                    onClick={() => setFit(nextFitFeedback(fit, c.value))}>
+                    onClick={() => setFit(nextFitFeedback(fit, c.value))}
+                    className="cursor-pointer rounded-md border border-hairline bg-white px-[18px] py-2.5 text-small aria-pressed:border-[1.5px] aria-pressed:border-brand aria-pressed:font-bold aria-pressed:text-brand">
               {c.label}
             </button>
           ))}
         </span>
       </div>
 
-      <div className="field">
-        <label htmlFor="review-photos">사진 (최대 {MAX_PHOTOS}장, 한 장에 5MB까지)</label>
+      <div className="group flex flex-col gap-2">
+        <label htmlFor="review-photos" className="text-small font-bold">
+          사진 (최대 {MAX_PHOTOS}장, 한 장에 5MB까지)
+        </label>
         <input id="review-photos" ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple
-               disabled={busy || photos.length >= MAX_PHOTOS} onChange={(e) => addFiles(e.target.files)} />
-        <ul className="photo-previews" aria-label="고른 사진">
-          {photos.map((p, i) => (
-            <li key={p.id}>
-              <img src={p.url} alt={`사진 ${i + 1}`} />
-              <button type="button" className="link-button" disabled={busy}
-                      onClick={() => setPhotos(photos.filter((x) => x.id !== p.id))}>
-                빼기
-              </button>
-            </li>
-          ))}
-        </ul>
-        {errors.photoKeys && <p className="field-error">{errors.photoKeys}</p>}
+               className="sr-only" disabled={busy || photos.length >= MAX_PHOTOS}
+               onChange={(e) => addFiles(e.target.files)} />
+        <div className="flex items-start gap-3">
+          <ul className="flex gap-3" aria-label="고른 사진">
+            {photos.map((p, i) => (
+              <li key={p.id} className="flex flex-col items-center gap-1.5">
+                <img src={p.url} alt={`사진 ${i + 1}`} className="size-24 rounded-md bg-surface object-cover" />
+                <button type="button" className="cursor-pointer text-caption text-muted underline" disabled={busy}
+                        onClick={() => setPhotos(photos.filter((x) => x.id !== p.id))}>
+                  빼기
+                </button>
+              </li>
+            ))}
+          </ul>
+          {photos.length < MAX_PHOTOS && (
+            <label htmlFor="review-photos"
+                   className={[
+                     'flex size-24 items-center justify-center rounded-md border-[1.5px] border-dashed border-hairline',
+                     'group-has-[input:focus-visible]:outline-2 group-has-[input:focus-visible]:outline-brand',
+                     busy ? 'cursor-not-allowed opacity-40' : 'cursor-pointer',
+                   ].join(' ')}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- 고정 크기 SVG라 최적화가 필요 없다 */}
+              <img src="/icons/plus.svg" alt="" width={24} height={24} />
+            </label>
+          )}
+        </div>
+        {errors.photoKeys && <p className="text-caption text-danger">{errors.photoKeys}</p>}
       </div>
 
-      {phase === 'uploading' && <p role="status">사진 올리는 중</p>}
+      {phase === 'uploading' && <p role="status" className="text-small text-muted">사진 올리는 중</p>}
       {formError && (
-        <p className="form-error" role="alert">
+        <p className="text-caption text-danger" role="alert">
           {formError}
         </p>
       )}
-      <div className="form-actions">
-        <button type="submit" className={buttonClass('primary')} disabled={busy}>
+      <div className="flex gap-2">
+        <button type="submit" className={buttonClass('primary', 'w-60')} disabled={busy}>
           저장
         </button>
-        {initial && <DeleteReviewButton reviewId={initial.id} after={`/mypage/orders/${orderId}`} />}
+        {initial && (
+          <DeleteReviewButton reviewId={initial.id} after={`/mypage/orders/${orderId}`}
+                              className={buttonClass('outline', 'w-60')} />
+        )}
       </div>
     </form>
   );

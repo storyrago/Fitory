@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { Checkbox } from '@/components/form/Checkbox';
 import { Field } from '@/components/ui/Field';
 import { fieldErrors, request } from '@/lib/client-api';
 import { safeRedirect } from '@/lib/redirect';
@@ -78,55 +79,75 @@ export default function SignupPage() {
   const mismatch = form.passwordConfirm !== '' && form.password !== form.passwordConfirm;
 
   return (
-    <main className="form">
-      <h1>회원가입</h1>
-      <form onSubmit={submit} noValidate>
-        <div className="field-row">
-          <Field label="이메일" name="email" type="email" value={form.email}
-                 onChange={(e) => change('email', e.target.value)} error={errors.email} />
-          <button type="button" className={buttonClass('outline')} onClick={checkEmail} disabled={form.email === ''}>
-            중복 확인
-          </button>
+    <main className="mx-auto flex w-[440px] flex-col gap-6 pt-14 pb-20">
+      <div className="flex flex-col gap-2">
+        <p aria-hidden="true" className="font-display text-[40px] leading-normal font-black text-brand">
+          SIGN UP
+        </p>
+        <h1 className="text-display font-bold">회원가입</h1>
+      </div>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <Field label="이메일" name="email" type="email" value={form.email}
+                       onChange={(e) => change('email', e.target.value)} error={errors.email} />
+              </div>
+              <button type="button" className={buttonClass('outline', 'w-[120px] shrink-0')} onClick={checkEmail}
+                      disabled={form.email === ''}>
+                중복 확인
+              </button>
+            </div>
+            {availability === 'available' && <p className="text-small text-positive">사용할 수 있는 이메일입니다.</p>}
+            {availability === 'taken' && <p className="text-small text-danger">이미 가입된 이메일입니다.</p>}
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <Field label="비밀번호" name="password" type="password" value={form.password}
+                   onChange={(e) => change('password', e.target.value)} error={errors.password} />
+            <ul className="flex flex-col gap-1">
+              {PASSWORD_RULES.map((rule) => {
+                const ok = rule.test(form.password);
+                return (
+                  <li key={rule.label}
+                      className={[ok ? 'ok text-positive' : 'text-muted', 'flex items-center gap-1.5 text-caption'].join(' ')}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 고정 크기 SVG라 최적화가 필요 없다 */}
+                    <img src={ok ? '/icons/check-ok.svg' : '/icons/check-off.svg'} alt="" width={14} height={14} />
+                    {rule.label}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <Field label="비밀번호 확인" name="passwordConfirm" type="password" value={form.passwordConfirm}
+                 onChange={(e) => change('passwordConfirm', e.target.value)}
+                 error={mismatch ? '비밀번호가 일치하지 않습니다.' : undefined} />
+          <Field label="이름" name="name" value={form.name}
+                 onChange={(e) => change('name', e.target.value)} error={errors.name} />
+          <Field label="휴대폰 번호" name="phone" type="tel" placeholder="숫자만 입력" value={form.phone}
+                 onChange={(e) => change('phone', e.target.value)} error={errors.phone} />
         </div>
-        {availability === 'available' && <p className="field-ok">사용할 수 있는 이메일입니다.</p>}
-        {availability === 'taken' && <p className="field-error">이미 가입된 이메일입니다.</p>}
 
-        <Field label="비밀번호" name="password" type="password" value={form.password}
-               onChange={(e) => change('password', e.target.value)} error={errors.password} />
-        <ul className="rules">
-          {PASSWORD_RULES.map((rule) => (
-            <li key={rule.label} className={rule.test(form.password) ? 'ok' : undefined}>
-              {rule.label}
-            </li>
-          ))}
-        </ul>
-
-        <Field label="비밀번호 확인" name="passwordConfirm" type="password" value={form.passwordConfirm}
-               onChange={(e) => change('passwordConfirm', e.target.value)}
-               error={mismatch ? '비밀번호가 일치하지 않습니다.' : undefined} />
-        <Field label="이름" name="name" value={form.name}
-               onChange={(e) => change('name', e.target.value)} error={errors.name} />
-        <Field label="휴대폰 번호" name="phone" type="tel" placeholder="숫자만 입력" value={form.phone}
-               onChange={(e) => change('phone', e.target.value)} error={errors.phone} />
-
-        <div className="field">
-          <label>
-            <input type="checkbox" checked={termsAgreed} onChange={(e) => setTermsAgreed(e.target.checked)} />{' '}
+        <div className="flex flex-col gap-2">
+          <label className="inline-flex cursor-pointer items-center gap-2 self-start text-small">
+            <Checkbox checked={termsAgreed} onChange={(e) => setTermsAgreed(e.target.checked)} />
             약관에 동의합니다
           </label>
           {errors.termsAgreed && (
-            <p className="field-error" role="alert">
+            <p className="text-caption text-danger" role="alert">
               {errors.termsAgreed}
             </p>
           )}
         </div>
 
         {formError && (
-          <p className="form-error" role="alert">
+          <p className="text-caption text-danger" role="alert">
             {formError}
           </p>
         )}
-        <button type="submit" className={buttonClass('primary')} disabled={submitting}>
+        <button type="submit" className={buttonClass('primary', 'w-full')} disabled={submitting}>
           가입하기
         </button>
       </form>
