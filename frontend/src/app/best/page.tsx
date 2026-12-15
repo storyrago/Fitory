@@ -1,8 +1,12 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import LinkPills from '@/components/browse/LinkPills';
+import LinkTabs from '@/components/browse/LinkTabs';
+import Notice from '@/components/browse/Notice';
+import PageTitle from '@/components/browse/PageTitle';
+import Pagination from '@/components/Pagination';
 import ProductCard from '@/components/ProductCard';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { CATEGORIES, isCategory } from '@/lib/categories';
-import { pageWindow } from '@/lib/query';
 import { bestHref, ratingText, RETRY_TEXT, type BestPage } from '@/lib/ranking';
 import { ApiError, productApi, rankingApi } from '@/lib/server-api';
 import type { Category } from '@/lib/types';
@@ -54,70 +58,60 @@ export default async function BestPageView({ searchParams }: { searchParams: Pro
 
   return (
     <main>
-      <h1>베스트</h1>
-      <p className="description">최근 30일 동안 많이 팔린 상품이에요.</p>
+      <PageTitle label="BEST" title="베스트" subtitle="최근 30일 동안 많이 팔린 상품이에요." />
 
-      <nav aria-label="베스트 카테고리" className="chips">
-        <Link href={bestHref({})} aria-current={category ? undefined : 'true'}>
-          전체
-        </Link>
-        {CATEGORIES.map((c) => (
-          <Link key={c.code} href={bestHref({ category: c.code })} aria-current={category === c.code ? 'true' : undefined}>
-            {c.name}
-          </Link>
-        ))}
-      </nav>
+      <div className="flex flex-col gap-4 pt-6">
+        <LinkTabs
+          label="베스트 카테고리"
+          items={[
+            { href: bestHref({}), label: '전체', active: !category },
+            ...CATEGORIES.map((c) => ({
+              href: bestHref({ category: c.code }),
+              label: c.name,
+              active: category === c.code,
+            })),
+          ]}
+        />
+        {category && subTypes.length > 0 && (
+          <LinkPills
+            label="세부 유형"
+            items={[
+              { href: bestHref({ category }), label: '전체', active: !sp.subType },
+              ...subTypes.map((s) => ({
+                href: bestHref({ category, subType: s.code }),
+                label: s.name,
+                active: sp.subType === s.code,
+              })),
+            ]}
+          />
+        )}
+      </div>
 
-      {category && subTypes.length > 0 && (
-        <nav aria-label="세부 유형" className="chips">
-          <Link href={bestHref({ category })} aria-current={sp.subType ? undefined : 'true'}>
-            전체
-          </Link>
-          {subTypes.map((s) => (
-            <Link
-              key={s.code}
-              href={bestHref({ category, subType: s.code })}
-              aria-current={sp.subType === s.code ? 'true' : undefined}
-            >
-              {s.name}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <div className="pt-6">
+        {best === null ? (
+          <Notice>{RETRY_TEXT}</Notice>
+        ) : best.items.length === 0 ? (
+          <EmptyState illustration="star" message="상품이 없습니다." />
+        ) : (
+          <ul className="grid grid-cols-5 gap-x-[15px] gap-y-10">
+            {best.items.map((item) => (
+              <ProductCard
+                key={item.product.id}
+                product={item.product}
+                rank={item.rank}
+                rating={ratingText(item.averageRating, item.reviewCount)}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
 
-      {best === null ? (
-        <p className="notice">{RETRY_TEXT}</p>
-      ) : best.items.length === 0 ? (
-        <p className="notice">상품이 없습니다.</p>
-      ) : (
-        <ul className="grid">
-          {best.items.map((item) => (
-            <ProductCard
-              key={item.product.id}
-              product={item.product}
-              rank={item.rank}
-              rating={ratingText(item.averageRating, item.reviewCount)}
-            />
-          ))}
-        </ul>
-      )}
-
-      {best !== null && best.totalPages > 1 && (
-        <nav aria-label="페이지" className="pagination">
-          {page > 1 && <Link href={bestHref({ category, subType: sp.subType, page: page - 1 })}>이전</Link>}
-          {pageWindow(page, best.totalPages).map((n) => (
-            <Link
-              key={n}
-              href={bestHref({ category, subType: sp.subType, page: n })}
-              aria-current={n === page ? 'page' : undefined}
-            >
-              {n}
-            </Link>
-          ))}
-          {page < best.totalPages && (
-            <Link href={bestHref({ category, subType: sp.subType, page: page + 1 })}>다음</Link>
-          )}
-        </nav>
+      {best !== null && (
+        <Pagination
+          page={page}
+          totalPages={best.totalPages}
+          href={(n) => bestHref({ category, subType: sp.subType, page: n })}
+        />
       )}
     </main>
   );
