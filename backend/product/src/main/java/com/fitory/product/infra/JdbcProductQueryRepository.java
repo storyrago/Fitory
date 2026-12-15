@@ -3,11 +3,14 @@ package com.fitory.product.infra;
 import com.fitory.product.domain.BusinessTime;
 import com.fitory.product.domain.Category;
 import com.fitory.product.domain.ProductFilter;
+import com.fitory.product.domain.ProductListItem;
 import com.fitory.product.domain.ProductQueryRepository;
 import com.fitory.product.domain.ProductSalesStat;
 import com.fitory.product.domain.ProductSort;
 import com.fitory.product.domain.ProductSummary;
+import com.fitory.product.domain.RatingBaseline;
 import com.fitory.product.domain.SalesWindow;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -38,6 +41,31 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
     /** 카드 조회용. 뒤에 WHERE부터 붙인다. */
     private static final String SUMMARY_SELECT = SUMMARY_COLUMNS + BASE_FROM + "\n";
 
+    /** 목록 카드. 카드 조회(SUMMARY_COLUMNS)에 브랜드 번호, 상태, 별점 사본을 더한다. */
+    private static final String LIST_COLUMNS = """
+            SELECT p.id, p.brand_id, b.name AS brand_name, p.name, p.list_price, p.discount_rate, p.sale_price,
+                   p.status,
+                   (SELECT i.path FROM product_images i
+                     WHERE i.product_id = p.id AND i.type = 'MAIN'
+                     ORDER BY i.sort_order LIMIT 1) AS main_image,
+                   NOT EXISTS (SELECT 1 FROM product_variants v
+                                 JOIN stocks s ON s.variant_id = v.id
+                                WHERE v.product_id = p.id AND s.quantity > 0) AS sold_out,
+                   coalesce(rs.review_count, 0) AS review_count,
+                   CASE WHEN rs.review_count > 0 THEN round(rs.rating_sum::numeric / rs.review_count, 1) END
+                       AS rating_average
+            """;
+
+    private static final String LIST_FROM = BASE_FROM + " LEFT JOIN product_review_stats rs ON rs.product_id = p.id";
+
+    private static final RowMapper<ProductListItem> LIST_ITEM = (rs, rowNum) -> {
+        BigDecimal rating = rs.getBigDecimal("rating_average");
+        return new ProductListItem(rs.getLong("id"), rs.getLong("brand_id"), rs.getString("brand_name"),
+                rs.getString("name"), rs.getString("main_image"), rs.getInt("list_price"),
+                rs.getInt("discount_rate"), rs.getInt("sale_price"), rs.getBoolean("sold_out"),
+                rs.getString("status"), rating == null ? null : rating.doubleValue(), rs.getInt("review_count"));
+    };
+
     private static final RowMapper<ProductSummary> SUMMARY = (rs, rowNum) -> new ProductSummary(rs.getLong("id"),
             rs.getString("brand_name"), rs.getString("name"), rs.getString("main_image"), rs.getInt("list_price"),
             rs.getInt("discount_rate"), rs.getInt("sale_price"), rs.getBoolean("sold_out"));
@@ -57,8 +85,9 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
     }
 
     @Override
-    public List<ProductSummary> findPage(ProductFilter filter, ProductSort sort, int limit, long offset) {
-        String sql = SUMMARY_COLUMNS + from(filter) + " WHERE %s ORDER BY %s LIMIT :limit OFFSET :offset"
+    public List<ProductListItem> findPage(ProductFilter filter, ProductSort sort, RatingBaseline baseline, int limit,
+                                          long offset) {
+        String sql = LIST_COLUMNS + from(filter) + " WHERE %s ORDER BY %s LIMIT :limit OFFSET :offset"
                 .formatted(where(filter), orderBy(sort));
         JdbcClient.StatementSpec spec = bind(jdbc.sql(sql), filter)
                 .param("limit", limit)
@@ -67,7 +96,10 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
             LocalDate today = BusinessTime.today(clock);
             spec = spec.param("salesFrom", SalesWindow.from(today)).param("salesTo", today);
         }
-        return spec.query(SUMMARY).list();
+        if (sort == ProductSort.RATING_DESC) {
+            spec = spec.param("priorMean", baseline.averageRating()).param("priorCount", baseline.priorCount());
+        }
+        return spec.query(LIST_ITEM).list();
     }
 
     @Override
@@ -96,9 +128,9 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
                 .list();
     }
 
-    /** 검색할 때만 문서 테이블을 붙인다. 문서가 없는 상품은 검색 결과에서 빠진다. */
+    /** 별점 사본은 늘 붙이고, 검색할 때만 문서 테이블을 붙인다. 문서가 없는 상품은 검색 결과에서 빠진다. */
     private static String from(ProductFilter filter) {
-        return filter.hasQuery() ? BASE_FROM + " JOIN product_search ps ON ps.product_id = p.id" : BASE_FROM;
+        return filter.hasQuery() ? LIST_FROM + " JOIN product_search ps ON ps.product_id = p.id" : LIST_FROM;
     }
 
     private static String where(ProductFilter filter) {
@@ -145,6 +177,10 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
                     (SELECT coalesce(sum(d.quantity), 0) FROM variant_daily_sales d
                        JOIN product_variants v ON v.id = d.variant_id
                       WHERE v.product_id = p.id AND d.sale_date BETWEEN :salesFrom AND :salesTo) DESC, p.id ASC""";
+            case RATING_DESC -> """
+                    (coalesce(rs.rating_sum, 0) + :priorMean * :priorCount)
+                        / (coalesce(rs.review_count, 0) + :priorCount) DESC,
+                    coalesce(rs.review_count, 0) DESC, p.id ASC""";
             case RELEVANCE -> "ts_rank(ps.document, to_tsquery('simple', :query)) DESC, p.created_at DESC, p.id DESC";
         };
     }

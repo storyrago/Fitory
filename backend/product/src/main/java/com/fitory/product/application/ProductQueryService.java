@@ -4,12 +4,13 @@ import com.fitory.product.domain.Category;
 import com.fitory.product.domain.CodeTable;
 import com.fitory.product.domain.Product;
 import com.fitory.product.domain.ProductFilter;
+import com.fitory.product.domain.ProductListItem;
 import com.fitory.product.domain.ProductMaterial;
 import com.fitory.product.domain.ProductQueryRepository;
 import com.fitory.product.domain.ProductRepository;
 import com.fitory.product.domain.ProductSort;
-import com.fitory.product.domain.ProductSummary;
 import com.fitory.product.domain.ProductVariant;
+import com.fitory.product.domain.RatingBaseline;
 import com.fitory.product.domain.SearchQuery;
 import com.fitory.product.domain.Season;
 import com.fitory.product.domain.StockRepository;
@@ -30,13 +31,15 @@ public class ProductQueryService {
     private final ProductRepository products;
     private final StockRepository stocks;
     private final CodeTable codes;
+    private final RatingBaselineService baselines;
 
     public ProductQueryService(ProductQueryRepository listQuery, ProductRepository products,
-                               StockRepository stocks, CodeTable codes) {
+                               StockRepository stocks, CodeTable codes, RatingBaselineService baselines) {
         this.listQuery = listQuery;
         this.products = products;
         this.stocks = stocks;
         this.codes = codes;
+        this.baselines = baselines;
     }
 
     public ProductListResult list(String category, String subType, String brandId, String q, String sort,
@@ -54,9 +57,10 @@ public class ProductQueryService {
         ProductFilter filter = new ProductFilter(c, subType, brand, query);
         long totalCount = listQuery.count(filter);
         int totalPages = (int) ((totalCount + PAGE_SIZE - 1) / PAGE_SIZE);
-        List<ProductSummary> items = p > totalPages
+        RatingBaseline baseline = s == ProductSort.RATING_DESC ? baselines.current() : RatingBaseline.DEFAULT;
+        List<ProductListItem> items = p > totalPages
                 ? List.of()
-                : listQuery.findPage(filter, s, PAGE_SIZE, (long) (p - 1) * PAGE_SIZE);
+                : listQuery.findPage(filter, s, baseline, PAGE_SIZE, (long) (p - 1) * PAGE_SIZE);
         return new ProductListResult(items, totalCount, totalPages, p);
     }
 

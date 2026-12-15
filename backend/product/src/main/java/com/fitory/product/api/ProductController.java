@@ -32,7 +32,7 @@ public class ProductController {
                            @Parameter(description = "세부 유형 코드. category와 함께만 쓴다") @RequestParam(required = false) String subType,
                            @Parameter(description = "브랜드 번호") @RequestParam(required = false) String brandId,
                            @Parameter(description = "검색어. 50자, 단어 5개까지. 단어마다 앞부분 일치, 모두 맞아야 한다") @RequestParam(required = false) String q,
-                           @Parameter(description = "latest, price_asc, price_desc, discount_desc, sales_desc, relevance(q가 있을 때만). 기본값은 q가 있으면 relevance, 없으면 latest") @RequestParam(required = false) String sort,
+                           @Parameter(description = "latest, price_asc, price_desc, discount_desc, sales_desc, rating_desc, relevance(q가 있을 때만). 기본값은 q가 있으면 relevance, 없으면 latest") @RequestParam(required = false) String sort,
                            @Parameter(description = "1 이상의 정수. 기본값 1") @RequestParam(required = false) String page) {
         return queryService.list(category, subType, brandId, q, sort, page);
     }

@@ -29,7 +29,7 @@ public abstract class IntegrationTest {
     void setUpBase() {
         // 코드 테이블(sub_types, sub_type_measurement_items)은 지우지 않는다
         jdbc.sql("""
-                TRUNCATE product_review_stats, product_search, variant_daily_sales, price_histories, product_seasons,
+                TRUNCATE product_rating_baseline, product_review_stats, product_search, variant_daily_sales, price_histories, product_seasons,
                          product_materials, stock_restoration_items, stock_restorations, stock_reservation_items,
                          stock_reservations, stocks, variant_measurements, product_variants, product_images,
                          products, brands
@@ -99,5 +99,11 @@ public abstract class IntegrationTest {
     protected void material(long productId, String fiber, int percent) {
         jdbc.sql("INSERT INTO product_materials (product_id, fiber, percent) VALUES (?, ?, ?)")
                 .params(productId, fiber, percent).update();
+    }
+
+    /** 별점 사본 한 줄을 직접 넣는다(버전 1). */
+    protected void reviewStats(long productId, int count, int ratingSum) {
+        jdbc.sql("INSERT INTO product_review_stats (product_id, review_count, rating_sum, version) VALUES (?, ?, ?, 1)")
+                .params(productId, count, ratingSum).update();
     }
 }

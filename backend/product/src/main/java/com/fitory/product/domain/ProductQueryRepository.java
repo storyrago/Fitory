@@ -9,7 +9,9 @@ public interface ProductQueryRepository {
 
     long count(ProductFilter filter);
 
-    List<ProductSummary> findPage(ProductFilter filter, ProductSort sort, int limit, long offset);
+    /** baseline은 RATING_DESC에서만 쓴다. */
+    List<ProductListItem> findPage(ProductFilter filter, ProductSort sort, RatingBaseline baseline, int limit,
+                                   long offset);
 
     /** 판매 중인 상품만, 번호순. 없는 번호는 빠진다. */
     List<ProductSummary> findOnSaleByIds(Collection<Long> ids);
