@@ -32,7 +32,21 @@ export type ProductSummary = {
   soldOut: boolean;
 };
 
-export type ProductList = { items: ProductSummary[]; totalCount: number; totalPages: number; page: number };
+/** 상품 목록·검색·브랜드·찜 목록의 카드. 별점은 후기가 없으면 null이다. */
+export type ProductListItem = ProductSummary & {
+  brandId: number;
+  status: 'ON_SALE' | 'STOPPED';
+  ratingAverage: number | null;
+  reviewCount: number;
+  wishCount: number;
+  wished: boolean;
+};
+
+export type ProductList = { items: ProductListItem[]; totalCount: number; totalPages: number; page: number };
+
+export type WishState = { wished: boolean; wishCount: number };
+
+export type Brand = { id: number; name: string };
 
 export type ProductDetail = {
   id: number;
@@ -62,6 +76,8 @@ export type ProductDetail = {
   hasLining: boolean | null;
   materials: Material[];
   seasons: Season[];
+  wishCount: number;
+  wished: boolean;
 };
 
 export type StockStatus = 'SOLD_OUT' | 'LOW' | 'AVAILABLE';

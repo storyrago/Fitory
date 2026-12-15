@@ -1,14 +1,31 @@
 package com.fitory.product.infra;
 
+import java.net.http.HttpClient;
 import java.time.Clock;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
 
 @Configuration
 public class BeanConfig {
 
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(1);
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(2);
+
     @Bean
     Clock clock() {
         return Clock.systemUTC();
+    }
+
+    /** member의 /internal/auth/public-key를 부른다. 연결 1초, 응답 2초 안에 끝나지 않으면 실패로 본다. */
+    @Bean
+    RestClient memberClient(@Value("${fitory.member-url}") String baseUrl) {
+        HttpClient http = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(http);
+        factory.setReadTimeout(READ_TIMEOUT);
+        return RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
     }
 }

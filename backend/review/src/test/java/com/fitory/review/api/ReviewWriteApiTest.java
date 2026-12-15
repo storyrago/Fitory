@@ -41,7 +41,8 @@ class ReviewWriteApiTest extends IntegrationTest {
     }
 
     private List<JsonNode> outboxPayloads() {
-        return jdbc.sql("SELECT payload::text FROM review_outbox ORDER BY created_at").query(String.class).list()
+        return jdbc.sql("SELECT payload::text FROM review_outbox WHERE type = 'REVIEW_FIT_MARKED' ORDER BY created_at")
+                .query(String.class).list()
                 .stream().map(mapper::readTree).toList();
     }
 
@@ -96,7 +97,8 @@ class ReviewWriteApiTest extends IntegrationTest {
         Instant updatedAt = jdbc.sql("SELECT updated_at FROM reviews WHERE id = ?").param(id)
                 .query(Timestamp.class).single().toInstant();
         assertThat(Instant.parse(e.get("markedAt").asString())).isEqualTo(updatedAt);
-        assertThat(jdbc.sql("SELECT aggregate_id FROM review_outbox").query(Long.class).single()).isEqualTo(line);
+        assertThat(jdbc.sql("SELECT aggregate_id FROM review_outbox WHERE type = 'REVIEW_FIT_MARKED'")
+                .query(Long.class).single()).isEqualTo(line);
     }
 
     @Test
