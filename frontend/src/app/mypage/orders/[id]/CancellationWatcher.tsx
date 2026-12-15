@@ -40,5 +40,5 @@ export default function CancellationWatcher({ orderId }: { orderId: number }) {
     };
   }, [orderId, router]);
 
-  return <p role="status">{slow ? '처리가 늦어지고 있습니다. 잠시 후 다시 확인해 주세요.' : '취소를 처리하고 있습니다.'}</p>;
+  return <p role="status" className="text-small text-muted">{slow ? '처리가 늦어지고 있습니다. 잠시 후 다시 확인해 주세요.' : '취소를 처리하고 있습니다.'}</p>;
 }

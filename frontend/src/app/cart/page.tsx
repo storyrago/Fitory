@@ -1,6 +1,7 @@
 import { requireMember } from '@/lib/auth';
 import { orderApi } from '@/lib/server-api';
 import type { Cart } from '@/lib/types';
+import { PageHeading } from '@/components/purchase/PageHeading';
 import CartView from './CartView';
 
 export default async function CartPage() {
@@ -13,13 +14,13 @@ export default async function CartPage() {
     cart = null;
   }
   return (
-    <main>
-      <h1>장바구니</h1>
+    <div className="flex flex-col gap-6">
+      <PageHeading label="CART" title="장바구니" />
       {cart ? (
         <CartView initial={cart.items} />
       ) : (
-        <p className="notice">장바구니를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.</p>
+        <p className="text-small text-danger">장바구니를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.</p>
       )}
-    </main>
+    </div>
   );
 }

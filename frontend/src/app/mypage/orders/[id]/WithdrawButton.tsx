@@ -23,15 +23,15 @@ export default function WithdrawButton({ orderId, cancellationId }: { orderId: n
   }
 
   return (
-    <>
-      <button type="button" className={buttonClass('outline')} onClick={withdraw} disabled={busy}>
+    <div className="mt-2 flex flex-col gap-2">
+      <button type="button" className={buttonClass('outline', 'w-[120px]')} onClick={withdraw} disabled={busy}>
         신청 철회
       </button>
       {error && (
-        <p className="form-error" role="alert">
+        <p className="text-small text-danger" role="alert">
           {error}
         </p>
       )}
-    </>
+    </div>
   );
 }

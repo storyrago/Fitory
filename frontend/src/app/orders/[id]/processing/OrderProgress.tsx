@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { request } from '@/lib/client-api';
 import { failureMessage } from '@/lib/order-status';
 import type { OrderDetail } from '@/lib/types';
@@ -41,24 +41,49 @@ export default function OrderProgress({ orderId }: { orderId: number }) {
 
   if (order?.status === 'CONFIRMED') {
     return (
-      <p role="status">
-        주문이 완료되었습니다. <Link href={`/mypage/orders/${orderId}`}>주문 상세 보기</Link>
-      </p>
+      <Status gauge="processing" message="주문이 완료되었습니다.">
+        <Link href={`/mypage/orders/${orderId}`} className={LINK}>
+          주문 상세 보기
+        </Link>
+      </Status>
     );
   }
   if (order?.status === 'FAILED') {
     return (
-      <p role="status">
-        {failureMessage(order.failureReason)} <Link href="/cart">장바구니로</Link>
-      </p>
+      <Status gauge="failed" message={failureMessage(order.failureReason)}>
+        <Link href="/cart" className={LINK}>
+          장바구니로
+        </Link>
+      </Status>
     );
   }
   if (slow) {
     return (
-      <p role="status">
-        처리가 늦어지고 있습니다. <Link href="/mypage/orders">주문내역</Link>에서 확인하세요.
-      </p>
+      <Status gauge="processing" message="처리가 늦어지고 있습니다.">
+        <p className="text-small font-bold">
+          <Link href="/mypage/orders" className={LINK}>
+            주문내역
+          </Link>
+          에서 확인하세요.
+        </p>
+      </Status>
     );
   }
-  return <p role="status">주문을 처리하고 있습니다.</p>;
+  return <Status gauge="processing" message="주문을 처리하고 있습니다." />;
+}
+
+const LINK = 'text-small font-bold text-brand underline';
+
+/** 피그마 Order Processing(40:7624)의 줄자 게이지와 문구. 실패하면 게이지가 회색이다(40:7737). */
+function Status({ gauge, message, children }: { gauge: 'processing' | 'failed'; message: string; children?: ReactNode }) {
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- 고정 크기 SVG */}
+      <img src={`/illustrations/gauge-${gauge}.svg`} alt="" width={400} height={72} />
+      <div role="status" className="flex flex-col items-center gap-3 text-center">
+        <p className="text-title font-bold">{message}</p>
+        {children}
+      </div>
+    </>
+  );
 }

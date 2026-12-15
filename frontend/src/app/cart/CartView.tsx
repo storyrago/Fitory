@@ -6,6 +6,9 @@ import { redirectToLoginIfExpired, request, type ApiResult } from '@/lib/client-
 import { won } from '@/lib/format';
 import type { Cart, CartLine } from '@/lib/types';
 import { buttonClass } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { SelectBox } from '@/components/purchase/SelectBox';
+import { SoldOutBadge } from '@/components/purchase/StockBadge';
 
 const BASE = '/api/carts/me';
 
@@ -50,29 +53,43 @@ export default function CartView({ initial }: { initial: CartLine[] }) {
   }
 
   if (lines.length === 0) {
-    return <p>장바구니가 비어 있습니다.</p>;
+    return <EmptyState illustration="hanger" message="장바구니가 비어 있습니다." />;
   }
 
   return (
-    <>
-      <ul className="address-list" aria-label="장바구니">
+    <div className="flex flex-col items-end gap-8 pb-20">
+      <ul className="w-full" aria-label="장바구니">
         {lines.map((l) => (
-          <li key={l.id}>
-            <label>
-              <input
-                type="checkbox"
-                checked={l.available && checked.has(l.id)}
-                disabled={!l.available}
-                onChange={() => toggle(l.id)}
-              />
-              {l.productName ? `${l.brandName} ${l.productName} / ${l.sizeLabel}` : '판매가 끝난 상품'}
+          <li key={l.id} className="flex items-center gap-4 border-b border-hairline py-6">
+            <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 has-disabled:cursor-default">
+              <span className="relative inline-flex size-5 shrink-0">
+                <input
+                  type="checkbox"
+                  className="peer size-5 cursor-pointer appearance-none rounded-sm border border-hairline bg-white checked:border-ink checked:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:bg-surface"
+                  checked={l.available && checked.has(l.id)}
+                  disabled={!l.available}
+                  onChange={() => toggle(l.id)}
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element -- 고정 크기 아이콘 */}
+                <img
+                  src="/icons/check.svg"
+                  alt=""
+                  width={20}
+                  height={20}
+                  className="pointer-events-none absolute inset-0 hidden peer-checked:block"
+                />
+              </span>
+              <span className={l.available ? 'text-ink' : 'text-subtle'}>
+                {l.productName ? `${l.brandName} ${l.productName} / ${l.sizeLabel}` : '판매가 끝난 상품'}
+              </span>
             </label>
-            {l.stockStatus === 'SOLD_OUT' && <span className="tag">품절</span>}
-            {l.lineAmount !== null && <p>{won(l.lineAmount)}</p>}
-            <div className="actions">
-              <label>
+            {l.stockStatus === 'SOLD_OUT' && <SoldOutBadge />}
+            {l.lineAmount !== null && <p className="font-bold">{won(l.lineAmount)}</p>}
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-2 text-small text-muted">
                 수량
-                <select
+                <SelectBox
+                  size="sm"
                   value={l.quantity}
                   onChange={async (e) =>
                     apply(await request('PATCH', `${BASE}/items/${l.id}`, { quantity: Number(e.target.value) }))
@@ -83,11 +100,11 @@ export default function CartView({ initial }: { initial: CartLine[] }) {
                       {n}
                     </option>
                   ))}
-                </select>
+                </SelectBox>
               </label>
               <button
                 type="button"
-                className={buttonClass('outline')}
+                className={buttonClass('outline', 'h-9! w-[72px]')}
                 onClick={async () => apply(await request('DELETE', `${BASE}/items/${l.id}`))}
               >
                 삭제
@@ -96,10 +113,10 @@ export default function CartView({ initial }: { initial: CartLine[] }) {
           </li>
         ))}
       </ul>
-      {error && <p className="field-error">{error}</p>}
-      <button type="button" className={buttonClass('primary')} onClick={order}>
+      {error && <p className="text-small text-danger">{error}</p>}
+      <button type="button" className={buttonClass('primary', 'h-14! w-[280px]')} onClick={order}>
         선택 상품 주문하기
       </button>
-    </>
+    </div>
   );
 }

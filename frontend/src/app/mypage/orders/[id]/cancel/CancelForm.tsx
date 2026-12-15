@@ -7,6 +7,7 @@ import { redirectToLoginIfExpired, request } from '@/lib/client-api';
 import { won } from '@/lib/format';
 import type { CancelReason, OrderDetail, RefundQuote } from '@/lib/types';
 import { buttonClass } from '@/components/ui/Button';
+import { SelectBox } from '@/components/purchase/SelectBox';
 
 export default function CancelForm({ order }: { order: OrderDetail }) {
   const [quantities, setQuantities] = useState<Record<number, number>>({});
@@ -64,15 +65,21 @@ export default function CancelForm({ order }: { order: OrderDetail }) {
   }
 
   return (
-    <form onSubmit={submit} className="form">
-      <ul className="address-list" aria-label="취소할 상품">
+    <form onSubmit={submit} className="flex flex-col gap-10">
+      <ul className="border-t border-hairline" aria-label="취소할 상품">
         {order.lines
           .filter((l) => l.cancellableQuantity > 0)
           .map((l) => (
-            <li key={l.orderLineId}>
-              {l.brandName} {l.productName} / {l.sizeLabel} ({won(l.unitPrice)})
-              <p>
-                <select
+            <li key={l.orderLineId} className="flex items-center justify-between gap-6 border-b border-hairline py-5">
+              <div className="flex flex-col gap-1">
+                <p className="text-caption text-muted">{l.brandName}</p>
+                <p>
+                  {l.productName} / {l.sizeLabel} ({won(l.unitPrice)})
+                </p>
+              </div>
+              <p className="flex shrink-0 items-center gap-2.5 text-small text-muted">
+                <SelectBox
+                  className="w-[88px]"
                   aria-label={`${l.productName} 취소 수량`}
                   value={quantities[l.orderLineId] ?? 0}
                   onChange={(e) => setQuantities((prev) => ({ ...prev, [l.orderLineId]: Number(e.target.value) }))}
@@ -82,49 +89,68 @@ export default function CancelForm({ order }: { order: OrderDetail }) {
                       {n}
                     </option>
                   ))}
-                </select>{' '}
+                </SelectBox>
                 / 최대 {l.cancellableQuantity}개
               </p>
             </li>
           ))}
       </ul>
 
-      <div className="field">
-        <label htmlFor="reasonCode">취소 사유</label>
-        <select id="reasonCode" value={reasonCode} onChange={(e) => setReasonCode(e.target.value as CancelReason | '')}>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="reasonCode" className="text-small font-bold">
+          취소 사유
+        </label>
+        <SelectBox
+          id="reasonCode"
+          className="w-full"
+          value={reasonCode}
+          onChange={(e) => setReasonCode(e.target.value as CancelReason | '')}
+        >
           <option value="">선택해 주세요</option>
           {REASONS.map((r) => (
             <option key={r.code} value={r.code}>
               {r.label}
             </option>
           ))}
-        </select>
+        </SelectBox>
       </div>
       {reasonCode === 'OTHER' && (
-        <div className="field">
-          <label htmlFor="reasonDetail">사유 입력</label>
-          <textarea id="reasonDetail" maxLength={200} value={reasonDetail} onChange={(e) => setReasonDetail(e.target.value)} />
+        <div className="flex flex-col gap-2">
+          <label htmlFor="reasonDetail" className="text-small font-bold">
+            사유 입력
+          </label>
+          <textarea
+            id="reasonDetail"
+            maxLength={200}
+            value={reasonDetail}
+            onChange={(e) => setReasonDetail(e.target.value)}
+            className="min-h-[120px] rounded-md border border-hairline bg-white px-4 py-3.5 text-body focus:border-brand focus:outline-none"
+          />
         </div>
       )}
 
       {shownQuote && (
-        <section aria-label="환불 예정">
-          <p>취소 상품 금액 {won(shownQuote.cancelItemsAmount)}</p>
-          <p>
-            <strong>환불 예정액 {won(shownQuote.refundAmount)}</strong>
+        <section aria-label="환불 예정" className="flex flex-col border-t-2 border-brand pt-2">
+          <p className="py-3.5">취소 상품 금액 {won(shownQuote.cancelItemsAmount)}</p>
+          <p className="bg-lime px-4 py-3.5">
+            <strong className="text-title font-bold text-brand">환불 예정액 {won(shownQuote.refundAmount)}</strong>
           </p>
-          {shownQuote.shippingFeeDeducted && <p>{SHIPPING_DEDUCTED_NOTICE}</p>}
+          {shownQuote.shippingFeeDeducted && <p className="pt-3 text-small text-muted">{SHIPPING_DEDUCTED_NOTICE}</p>}
         </section>
       )}
       {error && (
-        <p className="form-error" role="alert">
+        <p className="text-small text-danger" role="alert">
           {error}
         </p>
       )}
-      <button type="submit" className={buttonClass('primary')} disabled={submitting}>
-        취소 신청하기
-      </button>{' '}
-      <Link href={`/mypage/orders/${order.id}`}>돌아가기</Link>
+      <div className="flex items-center gap-5">
+        <button type="submit" className={buttonClass('primary', 'h-14! w-60')} disabled={submitting}>
+          취소 신청하기
+        </button>
+        <Link href={`/mypage/orders/${order.id}`} className="text-small font-bold text-brand underline">
+          돌아가기
+        </Link>
+      </div>
     </form>
   );
 }
