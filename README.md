@@ -251,7 +251,7 @@ C = 전체 별점 평균, m = 후기가 있는 상품의 후기 수 중앙값 (�
 
 ### 데이터를 받는 방법
 
-- ranking은 5분마다 product(`/internal/products/stats`)와 review(`/internal/reviews/stats`)에서 판매량과 후기 통계를 통째로 받아 바꾼다. 시드 판매량은 주문 이벤트 없이 product에 바로 들어가 있어서, 이벤트로 세면 처음에 비거나 두 번 셀 수 있기 때문이다. 대신 최대 5분 늦다.
+- ranking은 5분마다 product(`/internal/products/stats`)와 review(`/internal/reviews/stats`)에서 판매량과 후기 통계를 통째로 받아 바꾼다. 시드 판매량은 주문 이벤트 없이 product에 바로 들어가 있어서, 이벤트로 세면 처음에 비거나 두 번 셀 수 있기 때문이다. 대신 최대 5분 늦다. 받지 못하면(product·review보다 먼저 떴을 때 등) 5분을 기다리지 않고 30초마다 다시 해 본다.
 - 둘 중 하나라도 받지 못하면 이전 데이터로 응답한다. review나 product가 내려가도 베스트는 마지막 데이터로 뜬다(카드는 product에서 받으므로 product가 내려가면 "잠시 후 다시 시도해 주세요").
 - 조회 기록은 상품 상세를 열 때 화면이 보내고, 구매 기록은 `order-events`의 확정·취소 이벤트로 쌓는다. 31일보다 오래된 기록은 매일 새벽 지운다.
 

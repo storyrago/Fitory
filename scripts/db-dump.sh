@@ -1,5 +1,5 @@
 #!/bin/bash
-# 서비스 DB 일곱 개를 data/dumps에, 상품 이미지를 data/images에 받는다.
+# 서비스 DB 일곱 개를 data/dumps에 받는다. 상품 이미지(data/images)는 저장소에 있고 nginx가 바로 내보내므로 받지 않는다.
 # Temporal DB는 받지 않는다(auto-setup이 만든다). 다시 만드는 방법은 README "데이터" 절.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,8 +18,3 @@ for db in $DBS; do
   docker compose exec -T postgres pg_dump -U postgres -Fc --no-owner --no-privileges "$db" > "data/dumps/$db.dump"
   echo "data/dumps/$db.dump $(wc -c < "data/dumps/$db.dump") bytes"
 done
-
-rm -rf data/images
-mkdir -p data/images
-docker compose cp product:/data/images/. data/images/
-echo "data/images $(find data/images -type f | wc -l) files"

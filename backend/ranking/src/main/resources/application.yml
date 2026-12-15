@@ -36,6 +36,8 @@ ranking:
     enabled: true
     # product와 review에서 통계를 받아 바꾸는 간격. 서버가 뜨면 바로 한 번 한다
     interval: 5m
+    # 받지 못했을 때(product·review보다 먼저 뜬 경우 등) 다시 해 보는 간격
+    retry-interval: 30s
   # 판매량, 관심 점수를 세는 기간(오늘 포함). product의 SalesWindow와 같아야 한다
   window-days: 30
   picks:
