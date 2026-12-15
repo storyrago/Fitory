@@ -19,6 +19,16 @@ import type { CategoryCode, Member, ProductDetail } from '@/lib/types';
 import GarmentChecklist from './GarmentChecklist';
 import SizeLadder from './SizeLadder';
 
+const NOTE = 'text-caption opacity-80';
+const LINK = 'font-bold underline underline-offset-4';
+
+function choiceClass(pressed: boolean): string {
+  return [
+    'h-9 cursor-pointer rounded-full px-4 text-small font-bold',
+    pressed ? 'bg-lime text-brand' : 'border border-white text-white',
+  ].join(' ');
+}
+
 type Props = {
   productId: number;
   category: CategoryCode;
@@ -107,36 +117,37 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
 
   function body() {
     if (state.kind === 'loading') {
-      return <p className="muted">추천을 계산하고 있습니다.</p>;
+      return <p className={NOTE}>추천을 계산하고 있습니다.</p>;
     }
     if (state.kind === 'error') {
-      return <p role="status">추천을 불러오지 못했습니다</p>;
+      return (
+        <p role="status" className="text-caption text-muted">
+          추천을 불러오지 못했습니다
+        </p>
+      );
     }
     const { rec, garments, crossGarments, memberName } = state;
     if (rec.status === 'LOGIN_REQUIRED') {
       return (
-        <p>
-          <Link href={`/login?redirect=${encodeURIComponent(here)}`}>로그인하면 추천</Link>
+        <p className="text-small">
+          <Link href={`/login?redirect=${encodeURIComponent(here)}`} className={LINK}>
+            로그인하면 추천
+          </Link>
         </p>
       );
     }
 
     const texts = cardTexts(rec, garments.length + crossGarments.length > 0, memberName);
-    const changeButton = texts.changeButton && (
-      <button type="button" className="link-button" aria-expanded={changing} onClick={() => setChanging((c) => !c)}>
-        바꾸기
-      </button>
-    );
 
     if (rec.status === 'NO_DATA') {
       return (
         <>
-          <p>
-            {texts.noData} {changeButton}
-          </p>
+          <p className="text-small">{texts.noData}</p>
           {texts.profileLink && (
-            <p>
-              <Link href={`/onboarding/size?next=${encodeURIComponent(here)}`}>평소 사이즈 입력하기</Link>
+            <p className="text-small">
+              <Link href={`/onboarding/size?next=${encodeURIComponent(here)}`} className={LINK}>
+                평소 사이즈 입력하기
+              </Link>
             </p>
           )}
         </>
@@ -153,17 +164,19 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
 
     return (
       <>
-        <p className="headline">
-          <strong>{texts.headline}</strong>
-          {texts.basis && ` · ${texts.basis}`} {changeButton}
+        <p className="headline flex flex-col items-start gap-3">
+          <strong className="rounded-full bg-lime px-[18px] py-1.5 text-[26px] font-black tracking-[-0.5px] text-brand">
+            {texts.headline}
+          </strong>
+          {texts.basis && <span className="text-small">{texts.basis}</span>}
         </p>
-        {texts.crossCategoryNote && <p className="muted size-limit">{texts.crossCategoryNote}</p>}
+        {texts.crossCategoryNote && <p className={`${NOTE} size-limit`}>{texts.crossCategoryNote}</p>}
         {rec.status === 'CLOSE' && (
-          <div className="choices" role="group" aria-label="근소할 때 고르기">
-            <button type="button" aria-pressed={rec.preference === 'SNUG'} onClick={() => choose('SNUG')}>
+          <div className="choices flex gap-2" role="group" aria-label="근소할 때 고르기">
+            <button type="button" className={choiceClass(rec.preference === 'SNUG')} aria-pressed={rec.preference === 'SNUG'} onClick={() => choose('SNUG')}>
               딱 맞게 {rec.sizes[0]}
             </button>
-            <button type="button" aria-pressed={rec.preference === 'ROOMY'} onClick={() => choose('ROOMY')}>
+            <button type="button" className={choiceClass(rec.preference === 'ROOMY')} aria-pressed={rec.preference === 'ROOMY'} onClick={() => choose('ROOMY')}>
               넉넉하게 {rec.sizes[1]}
             </button>
           </div>
@@ -171,8 +184,8 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
         {rec.ladder && <SizeLadder ladder={rec.ladder} highlighted={highlighted} category={category} />}
         {texts.differenceIntro && (
           <>
-            <p className="muted">{texts.differenceIntro}</p>
-            <ul className="differences">
+            <p className={NOTE}>{texts.differenceIntro}</p>
+            <ul className="differences flex flex-col gap-2 text-caption opacity-92">
               {rec.differences.map((d) => (
                 <li key={d.item}>{differenceText(d)}</li>
               ))}
@@ -180,13 +193,13 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
           </>
         )}
         {thighs.map((t) => (
-          <p key={t} className="muted">
+          <p key={t} className={NOTE}>
             {t}
           </p>
         ))}
-        {texts.missing && <p className="muted">{texts.missing}</p>}
+        {texts.missing && <p className={NOTE}>{texts.missing}</p>}
         {notes.map((n) => (
-          <p key={n} className="muted size-limit">
+          <p key={n} className={`${NOTE} size-limit`}>
             {n}
           </p>
         ))}
@@ -201,29 +214,50 @@ export default function SizeRecommendation({ productId, category, subType, sizeC
       : null;
 
   return (
-    <section className="size-card" aria-label="사이즈 추천">
-      <h2>사이즈 추천</h2>
+    <section
+      className={[
+        'size-card flex flex-col gap-3 rounded-2xl px-6',
+        // 피그마 일부 오류(40:10072): 불러오지 못하면 회색 상자에 안내만 가운데 둔다
+        state.kind === 'error' ? 'items-center bg-surface py-12 text-ink' : 'bg-brand py-[22px] text-white',
+      ].join(' ')}
+      aria-label="사이즈 추천"
+    >
+      <div className={state.kind === 'error' ? 'sr-only' : 'flex items-center justify-between'}>
+        <h2 className="text-small font-bold">사이즈 추천</h2>
+        {rec?.status !== 'LOGIN_REQUIRED' && texts?.changeButton && (
+          <button
+            type="button"
+            className="link-button inline-flex cursor-pointer items-center gap-0.5 text-caption"
+            aria-expanded={changing}
+            onClick={() => setChanging((c) => !c)}
+          >
+            바꾸기
+            {/* eslint-disable-next-line @next/next/no-img-element -- 피그마 아이콘(icon/chevron-right) */}
+            <img src="/icons/chevron-right-white.svg" alt="" width={12} height={12} />
+          </button>
+        )}
+      </div>
       {body()}
       {actionError && (
-        <p className="form-error" role="alert">
+        <p className="form-error rounded-md bg-white px-3 py-2 text-caption text-danger" role="alert">
           {actionError}
         </p>
       )}
       {changing && rec && texts?.changeButton && (
-        <div className="size-change">
+        <div className="size-change flex flex-col gap-2 rounded-md bg-white p-4 text-small text-ink">
           {texts.summary && rec.summary && (
-            <p className="muted">
+            <p className="text-caption text-muted">
               {summaryText(rec.summary)}
               {rec.summary.closestGarmentName && ` · 가장 가까운 옷: ${rec.summary.closestGarmentName}`}
             </p>
           )}
-          <p className="muted">체크를 해제한 옷은 추천에 쓰지 않습니다. 바꾸면 바로 다시 계산합니다.</p>
+          <p className="text-caption text-muted">체크를 해제한 옷은 추천에 쓰지 않습니다. 바꾸면 바로 다시 계산합니다.</p>
           {category === 'OUTER' ? (
             <>
-              <h3>아우터</h3>
+              <h3 className="font-bold">아우터</h3>
               <GarmentChecklist category="OUTER" onChanged={reload} />
-              <h3>상의</h3>
-              <p className="muted">상의를 빼면 상의 추천에서도 빠집니다</p>
+              <h3 className="font-bold">상의</h3>
+              <p className="text-caption text-muted">상의를 빼면 상의 추천에서도 빠집니다</p>
               <GarmentChecklist category="TOP" onChanged={reload} />
             </>
           ) : (

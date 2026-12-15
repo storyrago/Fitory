@@ -1,4 +1,10 @@
+import { Fragment } from 'react';
+import Notice from '@/components/browse/Notice';
+import PageTitle from '@/components/browse/PageTitle';
 import ProductCard from '@/components/ProductCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { RulerDivider } from '@/components/ui/RulerDivider';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { currentMember } from '@/lib/auth';
 import { PICKS_DESCRIPTION, picksGuide, ratingText, RETRY_TEXT, sectionTitle, type Picks } from '@/lib/ranking';
 import { ApiError, rankingApi } from '@/lib/server-api';
@@ -18,30 +24,36 @@ export default async function PicksPage() {
 
   return (
     <main>
-      <h1>이건 어때요?</h1>
-      <p className="description">{PICKS_DESCRIPTION}</p>
-      {guide && <p className="guide">{guide}</p>}
+      <div className="flex flex-col gap-3">
+        <PageTitle label="PICKS" title="이건 어때요?" subtitle={PICKS_DESCRIPTION} />
+        {guide && <p className="text-small font-bold text-brand">{guide}</p>}
+      </div>
 
       {picks === null ? (
-        <p className="notice">{RETRY_TEXT}</p>
+        <Notice>{RETRY_TEXT}</Notice>
       ) : picks.sections.length === 0 ? (
-        <p className="notice">아직 보여 드릴 상품이 없어요.</p>
+        <EmptyState illustration="heart-tape" message="아직 보여 드릴 상품이 없어요." />
       ) : (
-        picks.sections.map((s) => (
-          <section key={s.subType} aria-labelledby={`picks-${s.subType}`}>
-            <h2 id={`picks-${s.subType}`}>{sectionTitle(s)}</h2>
-            <ul className="grid">
-              {s.items.map((item) => (
-                <ProductCard
-                  key={item.product.id}
-                  product={item.product}
-                  isNew={item.isNew}
-                  rating={ratingText(item.averageRating, item.reviewCount)}
-                />
-              ))}
-            </ul>
-          </section>
-        ))
+        <div className="flex flex-col gap-12 pt-12">
+          {picks.sections.map((s, i) => (
+            <Fragment key={s.subType}>
+              {i > 0 && <RulerDivider />}
+              <section aria-label={sectionTitle(s)} className="flex flex-col gap-6">
+                <SectionHeader label={s.category} title={sectionTitle(s)} />
+                <ul className="grid grid-cols-5 gap-x-[15px] gap-y-10">
+                  {s.items.map((item) => (
+                    <ProductCard
+                      key={item.product.id}
+                      product={item.product}
+                      isNew={item.isNew}
+                      rating={ratingText(item.averageRating, item.reviewCount)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            </Fragment>
+          ))}
+        </div>
       )}
     </main>
   );

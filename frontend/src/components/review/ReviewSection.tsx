@@ -6,6 +6,11 @@ import { appendReviews, RETRY_TEXT, type Review, type ReviewPage } from '@/lib/r
 import ReviewCard from './ReviewCard';
 import ReviewSummary from './ReviewSummary';
 import { buttonClass } from '@/components/ui/Button';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+
+const SECTION = 'flex flex-col gap-5 pt-16 pb-24';
+// 피그마 일부 오류(40:10072)의 빈 후기·오류 상자
+const EMPTY = 'rounded-2xl bg-surface py-16 text-center text-caption text-muted';
 
 type State =
   | { kind: 'loading' }
@@ -50,32 +55,40 @@ export default function ReviewSection({ productId }: { productId: number }) {
   }
 
   if (state.kind === 'loading') {
-    return <h2>후기</h2>;
+    return (
+      <section aria-label="후기" className={SECTION}>
+        <SectionHeader label="REVIEW" title="후기" />
+      </section>
+    );
   }
   if (state.kind === 'error') {
     return (
-      <section aria-label="후기">
-        <h2>후기</h2>
-        <p className="muted">후기를 불러오지 못했어요. {RETRY_TEXT}</p>
+      <section aria-label="후기" className={SECTION}>
+        <SectionHeader label="REVIEW" title="후기" />
+        <p className={EMPTY}>후기를 불러오지 못했어요. {RETRY_TEXT}</p>
       </section>
     );
   }
   return (
-    <section aria-label="후기">
-      <h2>후기 {state.totalCount}개</h2>
+    <section aria-label="후기" className={SECTION}>
+      <SectionHeader label="REVIEW" title={`후기 ${state.totalCount}개`} />
       <ReviewSummary productId={productId} />
-      {state.items.length === 0 && <p>아직 후기가 없어요</p>}
-      {state.items.map((r) => (
-        <ReviewCard key={r.id} review={r} />
-      ))}
+      {state.items.length === 0 && <p className={EMPTY}>아직 후기가 없어요</p>}
+      {state.items.length > 0 && (
+        <div className="grid grid-cols-2 gap-x-5">
+          {state.items.map((r) => (
+            <ReviewCard key={r.id} review={r} />
+          ))}
+        </div>
+      )}
       {state.page < state.totalPages && (
-        <p>
-          <button type="button" className={buttonClass('outline')} onClick={more} disabled={busy}>
+        <p className="flex justify-center">
+          <button type="button" className={buttonClass('outline', 'w-60')} onClick={more} disabled={busy}>
             후기 더 보기
           </button>
         </p>
       )}
-      {moreError && <p className="form-error">{RETRY_TEXT}</p>}
+      {moreError && <p className="form-error text-center text-caption text-danger">{RETRY_TEXT}</p>}
     </section>
   );
 }

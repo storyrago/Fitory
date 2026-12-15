@@ -1,5 +1,7 @@
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import LinkTabs from '@/components/browse/LinkTabs';
+import PageTitle from '@/components/browse/PageTitle';
+import ResultBar from '@/components/browse/ResultBar';
 import Pagination from '@/components/Pagination';
 import ProductGrid from '@/components/ProductGrid';
 import { CATEGORIES, isCategory } from '@/lib/categories';
@@ -56,38 +58,32 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
   return (
     <main>
-      <h1>{categoryName}</h1>
-
-      <nav aria-label="세부 유형" className="chips">
-        <Link href={productListHref({ category, sort })} aria-current={sp.subType ? undefined : 'true'}>
-          전체
-        </Link>
-        {subTypes.map((s) => (
-          <Link
-            key={s.code}
-            href={productListHref({ category, subType: s.code, sort })}
-            aria-current={sp.subType === s.code ? 'true' : undefined}
-          >
-            {s.name}
-          </Link>
-        ))}
-      </nav>
-
-      <nav aria-label="정렬" className="chips">
-        {LIST_SORTS.map((s) => (
-          <Link
-            key={s.code}
-            href={productListHref({ category, subType: sp.subType, sort: s.code })}
-            aria-current={sort === s.code ? 'true' : undefined}
-          >
-            {s.name}
-          </Link>
-        ))}
-      </nav>
-
-      <p>상품 {list.totalCount.toLocaleString('ko-KR')}개</p>
-
-      <ProductGrid items={list.items} empty="상품이 없습니다." />
+      <PageTitle label={category} title={categoryName} />
+      <div className="pt-4">
+        <LinkTabs
+          label="세부 유형"
+          underline
+          items={[
+            { href: productListHref({ category, sort }), label: '전체', active: !sp.subType },
+            ...subTypes.map((s) => ({
+              href: productListHref({ category, subType: s.code, sort }),
+              label: s.name,
+              active: sp.subType === s.code,
+            })),
+          ]}
+        />
+      </div>
+      <ResultBar
+        count={list.totalCount}
+        sorts={LIST_SORTS.map((s) => ({
+          href: productListHref({ category, subType: sp.subType, sort: s.code }),
+          label: s.name,
+          active: sort === s.code,
+        }))}
+      />
+      <div className="pt-2 pb-6">
+        <ProductGrid items={list.items} empty="상품이 없습니다." />
+      </div>
       <Pagination page={page} totalPages={list.totalPages} href={(n) => productListHref({ ...base, page: n })} />
     </main>
   );
