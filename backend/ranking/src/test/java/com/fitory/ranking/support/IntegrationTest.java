@@ -33,7 +33,8 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void setUpBase() {
-        jdbc.sql("TRUNCATE product_stats, rating_baseline, member_views, member_purchases, processed_events").update();
+        jdbc.sql("TRUNCATE product_stats, rating_baseline, member_views, member_purchases, member_wishes, processed_events")
+                .update();
         products.reset();
         reviews.reset();
     }

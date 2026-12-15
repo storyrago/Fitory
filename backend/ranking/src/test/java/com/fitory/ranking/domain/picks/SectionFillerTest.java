@@ -16,7 +16,7 @@ class SectionFillerTest {
 
     private static final LocalDate TODAY = LocalDate.parse("2026-12-14");
     private static final RatingBaseline BASE = new RatingBaseline(new BigDecimal("4.00"), 1);
-    private static final PickRules RULES = new PickRules(20, 3, 4, 3, 0.5, 30, 2);
+    private static final PickRules RULES = new PickRules(20, 3, 4, 3, 0.5, 30, 2, 2);
 
     private static List<Long> ids(List<Pick> picks) {
         return picks.stream().map(p -> p.stat().productId()).toList();

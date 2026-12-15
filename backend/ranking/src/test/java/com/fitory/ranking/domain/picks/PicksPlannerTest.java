@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class PicksPlannerTest {
 
     private static final LocalDate TODAY = LocalDate.parse("2026-12-14");
-    private static final PickRules RULES = new PickRules(20, 3, 4, 3, 0.5, 30, 2);
+    private static final PickRules RULES = new PickRules(20, 3, 4, 3, 0.5, 30, 2, 2);
 
     /** 세부 유형마다 판매량 0인 상품 count개. 번호는 start부터. */
     private static List<ProductStat> many(String subType, long start, int count) {

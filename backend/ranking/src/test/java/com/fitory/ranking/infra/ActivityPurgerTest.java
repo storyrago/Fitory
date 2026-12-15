@@ -3,6 +3,7 @@ package com.fitory.ranking.infra;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitory.ranking.domain.BusinessTime;
+import com.fitory.ranking.domain.WishRepository;
 import com.fitory.ranking.support.IntegrationTest;
 import java.time.Duration;
 import java.time.Instant;
@@ -50,5 +51,19 @@ class ActivityPurgerTest extends IntegrationTest {
 
         assertThat(jdbc.sql("SELECT order_line_id FROM member_purchases").query(Long.class).list())
                 .containsExactly(2L);
+    }
+
+    @Autowired
+    WishRepository wishes;
+
+    @Test
+    void 찜은_마지막_이벤트가_31일_전_0시보다_앞선_줄을_지운다() {
+        Instant keepFrom = BusinessTime.startOfDay(LocalDate.now(BusinessTime.ZONE).minusDays(30));
+        wishes.apply(3, 1, true, keepFrom.minus(Duration.ofSeconds(1)));
+        wishes.apply(3, 2, true, keepFrom);
+
+        purger.purgeOnce();
+
+        assertThat(jdbc.sql("SELECT product_id FROM member_wishes").query(Long.class).list()).containsExactly(2L);
     }
 }

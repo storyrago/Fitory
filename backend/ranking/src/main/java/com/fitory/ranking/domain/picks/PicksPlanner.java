@@ -35,7 +35,8 @@ public final class PicksPlanner {
     public static PicksPlan plan(List<ProductStat> all, RatingBaseline baseline, List<SubTypeActivity> activity,
                                  Set<Long> purchased, LocalDate today, PickRules rules) {
         Map<String, List<ProductStat>> bySubType = all.stream().collect(Collectors.groupingBy(ProductStat::subType));
-        List<Interest> interests = InterestRanking.top(activity, rules.purchaseWeight(), rules.maxSections());
+        List<Interest> interests = InterestRanking.top(activity, rules.purchaseWeight(), rules.wishWeight(),
+                rules.maxSections());
         if (!interests.isEmpty()) {
             List<String> subTypes = interests.stream().map(Interest::subType).toList();
             List<Integer> scores = interests.stream().map(Interest::score).toList();

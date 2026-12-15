@@ -18,7 +18,7 @@ class InterestRankingTest {
                 new SubTypeActivity("HOODIE", 2, 0, D1),
                 new SubTypeActivity("COAT", 1, 1, D1),
                 new SubTypeActivity("DENIM", 3, 0, D1),
-                new SubTypeActivity("SHIRT", 1, 0, D1)), 3, 3);
+                new SubTypeActivity("SHIRT", 1, 0, D1)), 3, 2, 3);
 
         assertThat(top).containsExactly(new Interest("COAT", 4), new Interest("DENIM", 3), new Interest("HOODIE", 2));
     }
@@ -28,7 +28,7 @@ class InterestRankingTest {
         List<Interest> top = InterestRanking.top(List.of(
                 new SubTypeActivity("HOODIE", 3, 0, D1),
                 new SubTypeActivity("COAT", 0, 1, null),
-                new SubTypeActivity("DENIM", 3, 0, D2)), 3, 3);
+                new SubTypeActivity("DENIM", 3, 0, D2)), 3, 2, 3);
 
         assertThat(top).extracting(Interest::subType).containsExactly("DENIM", "HOODIE", "COAT");
     }
@@ -37,13 +37,23 @@ class InterestRankingTest {
     void 점수와_최근_조회가_같으면_코드_표_순서다() {
         List<Interest> top = InterestRanking.top(List.of(
                 new SubTypeActivity("KNIT", 1, 0, D1),
-                new SubTypeActivity("SHIRT", 1, 0, D1)), 3, 3);
+                new SubTypeActivity("SHIRT", 1, 0, D1)), 3, 2, 3);
 
         assertThat(top).extracting(Interest::subType).containsExactly("SHIRT", "KNIT");
     }
 
     @Test
     void 점수가_0인_세부_유형은_고르지_않는다() {
-        assertThat(InterestRanking.top(List.of(new SubTypeActivity("HOODIE", 0, 0, null)), 3, 3)).isEmpty();
+        assertThat(InterestRanking.top(List.of(new SubTypeActivity("HOODIE", 0, 0, null)), 3, 2, 3)).isEmpty();
+    }
+
+    @Test
+    void 찜은_한_개에_찜_가중치만큼_센다() {
+        List<Interest> top = InterestRanking.top(List.of(
+                new SubTypeActivity("COAT", 0, 0, 1, null),
+                new SubTypeActivity("HOODIE", 1, 0, 0, D1),
+                new SubTypeActivity("DENIM", 1, 1, 1, D1)), 3, 2, 3);
+
+        assertThat(top).containsExactly(new Interest("DENIM", 6), new Interest("COAT", 2), new Interest("HOODIE", 1));
     }
 }
