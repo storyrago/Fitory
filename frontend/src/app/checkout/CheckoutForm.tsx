@@ -5,6 +5,10 @@ import { redirectToLoginIfExpired, request } from '@/lib/client-api';
 import { won } from '@/lib/format';
 import type { Address, OrderItem, Quote } from '@/lib/types';
 import { buttonClass } from '@/components/ui/Button';
+import { RulerDivider } from '@/components/ui/RulerDivider';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { AmountSummary } from '@/components/purchase/AmountSummary';
+import { SoldOutBadge } from '@/components/purchase/StockBadge';
 
 export default function CheckoutForm({
   items,
@@ -65,50 +69,72 @@ export default function CheckoutForm({
   }
 
   if (!quote) {
-    return error ? <p className="field-error">{error}</p> : <p>주문서를 계산하는 중입니다.</p>;
+    return error ? (
+      <p className="text-small text-danger">{error}</p>
+    ) : (
+      <p className="text-muted">주문서를 계산하는 중입니다.</p>
+    );
   }
 
   return (
-    <div className="form">
-      <h2>주문 상품</h2>
-      <ul className="address-list" aria-label="주문 상품">
-        {quote.lines.map((l) => (
-          <li key={l.variantId}>
-            {l.brandName} {l.productName} / {l.sizeLabel} × {l.quantity}
-            {l.stockStatus === 'SOLD_OUT' && <span className="tag">품절</span>}
-            <p>{won(l.lineAmount)}</p>
-          </li>
-        ))}
-      </ul>
-
-      <h2>배송지</h2>
-      <div role="radiogroup" aria-label="배송지">
-        {addresses.map((a) => (
-          <label key={a.id}>
-            <input type="radio" name="address" checked={addressId === a.id} onChange={() => setAddressId(a.id)} />
-            {a.label} ({a.zipcode}) {a.address1} {a.address2}
-          </label>
-        ))}
+    <div className="flex items-start gap-20">
+      <div className="flex w-[720px] shrink-0 flex-col gap-6">
+        <SectionHeader label="ITEMS" title="주문 상품" />
+        <ul className="border-t border-hairline" aria-label="주문 상품">
+          {quote.lines.map((l) => (
+            <li key={l.variantId} className="flex items-start justify-between gap-6 border-b border-hairline py-5">
+              <div className="flex flex-col gap-1">
+                <p className="text-caption text-muted">{l.brandName}</p>
+                <p className="flex items-center gap-2">
+                  {l.productName} / {l.sizeLabel} × {l.quantity}
+                  {l.stockStatus === 'SOLD_OUT' && <SoldOutBadge />}
+                </p>
+              </div>
+              <p className="shrink-0 font-bold">{won(l.lineAmount)}</p>
+            </li>
+          ))}
+        </ul>
+        <RulerDivider />
+        <SectionHeader label="ADDRESS" title="배송지" />
+        <div role="radiogroup" aria-label="배송지" className="flex flex-col">
+          {addresses.map((a) => (
+            <label key={a.id} className="flex cursor-pointer items-center gap-3 py-3.5 text-muted has-checked:text-ink">
+              <span className="relative inline-flex size-5 shrink-0">
+                <input
+                  type="radio"
+                  name="address"
+                  className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
+                  checked={addressId === a.id}
+                  onChange={() => setAddressId(a.id)}
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element -- 고정 크기 아이콘 */}
+                <img src="/icons/radio-off.svg" alt="" width={20} height={20} className="pointer-events-none peer-checked:hidden" />
+                {/* eslint-disable-next-line @next/next/no-img-element -- 고정 크기 아이콘 */}
+                <img
+                  src="/icons/radio-on.svg"
+                  alt=""
+                  width={20}
+                  height={20}
+                  className="pointer-events-none hidden peer-checked:block"
+                />
+                <span className="pointer-events-none absolute -inset-1 rounded-full peer-focus-visible:outline-2 peer-focus-visible:outline-brand" />
+              </span>
+              {a.label} ({a.zipcode}) {a.address1} {a.address2}
+            </label>
+          ))}
+        </div>
       </div>
 
-      <h2>결제</h2>
-      <p>결제 수단: 가상 결제</p>
-      <dl>
-        <dt>상품 금액</dt>
-        <dd>{won(quote.itemsAmount)}</dd>
-        <dt>배송비</dt>
-        <dd>{won(quote.shippingFee)}</dd>
-        <dt>결제 금액</dt>
-        <dd>
-          <strong>{won(quote.totalAmount)}</strong>
-        </dd>
-      </dl>
-
-      {notice && <p className="notice">{notice}</p>}
-      {error && <p className="field-error">{error}</p>}
-      <button type="button" className={buttonClass('primary')} onClick={pay} disabled={submitting}>
-        결제하기
-      </button>
+      <div className="flex min-w-0 flex-1 flex-col gap-6">
+        <SectionHeader label="PAYMENT" title="결제" />
+        <p className="text-small font-bold">결제 수단: 가상 결제</p>
+        <AmountSummary itemsAmount={quote.itemsAmount} shippingFee={quote.shippingFee} totalAmount={quote.totalAmount} />
+        {notice && <p className="text-small font-bold text-brand">{notice}</p>}
+        {error && <p className="text-small text-danger">{error}</p>}
+        <button type="button" className={buttonClass('primary', 'h-14! w-full')} onClick={pay} disabled={submitting}>
+          결제하기
+        </button>
+      </div>
     </div>
   );
 }
