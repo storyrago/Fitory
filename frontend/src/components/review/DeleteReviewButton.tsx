@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { redirectToLoginIfExpired, request } from '@/lib/client-api';
 import { reviewErrorText } from '@/lib/review';
+import { buttonClass } from '@/components/ui/Button';
 
 /** 확인 창 없이 바로 지운다. 지운 뒤 같은 줄에 다시 쓸 수 있다. */
 export default function DeleteReviewButton({ reviewId, after }: { reviewId: number; after: string }) {
@@ -28,7 +29,7 @@ export default function DeleteReviewButton({ reviewId, after }: { reviewId: numb
 
   return (
     <>
-      <button type="button" className="secondary" onClick={remove} disabled={busy}>
+      <button type="button" className={buttonClass('outline')} onClick={remove} disabled={busy}>
         삭제
       </button>
       {error && (

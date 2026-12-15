@@ -9,6 +9,7 @@ import type { OrderDetail } from '@/lib/types';
 import CancellationWatcher from './CancellationWatcher';
 import OrderReviews from './OrderReviews';
 import WithdrawButton from './WithdrawButton';
+import { buttonClass } from '@/components/ui/Button';
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -59,7 +60,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       </ul>
       {order.cancellable && (
         <p>
-          <Link href={`/mypage/orders/${order.id}/cancel`} className="secondary">
+          <Link href={`/mypage/orders/${order.id}/cancel`} className={buttonClass('outline')}>
             취소 신청
           </Link>
         </p>

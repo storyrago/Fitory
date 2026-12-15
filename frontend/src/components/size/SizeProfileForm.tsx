@@ -15,6 +15,7 @@ import {
   type SizeProfile,
   type SizeSystem,
 } from '@/lib/size';
+import { buttonClass } from '@/components/ui/Button';
 
 type SelectProps = {
   id: string;
@@ -115,11 +116,11 @@ export default function SizeProfileForm({ options, initial, next }: Props) {
         </p>
       )}
       <div className="form-actions">
-        <button type="submit" className="primary" disabled={submitting}>
+        <button type="submit" className={buttonClass('primary')} disabled={submitting}>
           저장
         </button>
         {next !== undefined && (
-          <button type="button" className="secondary" onClick={() => (window.location.href = next)}>
+          <button type="button" className={buttonClass('outline')} onClick={() => (window.location.href = next)}>
             건너뛰기
           </button>
         )}

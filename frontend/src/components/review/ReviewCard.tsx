@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { fitText, reviewDate, stars, type Review } from '@/lib/review';
+import { buttonClass } from '@/components/ui/Button';
 
 /** 설계서 7장의 카드. 사진을 누르면 크게 본다. */
 export default function ReviewCard({ review }: { review: Review }) {
@@ -41,7 +42,7 @@ export default function ReviewCard({ review }: { review: Review }) {
       {opened && (
         <div className="lightbox" role="dialog" aria-label="사진 크게 보기" onClick={() => setOpened(null)}>
           <img src={opened} alt="" />
-          <button type="button" className="secondary" onClick={() => setOpened(null)}>
+          <button type="button" className={buttonClass('outline')} onClick={() => setOpened(null)}>
             닫기
           </button>
         </div>

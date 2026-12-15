@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { checkoutHref } from '@/lib/checkout';
 import { redirectToLoginIfExpired, request } from '@/lib/client-api';
 import type { ProductDetail } from '@/lib/types';
+import { buttonClass } from '@/components/ui/Button';
 
 export default function AddToCart({ stocks }: { stocks: ProductDetail['stocks'] }) {
   const [variantId, setVariantId] = useState<number | null>(null);
@@ -62,10 +63,10 @@ export default function AddToCart({ stocks }: { stocks: ProductDetail['stocks'] 
         </select>
       </label>
       <div className="actions">
-        <button type="button" className="secondary" onClick={addToCart}>
+        <button type="button" className={buttonClass('outline')} onClick={addToCart}>
           장바구니 담기
         </button>
-        <button type="button" className="primary" onClick={buyNow}>
+        <button type="button" className={buttonClass('primary')} onClick={buyNow}>
           바로 주문
         </button>
       </div>

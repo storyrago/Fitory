@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { redirectToLoginIfExpired, request } from '@/lib/client-api';
+import { buttonClass } from '@/components/ui/Button';
 
 export default function WithdrawButton({ orderId, cancellationId }: { orderId: number; cancellationId: number }) {
   const router = useRouter();
@@ -23,7 +24,7 @@ export default function WithdrawButton({ orderId, cancellationId }: { orderId: n
 
   return (
     <>
-      <button type="button" className="secondary" onClick={withdraw} disabled={busy}>
+      <button type="button" className={buttonClass('outline')} onClick={withdraw} disabled={busy}>
         신청 철회
       </button>
       {error && (

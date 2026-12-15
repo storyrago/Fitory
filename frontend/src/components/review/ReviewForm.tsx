@@ -17,6 +17,7 @@ import {
 import { uploadPhotos, type PhotoItem, type UploadDeps } from '@/lib/review-upload';
 import { FIT_FEEDBACK_CHOICES, nextFitFeedback, type FitFeedback } from '@/lib/size';
 import DeleteReviewButton from './DeleteReviewButton';
+import { buttonClass } from '@/components/ui/Button';
 
 type Props = {
   orderId: number;
@@ -189,7 +190,7 @@ export default function ReviewForm({ orderId, label, orderLineId, initial }: Pro
         </p>
       )}
       <div className="form-actions">
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className={buttonClass('primary')} disabled={busy}>
           저장
         </button>
         {initial && <DeleteReviewButton reviewId={initial.id} after={`/mypage/orders/${orderId}`} />}

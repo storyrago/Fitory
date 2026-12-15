@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Field } from '@/components/Field';
+import { Field } from '@/components/ui/Field';
 import { fieldErrors, redirectToLoginIfExpired, request } from '@/lib/client-api';
+import { buttonClass } from '@/components/ui/Button';
 
 export default function WithdrawForm() {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -33,7 +34,7 @@ export default function WithdrawForm() {
           {formError}
         </p>
       )}
-      <button type="submit" className="primary">
+      <button type="submit" className={buttonClass('primary')}>
         탈퇴하기
       </button>
     </form>

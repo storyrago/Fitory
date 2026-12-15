@@ -4,6 +4,7 @@ import ReviewCard from '@/components/review/ReviewCard';
 import { requireMember } from '@/lib/auth';
 import { HIDDEN_NOTICE, RETRY_TEXT, type ReviewPage } from '@/lib/review';
 import { reviewApi } from '@/lib/server-api';
+import { buttonClass } from '@/components/ui/Button';
 
 /** 내 후기. review가 응답하지 않으면 마이페이지의 다른 화면은 그대로 두고 이 화면에서만 안내한다. */
 export default async function MyReviewsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
@@ -37,7 +38,7 @@ export default async function MyReviewsPage({ searchParams }: { searchParams: Pr
             <ReviewCard review={r} />
             <div className="actions">
               {!r.hidden && (
-                <Link className="secondary" href={`/mypage/reviews/${r.id}/edit`}>
+                <Link className={buttonClass('outline')} href={`/mypage/reviews/${r.id}/edit`}>
                   수정
                 </Link>
               )}

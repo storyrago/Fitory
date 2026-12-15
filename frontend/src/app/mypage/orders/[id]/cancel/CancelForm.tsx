@@ -6,6 +6,7 @@ import { cancelFormError, REASONS, selectedLines, SHIPPING_DEDUCTED_NOTICE } fro
 import { redirectToLoginIfExpired, request } from '@/lib/client-api';
 import { won } from '@/lib/format';
 import type { CancelReason, OrderDetail, RefundQuote } from '@/lib/types';
+import { buttonClass } from '@/components/ui/Button';
 
 export default function CancelForm({ order }: { order: OrderDetail }) {
   const [quantities, setQuantities] = useState<Record<number, number>>({});
@@ -120,7 +121,7 @@ export default function CancelForm({ order }: { order: OrderDetail }) {
           {error}
         </p>
       )}
-      <button type="submit" className="primary" disabled={submitting}>
+      <button type="submit" className={buttonClass('primary')} disabled={submitting}>
         취소 신청하기
       </button>{' '}
       <Link href={`/mypage/orders/${order.id}`}>돌아가기</Link>
