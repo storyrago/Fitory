@@ -14,8 +14,14 @@ public record RankingProperties(Sync sync, int windowDays, Picks picks, Best bes
         }
     }
 
-    /** enabled가 false면 정기 동기화를 하지 않는다(테스트용). */
-    public record Sync(boolean enabled, Duration interval) {
+    /** enabled가 false면 정기 동기화를 하지 않는다(테스트용). retryInterval은 받지 못했을 때 다시 해 보는 간격. */
+    public record Sync(boolean enabled, Duration interval, Duration retryInterval) {
+
+        public Sync {
+            if (interval == null || retryInterval == null || retryInterval.compareTo(interval) > 0) {
+                throw new IllegalArgumentException("동기화 재시도 간격은 동기화 간격보다 길 수 없습니다");
+            }
+        }
     }
 
     public record Picks(int totalSlots, int maxSections, int minSlotsPerSection, int purchaseWeight,
