@@ -18,6 +18,24 @@ spring:
       hibernate:
         # 지연 로딩할 때 한 건씩 읽지 않고 묶어서 읽는다 (사이즈 옵션들의 실측값 등)
         default_batch_fetch_size: 100
+  kafka:
+    # 이 컴퓨터에서 product만 따로 띄울 때는 compose의 바깥 리스너(9094)로 붙는다
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    consumer:
+      group-id: product-service
+      # 처음 붙는 소비자 그룹은 토픽의 처음부터 읽는다. review가 기존 후기로 채워 보낸 합계도 받는다
+      auto-offset-reset: earliest
+    producer:
+      # 값은 아웃박스에 저장한 JSON을 그대로 보낸다(Task 9). 처리하지 못한 이벤트를 DLT로 보낼 때도 쓴다
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # 브로커가 기록을 마쳤다고 답해야 발행으로 본다. 재시도해도 같은 메시지가 두 번 쓰이지 않게 멱등 발행을 켠다
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
   temporal:
     namespace: default
     connection:
@@ -27,6 +45,13 @@ spring:
       packages: com.fitory.product.infra.temporal
 
 fitory:
+  events:
+    retry:
+      # 이벤트 처리가 실패하면 이 간격부터 두 배씩, max-interval에서 멈추며 max-retries번 다시 한 뒤 DLT로 보낸다(review와 같다).
+      # 깨진 JSON은 바로 DLT로 보낸다
+      initial-interval: 1s
+      max-interval: 30s
+      max-retries: 10
   # 할인 사유 기준값. 출처와 근거는 README의 "할인 사유"
   insight:
     long-discount:

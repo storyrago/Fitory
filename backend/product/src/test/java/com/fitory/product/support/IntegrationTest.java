@@ -10,7 +10,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 // Temporal 서버 없이 테스트용 서버를 프로세스 안에 띄운다
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "spring.temporal.test-server.enabled=true")
+        properties = {
+                "spring.temporal.test-server.enabled=true",
+                "fitory.events.retry.initial-interval=50ms",
+                "fitory.events.retry.max-interval=200ms"})
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
 
@@ -26,9 +29,10 @@ public abstract class IntegrationTest {
     void setUpBase() {
         // 코드 테이블(sub_types, sub_type_measurement_items)은 지우지 않는다
         jdbc.sql("""
-                TRUNCATE product_search, variant_daily_sales, price_histories, product_seasons, product_materials,
-                         stock_restoration_items, stock_restorations, stock_reservation_items, stock_reservations,
-                         stocks, variant_measurements, product_variants, product_images, products, brands
+                TRUNCATE product_review_stats, product_search, variant_daily_sales, price_histories, product_seasons,
+                         product_materials, stock_restoration_items, stock_restorations, stock_reservation_items,
+                         stock_reservations, stocks, variant_measurements, product_variants, product_images,
+                         products, brands
                 RESTART IDENTITY""").update();
         client = new TestClient(port);
     }

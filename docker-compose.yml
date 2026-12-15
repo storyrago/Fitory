@@ -62,11 +62,14 @@ services:
       DB_USERNAME: product_user
       DB_PASSWORD: ${PRODUCT_DB_PASSWORD:-product_pw}
       TEMPORAL_ADDRESS: temporal:7233
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       JAVA_TOOL_OPTIONS: -Xmx384m
     depends_on:
       postgres:
         condition: service_healthy
       temporal:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
 
   # 사가의 진행 기록과 작업 대기열을 맡는다. 일은 각 서비스의 작업자가 한다.
