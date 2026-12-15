@@ -14,7 +14,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
                 "spring.temporal.test-server.enabled=true",
                 "fitory.events.retry.initial-interval=50ms",
                 "fitory.events.retry.max-interval=200ms"})
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, FakeBeans.class})
 public abstract class IntegrationTest {
 
     @Autowired
@@ -35,6 +35,17 @@ public abstract class IntegrationTest {
                          products, brands
                 RESTART IDENTITY""").update();
         client = new TestClient(port);
+    }
+
+    protected int port() {
+        return port;
+    }
+
+    /** 이 회원으로 로그인한 상태의 클라이언트. */
+    protected TestClient clientFor(long memberId) {
+        TestClient c = new TestClient(port);
+        c.cookie(TestKeys.cookieFor(memberId));
+        return c;
     }
 
     protected long brand(String name) {

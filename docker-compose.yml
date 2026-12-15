@@ -63,6 +63,7 @@ services:
       DB_PASSWORD: ${PRODUCT_DB_PASSWORD:-product_pw}
       TEMPORAL_ADDRESS: temporal:7233
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      MEMBER_URL: http://member:8080
       JAVA_TOOL_OPTIONS: -Xmx384m
     depends_on:
       postgres:

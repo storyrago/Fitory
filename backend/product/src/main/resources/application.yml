@@ -45,6 +45,8 @@ spring:
       packages: com.fitory.product.infra.temporal
 
 fitory:
+  # 로그인 토큰을 확인할 공개 키를 처음 필요할 때 받아 온다
+  member-url: ${MEMBER_URL:http://localhost:8081}
   rating-baseline:
     # 별점순의 보정 평점 기준값(C, m)을 다시 계산하는 간격. 서버가 뜨면 바로 한 번 한다
     refresh-interval: 5m
