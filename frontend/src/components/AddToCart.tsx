@@ -6,7 +6,11 @@ import { redirectToLoginIfExpired, request } from '@/lib/client-api';
 import type { ProductDetail } from '@/lib/types';
 import { buttonClass } from '@/components/ui/Button';
 
-export default function AddToCart({ stocks }: { stocks: ProductDetail['stocks'] }) {
+const SELECT =
+  'h-[52px] w-full cursor-pointer rounded-md border border-hairline bg-white px-4 text-body focus:border-brand focus:outline-none';
+
+/** 사이즈·수량 고르기와 피그마 Actions(8:495) 줄. wish 자리에 찜 버튼을 받아 버튼 앞에 둔다. */
+export default function AddToCart({ stocks, wish }: { stocks: ProductDetail['stocks']; wish?: React.ReactNode }) {
   const [variantId, setVariantId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState('');
@@ -39,38 +43,50 @@ export default function AddToCart({ stocks }: { stocks: ProductDetail['stocks'] 
   }
 
   return (
-    <div className="form">
-      <label>
-        사이즈
-        <select aria-label="사이즈" value={variantId ?? ''} onChange={(e) => setVariantId(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">선택</option>
-          {stocks.map((s) => (
-            <option key={s.variantId} value={s.variantId} disabled={s.status === 'SOLD_OUT'}>
-              {s.label}
-              {s.status === 'SOLD_OUT' ? ' (품절)' : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        수량
-        <select aria-label="수량" value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="actions">
-        <button type="button" className={buttonClass('outline')} onClick={addToCart}>
+    <div className="flex flex-col gap-4 pt-5 pb-4">
+      <div className="flex gap-2">
+        <label className="flex flex-1 flex-col gap-2 text-small font-bold">
+          사이즈
+          <select
+            aria-label="사이즈"
+            className={SELECT}
+            value={variantId ?? ''}
+            onChange={(e) => setVariantId(e.target.value ? Number(e.target.value) : null)}
+          >
+            <option value="">선택</option>
+            {stocks.map((s) => (
+              <option key={s.variantId} value={s.variantId} disabled={s.status === 'SOLD_OUT'}>
+                {s.label}
+                {s.status === 'SOLD_OUT' ? ' (품절)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex w-32 flex-col gap-2 text-small font-bold">
+          수량
+          <select aria-label="수량" className={SELECT} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>
+            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="flex gap-2">
+        {wish}
+        <button type="button" className={buttonClass('outline', 'h-14 flex-1')} onClick={addToCart}>
           장바구니 담기
         </button>
-        <button type="button" className={buttonClass('primary')} onClick={buyNow}>
+        <button type="button" className={buttonClass('primary', 'h-14 flex-1')} onClick={buyNow}>
           바로 주문
         </button>
       </div>
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status" className="text-small text-brand">
+          {message}
+        </p>
+      )}
     </div>
   );
 }

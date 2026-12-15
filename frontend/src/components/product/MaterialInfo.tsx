@@ -8,13 +8,12 @@ export default function MaterialInfo({ product }: { product: ProductDetail }) {
     return null;
   }
   return (
-    <section aria-labelledby="material-heading">
-      <h2 id="material-heading">소재 정보</h2>
-      <dl className="material-list">
+    <section aria-label="소재 정보" className="border-t border-hairline pt-4">
+      <dl className="material-list flex flex-col gap-2.5 text-caption">
         {rows.map((row) => (
-          <div key={row.label}>
-            <dt>{row.label}</dt>
-            <dd>{row.value}</dd>
+          <div key={row.label} className="flex gap-6">
+            <dt className="w-16 shrink-0 text-subtle">{row.label}</dt>
+            <dd className="text-ink">{row.value}</dd>
           </div>
         ))}
       </dl>
