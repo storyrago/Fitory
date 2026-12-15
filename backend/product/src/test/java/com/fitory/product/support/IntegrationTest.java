@@ -26,7 +26,7 @@ public abstract class IntegrationTest {
     void setUpBase() {
         // 코드 테이블(sub_types, sub_type_measurement_items)은 지우지 않는다
         jdbc.sql("""
-                TRUNCATE variant_daily_sales, price_histories, product_seasons, product_materials,
+                TRUNCATE product_search, variant_daily_sales, price_histories, product_seasons, product_materials,
                          stock_restoration_items, stock_restorations, stock_reservation_items, stock_reservations,
                          stocks, variant_measurements, product_variants, product_images, products, brands
                 RESTART IDENTITY""").update();
@@ -90,5 +90,10 @@ public abstract class IntegrationTest {
 
     protected void season(long productId, String season) {
         jdbc.sql("INSERT INTO product_seasons (product_id, season) VALUES (?, ?)").params(productId, season).update();
+    }
+
+    protected void material(long productId, String fiber, int percent) {
+        jdbc.sql("INSERT INTO product_materials (product_id, fiber, percent) VALUES (?, ?, ?)")
+                .params(productId, fiber, percent).update();
     }
 }
