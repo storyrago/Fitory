@@ -48,32 +48,32 @@ export default function OrderReviews({ orderId, lines }: Props) {
     return null;
   }
   if (state.kind === 'error') {
-    return <p className="muted">후기 버튼을 불러오지 못했어요. {RETRY_TEXT}</p>;
+    return <p className="text-small text-muted">후기 버튼을 불러오지 못했어요. {RETRY_TEXT}</p>;
   }
   return (
-    <ul className="address-list" aria-label="후기">
+    <ul className="border-t border-hairline" aria-label="후기">
       {lines.map((l) => {
         const action = reviewAction(l.orderLineId, state.statuses);
         return (
-          <li key={l.orderLineId}>
+          <li key={l.orderLineId} className="flex items-center justify-between gap-6 border-b border-hairline py-4">
             {l.label}
-            <div className="actions">
+            <div className="flex shrink-0 items-center gap-3">
               {action.kind === 'write' && (
-                <Link className={buttonClass('outline')} href={`/mypage/reviews/new?orderId=${orderId}&lineId=${l.orderLineId}`}>
+                <Link className={buttonClass('outline', 'w-[120px]')} href={`/mypage/reviews/new?orderId=${orderId}&lineId=${l.orderLineId}`}>
                   후기 쓰기
                 </Link>
               )}
               {action.kind === 'edit' && (
-                <Link className={buttonClass('outline')} href={`/mypage/reviews/${action.reviewId}/edit`}>
+                <Link className={buttonClass('outline', 'w-[120px]')} href={`/mypage/reviews/${action.reviewId}/edit`}>
                   후기 수정
                 </Link>
               )}
               {action.kind === 'pending' && (
                 <>
-                  <button type="button" className={buttonClass('outline')} disabled>
+                  <button type="button" className={buttonClass('outline', 'w-[120px]')} disabled>
                     후기 쓰기
                   </button>
-                  <span className="muted">{state.stale ? '새로고침해 주세요' : '잠시 후 쓸 수 있어요'}</span>
+                  <span className="order-first text-small text-muted">{state.stale ? '새로고침해 주세요' : '잠시 후 쓸 수 있어요'}</span>
                 </>
               )}
             </div>
