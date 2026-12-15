@@ -18,6 +18,11 @@ spring:
       hibernate:
         # 지연 로딩할 때 한 건씩 읽지 않고 묶어서 읽는다 (사이즈 옵션들의 실측값 등)
         default_batch_fetch_size: 100
+  task:
+    scheduling:
+      pool:
+        # 기준값 계산, 아웃박스 발행, 아웃박스 정리가 서로 기다리지 않게 한다
+        size: 3
   kafka:
     # 이 컴퓨터에서 product만 따로 띄울 때는 compose의 바깥 리스너(9094)로 붙는다
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
@@ -50,6 +55,15 @@ fitory:
   rating-baseline:
     # 별점순의 보정 평점 기준값(C, m)을 다시 계산하는 간격. 서버가 뜨면 바로 한 번 한다
     refresh-interval: 5m
+  outbox:
+    # 이 간격으로 보내지 않은 찜 이벤트를 오래된 순서로 보낸다
+    publish-delay: 1s
+    batch-size: 100
+    # 프로듀서의 max.block.ms + delivery.timeout.ms(15초)보다 길게 둔다
+    send-timeout: 20s
+    # 발행한 행은 이 기간이 지나면 지운다
+    retention: 7d
+    cleanup-delay: 1h
   events:
     retry:
       # 이벤트 처리가 실패하면 이 간격부터 두 배씩, max-interval에서 멈추며 max-retries번 다시 한 뒤 DLT로 보낸다(review와 같다).

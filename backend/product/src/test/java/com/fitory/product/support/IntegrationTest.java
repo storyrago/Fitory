@@ -29,7 +29,7 @@ public abstract class IntegrationTest {
     void setUpBase() {
         // 코드 테이블(sub_types, sub_type_measurement_items)은 지우지 않는다
         jdbc.sql("""
-                TRUNCATE product_rating_baseline, product_review_stats, product_search, variant_daily_sales, price_histories, product_seasons,
+                TRUNCATE wishes, product_outbox, product_rating_baseline, product_review_stats, product_search, variant_daily_sales, price_histories, product_seasons,
                          product_materials, stock_restoration_items, stock_restorations, stock_reservation_items,
                          stock_reservations, stocks, variant_measurements, product_variants, product_images,
                          products, brands
