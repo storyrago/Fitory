@@ -2,6 +2,7 @@ package com.fitory.product.infra;
 
 import com.fitory.product.domain.BusinessTime;
 import com.fitory.product.domain.Category;
+import com.fitory.product.domain.ProductFilter;
 import com.fitory.product.domain.ProductQueryRepository;
 import com.fitory.product.domain.ProductSalesStat;
 import com.fitory.product.domain.ProductSort;
@@ -10,6 +11,7 @@ import com.fitory.product.domain.SalesWindow;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.jdbc.core.RowMapper;
@@ -20,8 +22,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class JdbcProductQueryRepository implements ProductQueryRepository {
 
-    /** 목록 항목과 카드가 같은 열을 쓴다. 뒤에 WHERE부터 붙인다. */
-    private static final String SUMMARY_SELECT = """
+    /** 목록 항목과 카드가 같은 열을 쓴다. */
+    private static final String SUMMARY_COLUMNS = """
             SELECT p.id, b.name AS brand_name, p.name, p.list_price, p.discount_rate, p.sale_price,
                    (SELECT i.path FROM product_images i
                      WHERE i.product_id = p.id AND i.type = 'MAIN'
@@ -29,9 +31,12 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
                    NOT EXISTS (SELECT 1 FROM product_variants v
                                  JOIN stocks s ON s.variant_id = v.id
                                 WHERE v.product_id = p.id AND s.quantity > 0) AS sold_out
-            FROM products p
-            JOIN brands b ON b.id = p.brand_id
             """;
+
+    private static final String BASE_FROM = " FROM products p JOIN brands b ON b.id = p.brand_id";
+
+    /** 카드 조회용. 뒤에 WHERE부터 붙인다. */
+    private static final String SUMMARY_SELECT = SUMMARY_COLUMNS + BASE_FROM + "\n";
 
     private static final RowMapper<ProductSummary> SUMMARY = (rs, rowNum) -> new ProductSummary(rs.getLong("id"),
             rs.getString("brand_name"), rs.getString("name"), rs.getString("main_image"), rs.getInt("list_price"),
@@ -46,16 +51,16 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
     }
 
     @Override
-    public long count(Category category, String subType) {
-        return bind(jdbc.sql("SELECT count(*) FROM products p WHERE " + where(subType)), category, subType)
+    public long count(ProductFilter filter) {
+        return bind(jdbc.sql("SELECT count(*)" + from(filter) + " WHERE " + where(filter)), filter)
                 .query(Long.class).single();
     }
 
     @Override
-    public List<ProductSummary> findPage(Category category, String subType, ProductSort sort, int limit, long offset) {
-        String sql = SUMMARY_SELECT + "WHERE %s ORDER BY %s LIMIT :limit OFFSET :offset"
-                .formatted(where(subType), orderBy(sort));
-        JdbcClient.StatementSpec spec = bind(jdbc.sql(sql), category, subType)
+    public List<ProductSummary> findPage(ProductFilter filter, ProductSort sort, int limit, long offset) {
+        String sql = SUMMARY_COLUMNS + from(filter) + " WHERE %s ORDER BY %s LIMIT :limit OFFSET :offset"
+                .formatted(where(filter), orderBy(sort));
+        JdbcClient.StatementSpec spec = bind(jdbc.sql(sql), filter)
                 .param("limit", limit)
                 .param("offset", offset);
         if (sort == ProductSort.SALES_DESC) {
@@ -91,14 +96,42 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
                 .list();
     }
 
-    private static String where(String subType) {
-        String base = "p.category = :category AND p.status = 'ON_SALE'";
-        return subType == null ? base : base + " AND p.sub_type = :subType";
+    /** 검색할 때만 문서 테이블을 붙인다. 문서가 없는 상품은 검색 결과에서 빠진다. */
+    private static String from(ProductFilter filter) {
+        return filter.hasQuery() ? BASE_FROM + " JOIN product_search ps ON ps.product_id = p.id" : BASE_FROM;
     }
 
-    private static JdbcClient.StatementSpec bind(JdbcClient.StatementSpec spec, Category category, String subType) {
-        spec = spec.param("category", category.name());
-        return subType == null ? spec : spec.param("subType", subType);
+    private static String where(ProductFilter filter) {
+        List<String> conditions = new ArrayList<>(List.of("p.status = 'ON_SALE'"));
+        if (filter.category() != null) {
+            conditions.add("p.category = :category");
+        }
+        if (filter.subType() != null) {
+            conditions.add("p.sub_type = :subType");
+        }
+        if (filter.brandId() != null) {
+            conditions.add("p.brand_id = :brandId");
+        }
+        if (filter.hasQuery()) {
+            conditions.add("ps.document @@ to_tsquery('simple', :query)");
+        }
+        return String.join(" AND ", conditions);
+    }
+
+    private static JdbcClient.StatementSpec bind(JdbcClient.StatementSpec spec, ProductFilter filter) {
+        if (filter.category() != null) {
+            spec = spec.param("category", filter.category().name());
+        }
+        if (filter.subType() != null) {
+            spec = spec.param("subType", filter.subType());
+        }
+        if (filter.brandId() != null) {
+            spec = spec.param("brandId", filter.brandId());
+        }
+        if (filter.hasQuery()) {
+            spec = spec.param("query", filter.tsQuery());
+        }
+        return spec;
     }
 
     /** 정렬 값이 같은 상품의 순서가 페이지마다 흔들리지 않도록 id를 덧붙인다. 값은 enum에서만 오므로 SQL에 직접 넣어도 안전하다. */
@@ -112,6 +145,7 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
                     (SELECT coalesce(sum(d.quantity), 0) FROM variant_daily_sales d
                        JOIN product_variants v ON v.id = d.variant_id
                       WHERE v.product_id = p.id AND d.sale_date BETWEEN :salesFrom AND :salesTo) DESC, p.id ASC""";
+            case RELEVANCE -> "ts_rank(ps.document, to_tsquery('simple', :query)) DESC, p.created_at DESC, p.id DESC";
         };
     }
 }

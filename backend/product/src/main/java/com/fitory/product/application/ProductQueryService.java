@@ -3,12 +3,14 @@ package com.fitory.product.application;
 import com.fitory.product.domain.Category;
 import com.fitory.product.domain.CodeTable;
 import com.fitory.product.domain.Product;
+import com.fitory.product.domain.ProductFilter;
 import com.fitory.product.domain.ProductMaterial;
 import com.fitory.product.domain.ProductQueryRepository;
 import com.fitory.product.domain.ProductRepository;
 import com.fitory.product.domain.ProductSort;
 import com.fitory.product.domain.ProductSummary;
 import com.fitory.product.domain.ProductVariant;
+import com.fitory.product.domain.SearchQuery;
 import com.fitory.product.domain.Season;
 import com.fitory.product.domain.StockRepository;
 import java.util.Comparator;
@@ -37,21 +39,24 @@ public class ProductQueryService {
         this.codes = codes;
     }
 
-    public ProductListResult list(String category, String subType, String sort, String page) {
-        Category c = Category.from(category)
-                .orElseThrow(() -> invalid("category", "카테고리는 TOP, OUTER, BOTTOM 중 하나여야 합니다."));
-        if (subType != null && !codes.isPair(subType, c)) {
+    public ProductListResult list(String category, String subType, String brandId, String q, String sort,
+                                  String page) {
+        String query = searchQuery(q);
+        Long brand = parseBrandId(brandId);
+        // 검색어나 브랜드가 있으면 카테고리를 생략할 수 있다
+        Category c = parseCategory(category, query != null || brand != null);
+        if (subType != null && (c == null || !codes.isPair(subType, c))) {
             throw invalid("subType", "카테고리에 없는 세부 유형입니다.");
         }
-        ProductSort s = sort == null ? ProductSort.LATEST
-                : ProductSort.fromParam(sort).orElseThrow(() -> invalid("sort", "지원하지 않는 정렬입니다."));
+        ProductSort s = parseSort(sort, query != null);
         int p = parsePage(page);
 
-        long totalCount = listQuery.count(c, subType);
+        ProductFilter filter = new ProductFilter(c, subType, brand, query);
+        long totalCount = listQuery.count(filter);
         int totalPages = (int) ((totalCount + PAGE_SIZE - 1) / PAGE_SIZE);
         List<ProductSummary> items = p > totalPages
                 ? List.of()
-                : listQuery.findPage(c, subType, s, PAGE_SIZE, (long) (p - 1) * PAGE_SIZE);
+                : listQuery.findPage(filter, s, PAGE_SIZE, (long) (p - 1) * PAGE_SIZE);
         return new ProductListResult(items, totalCount, totalPages, p);
     }
 
@@ -88,6 +93,44 @@ public class ProductQueryService {
                 product.getBrand().getId(), product.getBrand().getName(), images, variants,
                 product.getThickness(), product.getSheerness(), product.getStretch(), product.getHasLining(),
                 materials, seasons);
+    }
+
+    private static String searchQuery(String q) {
+        try {
+            return SearchQuery.toTsQuery(q).orElse(null);
+        } catch (IllegalArgumentException e) {
+            throw invalid("q", e.getMessage());
+        }
+    }
+
+    private static Long parseBrandId(String brandId) {
+        if (brandId == null) {
+            return null;
+        }
+        if (!brandId.matches("\\d{1,18}")) {
+            throw invalid("brandId", "브랜드 번호는 숫자여야 합니다.");
+        }
+        return Long.parseLong(brandId);
+    }
+
+    private static Category parseCategory(String category, boolean optional) {
+        if (category == null && optional) {
+            return null;
+        }
+        return Category.from(category)
+                .orElseThrow(() -> invalid("category", "카테고리는 TOP, OUTER, BOTTOM 중 하나여야 합니다."));
+    }
+
+    /** 정렬을 주지 않으면 검색할 때는 관련도순, 아니면 최신순이다. */
+    private static ProductSort parseSort(String sort, boolean searching) {
+        if (sort == null) {
+            return searching ? ProductSort.RELEVANCE : ProductSort.LATEST;
+        }
+        ProductSort s = ProductSort.fromParam(sort).orElseThrow(() -> invalid("sort", "지원하지 않는 정렬입니다."));
+        if (s == ProductSort.RELEVANCE && !searching) {
+            throw invalid("sort", "관련도순은 검색어가 있을 때만 쓸 수 있습니다.");
+        }
+        return s;
     }
 
     private static int parsePage(String page) {
