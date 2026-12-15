@@ -1,6 +1,10 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import LinkPills from '@/components/browse/LinkPills';
+import LinkTabs from '@/components/browse/LinkTabs';
+import Notice from '@/components/browse/Notice';
+import PageTitle from '@/components/browse/PageTitle';
 import Pagination from '@/components/Pagination';
+import { buttonClass } from '@/components/ui/Button';
 import ProductGrid from '@/components/ProductGrid';
 import { CATEGORIES, isCategory } from '@/lib/categories';
 import { brandHref, defaultSort, LIST_SORTS, pageParam, SEARCH_SORTS } from '@/lib/query';
@@ -58,52 +62,57 @@ export default async function BrandPage({
 
   return (
     <main>
-      <h1>{brand.name}</h1>
+      <PageTitle label="BRAND" title={brand.name} />
 
-      <nav aria-label="브랜드 카테고리" className="chips">
-        <Link href={brandHref(brandId, { q })} aria-current={category ? undefined : 'true'}>
-          전체
-        </Link>
-        {CATEGORIES.map((c) => (
-          <Link
-            key={c.code}
-            href={brandHref(brandId, { q, category: c.code })}
-            aria-current={category === c.code ? 'true' : undefined}
-          >
-            {c.name}
-          </Link>
-        ))}
-      </nav>
+      <div className="flex flex-col gap-4 pt-6">
+        <LinkTabs
+          label="브랜드 카테고리"
+          items={[
+            { href: brandHref(brandId, { q }), label: '전체', active: !category },
+            ...CATEGORIES.map((c) => ({
+              href: brandHref(brandId, { q, category: c.code }),
+              label: c.name,
+              active: category === c.code,
+            })),
+          ]}
+        />
 
-      <form action={`/brands/${brandId}`} role="search" className="brand-search">
-        {category && <input type="hidden" name="category" value={category} />}
-        <input type="search" name="q" aria-label="브랜드 안에서 검색" maxLength={50} defaultValue={q} />
-        <button type="submit">검색</button>
-      </form>
+        <form action={`/brands/${brandId}`} role="search" className="flex items-center gap-2">
+          {category && <input type="hidden" name="category" value={category} />}
+          <input
+            type="search"
+            name="q"
+            aria-label="브랜드 안에서 검색"
+            maxLength={50}
+            defaultValue={q}
+            className="h-[52px] w-[360px] rounded-md border border-hairline bg-white px-4 text-body focus:border-brand focus:outline-none"
+          />
+          <button type="submit" className={buttonClass('primary', 'w-60')}>
+            검색
+          </button>
+        </form>
 
-      <nav aria-label="정렬" className="chips">
-        {(q ? SEARCH_SORTS : LIST_SORTS).map((s) => (
-          <Link
-            key={s.code}
-            href={brandHref(brandId, { q, category, sort: s.code })}
-            aria-current={sort === s.code ? 'true' : undefined}
-          >
-            {s.name}
-          </Link>
-        ))}
-      </nav>
+        <LinkPills
+          label="정렬"
+          items={(q ? SEARCH_SORTS : LIST_SORTS).map((s) => ({
+            href: brandHref(brandId, { q, category, sort: s.code }),
+            label: s.name,
+            active: sort === s.code,
+          }))}
+        />
+      </div>
 
-      {error && <p className="notice">{error}</p>}
+      {error && <Notice>{error}</Notice>}
       {list && (
-        <>
-          <p>상품 {list.totalCount.toLocaleString('ko-KR')}개</p>
+        <div className="flex flex-col gap-4 pt-6">
+          <p className="text-small text-muted">상품 {list.totalCount.toLocaleString('ko-KR')}개</p>
           <ProductGrid items={list.items} empty={q ? '검색 결과가 없습니다' : '상품이 없습니다.'} />
           <Pagination
             page={page}
             totalPages={list.totalPages}
             href={(n) => brandHref(brandId, { q, category, sort, page: n })}
           />
-        </>
+        </div>
       )}
     </main>
   );
