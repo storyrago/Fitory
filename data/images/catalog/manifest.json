@@ -1,0 +1,821 @@
+{
+ "note": "AI 생성 상품 사진 목록. 상품 id % 4 + 1 번 색을 쓴다. 모델 gemini-3.1-flash-lite-image (Figma generate_image)",
+ "items": [
+  {
+   "file": "hoodie-1-main",
+   "subType": "HOODIE",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black pullover hoodie, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "hoodie-1-sub",
+   "subType": "HOODIE",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black pullover hoodie laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "hoodie-2-main",
+   "subType": "HOODIE",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory pullover hoodie, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "hoodie-2-sub",
+   "subType": "HOODIE",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory pullover hoodie laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "hoodie-3-main",
+   "subType": "HOODIE",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy pullover hoodie, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "hoodie-3-sub",
+   "subType": "HOODIE",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy pullover hoodie laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "hoodie-4-main",
+   "subType": "HOODIE",
+   "color": "heather gray",
+   "prompt": "E-commerce product photo of a plain heather gray pullover hoodie, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "hoodie-4-sub",
+   "subType": "HOODIE",
+   "color": "heather gray",
+   "prompt": "E-commerce product photo of a plain heather gray pullover hoodie laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "knit-1-main",
+   "subType": "KNIT",
+   "color": "oatmeal beige",
+   "prompt": "E-commerce product photo of a plain oatmeal beige crew neck knit sweater, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "knit-1-sub",
+   "subType": "KNIT",
+   "color": "oatmeal beige",
+   "prompt": "E-commerce product photo of a plain oatmeal beige crew neck knit sweater laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "knit-2-main",
+   "subType": "KNIT",
+   "color": "charcoal",
+   "prompt": "E-commerce product photo of a plain charcoal crew neck knit sweater, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "knit-2-sub",
+   "subType": "KNIT",
+   "color": "charcoal",
+   "prompt": "E-commerce product photo of a plain charcoal crew neck knit sweater laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "knit-3-main",
+   "subType": "KNIT",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy crew neck knit sweater, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "knit-3-sub",
+   "subType": "KNIT",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy crew neck knit sweater laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "knit-4-main",
+   "subType": "KNIT",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory crew neck knit sweater, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "knit-4-sub",
+   "subType": "KNIT",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory crew neck knit sweater laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "long-sleeve-tee-1-main",
+   "subType": "LONG_SLEEVE_TEE",
+   "color": "white",
+   "prompt": "E-commerce product photo of a plain white long sleeve t-shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "long-sleeve-tee-1-sub",
+   "subType": "LONG_SLEEVE_TEE",
+   "color": "white",
+   "prompt": "E-commerce product photo of a plain white long sleeve t-shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "long-sleeve-tee-2-main",
+   "subType": "LONG_SLEEVE_TEE",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black long sleeve t-shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "long-sleeve-tee-2-sub",
+   "subType": "LONG_SLEEVE_TEE",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black long sleeve t-shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "long-sleeve-tee-3-main",
+   "subType": "LONG_SLEEVE_TEE",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy long sleeve t-shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "long-sleeve-tee-3-sub",
+   "subType": "LONG_SLEEVE_TEE",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy long sleeve t-shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "long-sleeve-tee-4-main",
+   "subType": "LONG_SLEEVE_TEE",
+   "color": "heather gray",
+   "prompt": "E-commerce product photo of a plain heather gray long sleeve t-shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "long-sleeve-tee-4-sub",
+   "subType": "LONG_SLEEVE_TEE",
+   "color": "heather gray",
+   "prompt": "E-commerce product photo of a plain heather gray long sleeve t-shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shirt-1-main",
+   "subType": "SHIRT",
+   "color": "white",
+   "prompt": "E-commerce product photo of a plain white button-down cotton shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shirt-1-sub",
+   "subType": "SHIRT",
+   "color": "white",
+   "prompt": "E-commerce product photo of a plain white button-down cotton shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shirt-2-main",
+   "subType": "SHIRT",
+   "color": "light blue",
+   "prompt": "E-commerce product photo of a plain light blue button-down cotton shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shirt-2-sub",
+   "subType": "SHIRT",
+   "color": "light blue",
+   "prompt": "E-commerce product photo of a plain light blue button-down cotton shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shirt-3-main",
+   "subType": "SHIRT",
+   "color": "navy stripe",
+   "prompt": "E-commerce product photo of a plain navy stripe button-down cotton shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shirt-3-sub",
+   "subType": "SHIRT",
+   "color": "navy stripe",
+   "prompt": "E-commerce product photo of a plain navy stripe button-down cotton shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shirt-4-main",
+   "subType": "SHIRT",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige button-down cotton shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shirt-4-sub",
+   "subType": "SHIRT",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige button-down cotton shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "short-sleeve-tee-1-main",
+   "subType": "SHORT_SLEEVE_TEE",
+   "color": "white",
+   "prompt": "E-commerce product photo of a plain white short sleeve t-shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "short-sleeve-tee-1-sub",
+   "subType": "SHORT_SLEEVE_TEE",
+   "color": "white",
+   "prompt": "E-commerce product photo of a plain white short sleeve t-shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "short-sleeve-tee-2-main",
+   "subType": "SHORT_SLEEVE_TEE",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black short sleeve t-shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "short-sleeve-tee-2-sub",
+   "subType": "SHORT_SLEEVE_TEE",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black short sleeve t-shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "short-sleeve-tee-3-main",
+   "subType": "SHORT_SLEEVE_TEE",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy short sleeve t-shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "short-sleeve-tee-3-sub",
+   "subType": "SHORT_SLEEVE_TEE",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy short sleeve t-shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "short-sleeve-tee-4-main",
+   "subType": "SHORT_SLEEVE_TEE",
+   "color": "heather gray",
+   "prompt": "E-commerce product photo of a plain heather gray short sleeve t-shirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "short-sleeve-tee-4-sub",
+   "subType": "SHORT_SLEEVE_TEE",
+   "color": "heather gray",
+   "prompt": "E-commerce product photo of a plain heather gray short sleeve t-shirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "sweatshirt-1-main",
+   "subType": "SWEATSHIRT",
+   "color": "heather gray",
+   "prompt": "E-commerce product photo of a plain heather gray crew neck sweatshirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "sweatshirt-1-sub",
+   "subType": "SWEATSHIRT",
+   "color": "heather gray",
+   "prompt": "E-commerce product photo of a plain heather gray crew neck sweatshirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "sweatshirt-2-main",
+   "subType": "SWEATSHIRT",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black crew neck sweatshirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "sweatshirt-2-sub",
+   "subType": "SWEATSHIRT",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black crew neck sweatshirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "sweatshirt-3-main",
+   "subType": "SWEATSHIRT",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy crew neck sweatshirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "sweatshirt-3-sub",
+   "subType": "SWEATSHIRT",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy crew neck sweatshirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "sweatshirt-4-main",
+   "subType": "SWEATSHIRT",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory crew neck sweatshirt, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "sweatshirt-4-sub",
+   "subType": "SWEATSHIRT",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory crew neck sweatshirt laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cardigan-1-main",
+   "subType": "CARDIGAN",
+   "color": "oatmeal beige",
+   "prompt": "E-commerce product photo of a plain oatmeal beige v-neck knit cardigan, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cardigan-1-sub",
+   "subType": "CARDIGAN",
+   "color": "oatmeal beige",
+   "prompt": "E-commerce product photo of a plain oatmeal beige v-neck knit cardigan laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cardigan-2-main",
+   "subType": "CARDIGAN",
+   "color": "charcoal",
+   "prompt": "E-commerce product photo of a plain charcoal v-neck knit cardigan, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cardigan-2-sub",
+   "subType": "CARDIGAN",
+   "color": "charcoal",
+   "prompt": "E-commerce product photo of a plain charcoal v-neck knit cardigan laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cardigan-3-main",
+   "subType": "CARDIGAN",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy v-neck knit cardigan, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cardigan-3-sub",
+   "subType": "CARDIGAN",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy v-neck knit cardigan laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cardigan-4-main",
+   "subType": "CARDIGAN",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory v-neck knit cardigan, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cardigan-4-sub",
+   "subType": "CARDIGAN",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory v-neck knit cardigan laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "coat-1-main",
+   "subType": "COAT",
+   "color": "camel",
+   "prompt": "E-commerce product photo of a plain camel single-breasted long wool coat, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "coat-1-sub",
+   "subType": "COAT",
+   "color": "camel",
+   "prompt": "E-commerce product photo of a plain camel single-breasted long wool coat laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "coat-2-main",
+   "subType": "COAT",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black single-breasted long wool coat, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "coat-2-sub",
+   "subType": "COAT",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black single-breasted long wool coat laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "coat-3-main",
+   "subType": "COAT",
+   "color": "charcoal",
+   "prompt": "E-commerce product photo of a plain charcoal single-breasted long wool coat, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "coat-3-sub",
+   "subType": "COAT",
+   "color": "charcoal",
+   "prompt": "E-commerce product photo of a plain charcoal single-breasted long wool coat laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "coat-4-main",
+   "subType": "COAT",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy single-breasted long wool coat, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "coat-4-sub",
+   "subType": "COAT",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy single-breasted long wool coat laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jacket-1-main",
+   "subType": "JACKET",
+   "color": "khaki",
+   "prompt": "E-commerce product photo of a plain khaki casual cotton jacket, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jacket-1-sub",
+   "subType": "JACKET",
+   "color": "khaki",
+   "prompt": "E-commerce product photo of a plain khaki casual cotton jacket laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jacket-2-main",
+   "subType": "JACKET",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black casual cotton jacket, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jacket-2-sub",
+   "subType": "JACKET",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black casual cotton jacket laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jacket-3-main",
+   "subType": "JACKET",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy casual cotton jacket, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jacket-3-sub",
+   "subType": "JACKET",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy casual cotton jacket laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jacket-4-main",
+   "subType": "JACKET",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige casual cotton jacket, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jacket-4-sub",
+   "subType": "JACKET",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige casual cotton jacket laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jumper-1-main",
+   "subType": "JUMPER",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black zip-up bomber jumper, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jumper-1-sub",
+   "subType": "JUMPER",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black zip-up bomber jumper laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jumper-2-main",
+   "subType": "JUMPER",
+   "color": "olive",
+   "prompt": "E-commerce product photo of a plain olive zip-up bomber jumper, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jumper-2-sub",
+   "subType": "JUMPER",
+   "color": "olive",
+   "prompt": "E-commerce product photo of a plain olive zip-up bomber jumper laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jumper-3-main",
+   "subType": "JUMPER",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy zip-up bomber jumper, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jumper-3-sub",
+   "subType": "JUMPER",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy zip-up bomber jumper laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jumper-4-main",
+   "subType": "JUMPER",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige zip-up bomber jumper, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "jumper-4-sub",
+   "subType": "JUMPER",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige zip-up bomber jumper laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "padding-1-main",
+   "subType": "PADDING",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black puffer down padding jacket, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "padding-1-sub",
+   "subType": "PADDING",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black puffer down padding jacket laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "padding-2-main",
+   "subType": "PADDING",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory puffer down padding jacket, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "padding-2-sub",
+   "subType": "PADDING",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory puffer down padding jacket laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "padding-3-main",
+   "subType": "PADDING",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy puffer down padding jacket, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "padding-3-sub",
+   "subType": "PADDING",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy puffer down padding jacket laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "padding-4-main",
+   "subType": "PADDING",
+   "color": "olive",
+   "prompt": "E-commerce product photo of a plain olive puffer down padding jacket, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "padding-4-sub",
+   "subType": "PADDING",
+   "color": "olive",
+   "prompt": "E-commerce product photo of a plain olive puffer down padding jacket laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "vest-1-main",
+   "subType": "VEST",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black quilted puffer vest, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "vest-1-sub",
+   "subType": "VEST",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black quilted puffer vest laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "vest-2-main",
+   "subType": "VEST",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory quilted puffer vest, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "vest-2-sub",
+   "subType": "VEST",
+   "color": "ivory",
+   "prompt": "E-commerce product photo of a plain ivory quilted puffer vest laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "vest-3-main",
+   "subType": "VEST",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy quilted puffer vest, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "vest-3-sub",
+   "subType": "VEST",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy quilted puffer vest laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "vest-4-main",
+   "subType": "VEST",
+   "color": "olive",
+   "prompt": "E-commerce product photo of a plain olive quilted puffer vest, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "vest-4-sub",
+   "subType": "VEST",
+   "color": "olive",
+   "prompt": "E-commerce product photo of a plain olive quilted puffer vest laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cotton-pants-1-main",
+   "subType": "COTTON_PANTS",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige straight cotton chino pants, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cotton-pants-1-sub",
+   "subType": "COTTON_PANTS",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige straight cotton chino pants laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cotton-pants-2-main",
+   "subType": "COTTON_PANTS",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black straight cotton chino pants, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cotton-pants-2-sub",
+   "subType": "COTTON_PANTS",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black straight cotton chino pants laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cotton-pants-3-main",
+   "subType": "COTTON_PANTS",
+   "color": "khaki",
+   "prompt": "E-commerce product photo of a plain khaki straight cotton chino pants, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cotton-pants-3-sub",
+   "subType": "COTTON_PANTS",
+   "color": "khaki",
+   "prompt": "E-commerce product photo of a plain khaki straight cotton chino pants laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cotton-pants-4-main",
+   "subType": "COTTON_PANTS",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy straight cotton chino pants, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "cotton-pants-4-sub",
+   "subType": "COTTON_PANTS",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy straight cotton chino pants laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "denim-1-main",
+   "subType": "DENIM",
+   "color": "light blue wash",
+   "prompt": "E-commerce product photo of a plain light blue wash straight leg denim jeans, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "denim-1-sub",
+   "subType": "DENIM",
+   "color": "light blue wash",
+   "prompt": "E-commerce product photo of a plain light blue wash straight leg denim jeans laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "denim-2-main",
+   "subType": "DENIM",
+   "color": "mid indigo",
+   "prompt": "E-commerce product photo of a plain mid indigo straight leg denim jeans, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "denim-2-sub",
+   "subType": "DENIM",
+   "color": "mid indigo",
+   "prompt": "E-commerce product photo of a plain mid indigo straight leg denim jeans laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "denim-3-main",
+   "subType": "DENIM",
+   "color": "dark indigo",
+   "prompt": "E-commerce product photo of a plain dark indigo straight leg denim jeans, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "denim-3-sub",
+   "subType": "DENIM",
+   "color": "dark indigo",
+   "prompt": "E-commerce product photo of a plain dark indigo straight leg denim jeans laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "denim-4-main",
+   "subType": "DENIM",
+   "color": "black denim",
+   "prompt": "E-commerce product photo of a plain black denim straight leg denim jeans, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "denim-4-sub",
+   "subType": "DENIM",
+   "color": "black denim",
+   "prompt": "E-commerce product photo of a plain black denim straight leg denim jeans laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shorts-1-main",
+   "subType": "SHORTS",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige cotton shorts, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shorts-1-sub",
+   "subType": "SHORTS",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige cotton shorts laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shorts-2-main",
+   "subType": "SHORTS",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black cotton shorts, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shorts-2-sub",
+   "subType": "SHORTS",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black cotton shorts laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shorts-3-main",
+   "subType": "SHORTS",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy cotton shorts, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shorts-3-sub",
+   "subType": "SHORTS",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy cotton shorts laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shorts-4-main",
+   "subType": "SHORTS",
+   "color": "khaki",
+   "prompt": "E-commerce product photo of a plain khaki cotton shorts, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "shorts-4-sub",
+   "subType": "SHORTS",
+   "color": "khaki",
+   "prompt": "E-commerce product photo of a plain khaki cotton shorts laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "slacks-1-main",
+   "subType": "SLACKS",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black wide tailored slacks, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "slacks-1-sub",
+   "subType": "SLACKS",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black wide tailored slacks laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "slacks-2-main",
+   "subType": "SLACKS",
+   "color": "charcoal",
+   "prompt": "E-commerce product photo of a plain charcoal wide tailored slacks, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "slacks-2-sub",
+   "subType": "SLACKS",
+   "color": "charcoal",
+   "prompt": "E-commerce product photo of a plain charcoal wide tailored slacks laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "slacks-3-main",
+   "subType": "SLACKS",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige wide tailored slacks, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "slacks-3-sub",
+   "subType": "SLACKS",
+   "color": "beige",
+   "prompt": "E-commerce product photo of a plain beige wide tailored slacks laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "slacks-4-main",
+   "subType": "SLACKS",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy wide tailored slacks, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "slacks-4-sub",
+   "subType": "SLACKS",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy wide tailored slacks laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "training-pants-1-main",
+   "subType": "TRAINING_PANTS",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black jogger training pants, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "training-pants-1-sub",
+   "subType": "TRAINING_PANTS",
+   "color": "black",
+   "prompt": "E-commerce product photo of a plain black jogger training pants laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "training-pants-2-main",
+   "subType": "TRAINING_PANTS",
+   "color": "heather gray",
+   "prompt": "E-commerce product photo of a plain heather gray jogger training pants, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "training-pants-2-sub",
+   "subType": "TRAINING_PANTS",
+   "color": "heather gray",
+   "prompt": "E-commerce product photo of a plain heather gray jogger training pants laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "training-pants-3-main",
+   "subType": "TRAINING_PANTS",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy jogger training pants, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "training-pants-3-sub",
+   "subType": "TRAINING_PANTS",
+   "color": "navy",
+   "prompt": "E-commerce product photo of a plain navy jogger training pants laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "training-pants-4-main",
+   "subType": "TRAINING_PANTS",
+   "color": "charcoal",
+   "prompt": "E-commerce product photo of a plain charcoal jogger training pants, front view, invisible ghost mannequin, centered, soft even studio lighting, subtle shadow, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  },
+  {
+   "file": "training-pants-4-sub",
+   "subType": "TRAINING_PANTS",
+   "color": "charcoal",
+   "prompt": "E-commerce product photo of a plain charcoal jogger training pants laid flat, back view, top-down flat lay, soft even studio lighting, solid very light cool gray background (#F3F5FB), no text, no logo, no model, no props, minimal Korean fashion shop style, portrait"
+  }
+ ]
+}
