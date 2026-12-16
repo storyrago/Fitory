@@ -643,7 +643,7 @@ cm 대신 칸을 쓰는 이유: 부위마다 사이즈 간격이 다릅니다. �
 
 ## 데이터
 
-`data/dumps`에 서비스 DB 일곱 개(member, product, order, payment, size, review, ranking)의 덤프가, `data/images`에 상품 이미지가 있습니다. postgres를 빈 볼륨으로 처음 띄울 때 `postgres/init/02-restore-dumps.sh`가 덤프를 넣고, nginx가 `data/images`를 `/images/`로 내보냅니다. Temporal DB는 덤프하지 않습니다(띄울 때 만들어집니다). 관리자 계정은 덤프에 없고 `.env`로 만듭니다.
+`data/dumps`에 서비스 DB 일곱 개(member, product, order, payment, size, review, ranking)의 덤프가, `data/images`에 상품 이미지가 있습니다. 상품 사진은 AI로 만든 것으로, 세부 유형 17개마다 색 4가지씩 `data/images/catalog`에 있고 상품은 (id % 4 + 1)번 색을 씁니다. 원본 JPEG와 프롬프트는 `data/images/catalog/src`, `manifest.json`에 있고 `python3 -I scripts/build-catalog-images.py`로 WebP를 다시 만듭니다. postgres를 빈 볼륨으로 처음 띄울 때 `postgres/init/02-restore-dumps.sh`가 덤프를 넣고, nginx가 `data/images`를 `/images/`로 내보냅니다. Temporal DB는 덤프하지 않습니다(띄울 때 만들어집니다). 관리자 계정은 덤프에 없고 `.env`로 만듭니다.
 
 ### 덤프 다시 만들기
 

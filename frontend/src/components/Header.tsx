@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { currentMember } from '@/lib/auth';
-import { CATEGORIES } from '@/lib/categories';
-import { productListHref } from '@/lib/query';
+import HeaderNav from './HeaderNav';
 import LogoutButton from './LogoutButton';
 import SearchBox from './SearchBox';
 
@@ -49,24 +48,7 @@ export default async function Header() {
           )}
         </div>
       </div>
-      <div className="flex items-center gap-9 px-6 pt-3 pb-[18px] font-display text-[17px] font-bold">
-        <nav aria-label="카테고리" className="flex gap-9">
-          {CATEGORIES.map((c) => (
-            <Link key={c.code} href={productListHref({ category: c.code })} aria-label={c.name}>
-              {c.code}
-            </Link>
-          ))}
-        </nav>
-        <span aria-hidden="true" className="h-[18px] w-0.5 bg-white" />
-        <nav aria-label="둘러보기" className="flex gap-9">
-          <Link href="/best" aria-label="베스트">
-            BEST
-          </Link>
-          <Link href="/picks" aria-label="이건 어때요?">
-            PICKS
-          </Link>
-        </nav>
-      </div>
+      <HeaderNav />
     </header>
   );
 }
