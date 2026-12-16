@@ -9,6 +9,7 @@ export default function LinkPills({ label, items }: { label: string; items: Link
         <Link
           key={p.href}
           href={p.href}
+          scroll={false}
           aria-current={p.active ? 'true' : undefined}
           className={[
             'flex h-[30px] items-center rounded-full px-3 text-caption',

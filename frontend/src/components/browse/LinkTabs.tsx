@@ -17,6 +17,7 @@ export default function LinkTabs({ label, items, underline }: Props) {
         <Link
           key={t.href}
           href={t.href}
+          scroll={false}
           aria-current={t.active ? 'true' : undefined}
           className={[
             'flex h-11 items-center border-b-2 text-body',

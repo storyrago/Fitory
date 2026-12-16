@@ -11,6 +11,7 @@ export default function ResultBar({ count, sorts }: { count: number; sorts: Link
           <Link
             key={s.href}
             href={s.href}
+            scroll={false}
             aria-current={s.active ? 'true' : undefined}
             className={s.active ? 'text-small font-bold text-ink' : 'text-caption text-subtle'}
           >
