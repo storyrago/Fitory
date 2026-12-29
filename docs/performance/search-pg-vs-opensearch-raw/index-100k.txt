@@ -1,0 +1,3 @@
+indexed 100000
+index_seconds 4.1
+store_bytes 11371113
