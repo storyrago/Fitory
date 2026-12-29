@@ -1,0 +1,50 @@
+---
+# 검색 속도 비교(PostgreSQL 전문 검색 vs OpenSearch nori) 측정용 환경.
+# 기존 환경(docker-compose.yml, 5433)과 따로 뜬다. 늘 아래처럼 다룬다.
+#   docker compose -p fitory-perf -f docker-compose.perf.yml ...
+name: fitory-perf
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    command: ["postgres", "-c", "shared_buffers=1GB"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: perf_pw
+    ports:
+      - "5434:5432"
+    mem_limit: 3g
+    # shared_buffers 1GB와 병렬 질의가 쓰는 공유 메모리. 기본 64MB로는 모자란다.
+    shm_size: 1g
+    volumes:
+      - perf-postgres-data:/var/lib/postgresql
+      - ./data/dumps:/dumps:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  opensearch:
+    build:
+      context: ./scripts/perf/search
+      dockerfile: opensearch.Dockerfile
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+      - OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g
+    ports:
+      - "9201:9200"
+    mem_limit: 3g
+    volumes:
+      - perf-opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  perf-postgres-data:
+  perf-opensearch-data:
