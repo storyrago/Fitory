@@ -56,7 +56,7 @@ PSQL -v target=100000 -f - < scripts/perf/search/generate.sql | tee $RAW/generat
 uv run scripts/perf/search/index_opensearch.py | tee $RAW/index-100k.txt
 ```
 
-인덱스 `products`를 지우고 새로 만들어 모든 상품을 넣는다. 끝에 `indexed 100000`이 나와야 한다.
+인덱스 `products`를 지우고 새로 만들어 모든 상품을 넣는다. 끝에 `indexed 100000`이 나와야 한다. 저장 크기가 맞게 나오도록 끝에서 12초 기다린다.
 
 ### 3. 검색어 고르기 (처음 한 번)
 
@@ -98,11 +98,29 @@ uv run scripts/perf/search/index_opensearch.py | tee $RAW/index-1m.txt
 uv run scripts/perf/search/measure.py --scale 1m
 ```
 
-이 기기(Apple M4 Pro)에서 만들기 1분 반, 색인 43초, 측정 4분쯤 걸렸다.
+이 기기(Apple M4 Pro)에서 만들기 1분 반, 색인 35~59초, 측정 4분쯤 걸렸다.
 
 ### 6. 측정 조건 적기
 
 `$RAW/environment.txt`에 측정일, 기기(`sysctl -n machdep.cpu.brand_string`, 메모리), `docker version`의 서버 버전, 두 이미지 태그, `docker stats --no-stream`의 두 컨테이너 메모리 상한을 적는다.
+
+### 7. 사용자 사전을 넣고 다시 잰다
+
+내장 `nori`가 옷 단어를 잘못 쪼개는 것을 사전으로 고쳤을 때의 결과를 본다. 사전은 DB에 있는 말(속성 검색어, 세부 유형 이름, 브랜드 이름)을 뽑은 `user_dict.txt`다. 다시 뽑을 때만 아래를 실행한다.
+
+```bash
+{ echo "# nori 사용자 사전 (한 줄에 한 단어). scripts/perf/search/user_dict.sql로 뽑았다."
+  PSQL -At -f - < scripts/perf/search/user_dict.sql; } > scripts/perf/search/user_dict.txt
+```
+
+규모마다 상품을 만든 뒤(1번, 5번) 사전을 넣은 인덱스 `products_dict`를 따로 만들어 잰다. `products`는 그대로 남는다.
+
+```bash
+uv run scripts/perf/search/index_opensearch.py --index products_dict --user-dict scripts/perf/search/user_dict.txt | tee $RAW/index-100k-dict.txt
+uv run scripts/perf/search/measure.py --scale 100k --os-index products_dict --tag dict
+```
+
+출력 파일 이름 끝에 `-dict`가 붙는다(`timings-100k-dict.csv` 등). 100만 개는 `100k`를 `1m`으로 바꾼다.
 
 ### 테스트
 
@@ -123,6 +141,7 @@ cd scripts/perf/search && uv run --with pytest pytest -q
 | `searchlib.py`, `test_searchlib.py` | 검색어 변환, 질의 본문, 통계와 그 테스트 |
 | `measure.py` | 두 엔진에 같은 검색어를 보내 시간과 결과를 잰다 |
 | `word_stats.sql`, `queries.txt` | 단어별 문서 수와 고정 검색어 |
+| `user_dict.sql`, `user_dict.txt` | nori 사용자 사전에 넣을 단어를 뽑는 질의와 그 결과 |
 
 결과 보고서는 `docs/performance/search-pg-vs-opensearch.md`에 있다.
 

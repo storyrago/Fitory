@@ -1,0 +1,1468 @@
+=== [흔한 한 단어] 가을  (tsquery: 가을:*)
+--- PG_TOP20
+Limit  (cost=78920.12..78937.83 rows=20 width=20) (actual time=446.924..450.183 rows=20.00 loops=1)
+  Buffers: shared hit=1566914, temp read=15159 written=15192
+  ->  Incremental Sort  (cost=78920.12..507805.72 rows=484292 width=20) (actual time=446.923..450.182 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''가을'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''가을'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=1566914, temp read=15159 written=15192
+        ->  Nested Loop  (cost=78919.27..486012.58 rows=484292 width=20) (actual time=58.698..426.141 rows=487450.00 loops=1)
+              Buffers: shared hit=1566914, temp read=15159 written=15192
+              ->  Gather Merge  (cost=78918.84..136790.68 rows=496897 width=225) (actual time=58.680..120.514 rows=500257.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=31862, temp read=15159 written=15192
+                    ->  Sort  (cost=77918.82..78436.42 rows=207040 width=225) (actual time=56.938..70.441 rows=166752.33 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''가을'':*'::tsquery)) DESC
+                          Sort Method: external merge  Disk: 41936kB
+                          Buffers: shared hit=31862, temp read=15159 written=15192
+                          Worker 0:  Sort Method: external merge  Disk: 38992kB
+                          Worker 1:  Sort Method: external merge  Disk: 40344kB
+                          ->  Parallel Seq Scan on product_search ps  (cost=0.00..36992.65 rows=207040 width=225) (actual time=0.009..32.184 rows=166752.33 loops=3)
+                                Filter: (document @@ '''가을'':*'::tsquery)
+                                Rows Removed by Filter: 166581
+                                Buffers: shared hit=31784
+              ->  Index Scan using products_pkey on products p  (cost=0.42..0.70 rows=1 width=16) (actual time=0.000..0.000 rows=0.97 loops=500257)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 500257
+                    Buffers: shared hit=1535052
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.153 ms
+Execution Time: 451.886 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=76337.67..76337.68 rows=1 width=8) (actual time=115.739..118.965 rows=1.00 loops=1)
+  Buffers: shared hit=60762
+  ->  Gather  (cost=76337.46..76337.67 rows=2 width=8) (actual time=115.276..118.960 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=60762
+        ->  Partial Aggregate  (cost=75337.46..75337.47 rows=1 width=8) (actual time=113.921..113.923 rows=1.00 loops=3)
+              Buffers: shared hit=60762
+              ->  Parallel Hash Join  (cost=39580.65..74832.99 rows=201788 width=0) (actual time=38.107..109.930 rows=162483.33 loops=3)
+                    Hash Cond: (p.id = ps.product_id)
+                    Buffers: shared hit=60762
+                    ->  Parallel Seq Scan on products p  (cost=0.00..34186.33 rows=406097 width=8) (actual time=0.009..25.698 rows=324829.33 loops=3)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 8504
+                          Buffers: shared hit=28978
+                    ->  Parallel Hash  (cost=36992.65..36992.65 rows=207040 width=8) (actual time=37.790..37.790 rows=166752.33 loops=3)
+                          Buckets: 524288  Batches: 1  Memory Usage: 23712kB
+                          Buffers: shared hit=31784
+                          ->  Parallel Seq Scan on product_search ps  (cost=0.00..36992.65 rows=207040 width=8) (actual time=0.008..24.971 rows=166752.33 loops=3)
+                                Filter: (document @@ '''가을'':*'::tsquery)
+                                Rows Removed by Filter: 166581
+                                Buffers: shared hit=31784
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.153 ms
+Execution Time: 118.991 ms
+
+=== [흔한 한 단어] 레귤러  (tsquery: 레귤러:*)
+--- PG_TOP20
+Limit  (cost=56853.04..56875.91 rows=20 width=20) (actual time=55.782..59.168 rows=20.00 loops=1)
+  Buffers: shared hit=32340, temp read=1412 written=7557
+  ->  Incremental Sort  (cost=56853.04..335875.33 rows=243965 width=20) (actual time=55.781..59.166 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''레귤러'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''레귤러'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=32340, temp read=1412 written=7557
+        ->  Nested Loop  (cost=56851.93..324896.90 rows=243965 width=20) (actual time=55.648..59.147 rows=147.00 loops=1)
+              Buffers: shared hit=32340, temp read=1412 written=7557
+              ->  Gather Merge  (cost=56851.51..86004.81 rows=250315 width=225) (actual time=55.629..59.028 rows=150.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=31871, temp read=1412 written=7557
+                    ->  Sort  (cost=55851.48..56112.23 rows=104298 width=225) (actual time=54.009..54.021 rows=215.67 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''레귤러'':*'::tsquery)) DESC
+                          Sort Method: external merge  Disk: 21104kB
+                          Buffers: shared hit=31871, temp read=1412 written=7557
+                          Worker 0:  Sort Method: external merge  Disk: 19440kB
+                          Worker 1:  Sort Method: external merge  Disk: 19784kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=2660.34..35748.06 rows=104298 width=225) (actual time=17.605..40.035 rows=84134.00 loops=3)
+                                Recheck Cond: (document @@ '''레귤러'':*'::tsquery)
+                                Heap Blocks: exact=11129
+                                Buffers: shared hit=31853
+                                Worker 0:  Heap Blocks: exact=10218
+                                Worker 1:  Heap Blocks: exact=10425
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..2597.76 rows=250315 width=0) (actual time=16.143..16.143 rows=252402.00 loops=1)
+                                      Index Cond: (document @@ '''레귤러'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=41
+              ->  Index Scan using products_pkey on products p  (cost=0.42..0.95 rows=1 width=16) (actual time=0.001..0.001 rows=0.98 loops=150)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 150
+                    Buffers: shared hit=469
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.136 ms
+Execution Time: 60.033 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=73558.47..73558.48 rows=1 width=8) (actual time=100.293..104.242 rows=1.00 loops=1)
+  Buffers: shared hit=60791
+  ->  Gather  (cost=73558.25..73558.46 rows=2 width=8) (actual time=99.913..104.238 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=60791
+        ->  Partial Aggregate  (cost=72558.25..72558.26 rows=1 width=8) (actual time=98.470..98.472 rows=1.00 loops=3)
+              Buffers: shared hit=60791
+              ->  Parallel Hash Join  (cost=37051.79..72304.12 rows=101652 width=0) (actual time=39.248..95.790 rows=82375.33 loops=3)
+                    Hash Cond: (p.id = ps.product_id)
+                    Buffers: shared hit=60791
+                    ->  Parallel Seq Scan on products p  (cost=0.00..34186.33 rows=406097 width=8) (actual time=0.009..25.465 rows=324829.33 loops=3)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 8504
+                          Buffers: shared hit=28978
+                    ->  Parallel Hash  (cost=35748.06..35748.06 rows=104298 width=8) (actual time=39.076..39.077 rows=84134.00 loops=3)
+                          Buckets: 262144  Batches: 1  Memory Usage: 11968kB
+                          Buffers: shared hit=31813
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=2660.34..35748.06 rows=104298 width=8) (actual time=17.451..33.077 rows=84134.00 loops=3)
+                                Recheck Cond: (document @@ '''레귤러'':*'::tsquery)
+                                Heap Blocks: exact=12431
+                                Buffers: shared hit=31813
+                                Worker 0:  Heap Blocks: exact=9686
+                                Worker 1:  Heap Blocks: exact=9655
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..2597.76 rows=250315 width=0) (actual time=15.798..15.798 rows=252402.00 loops=1)
+                                      Index Cond: (document @@ '''레귤러'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=41
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.141 ms
+Execution Time: 104.306 ms
+
+=== [드문 한 단어] 헤링본  (tsquery: 헤링본:*)
+--- PG_TOP20
+Limit  (cost=14497.02..14630.39 rows=20 width=20) (actual time=12.419..13.377 rows=20.00 loops=1)
+  Buffers: shared hit=21785
+  ->  Incremental Sort  (cost=14497.02..44177.60 rows=4451 width=20) (actual time=12.418..13.375 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''헤링본'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''헤링본'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=21785
+        ->  Nested Loop  (cost=14490.39..43977.31 rows=4451 width=20) (actual time=4.141..13.161 rows=4336.00 loops=1)
+              Buffers: shared hit=21785
+              ->  Gather Merge  (cost=14489.96..15021.86 rows=4567 width=225) (actual time=4.128..5.499 rows=4448.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=4228
+                    ->  Sort  (cost=13489.94..13494.70 rows=1903 width=225) (actual time=2.916..2.952 rows=1482.67 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''헤링본'':*'::tsquery)) DESC
+                          Sort Method: quicksort  Memory: 728kB
+                          Buffers: shared hit=4228
+                          Worker 0:  Sort Method: quicksort  Memory: 276kB
+                          Worker 1:  Sort Method: quicksort  Memory: 272kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=998.91..13386.28 rows=1903 width=225) (actual time=0.523..2.709 rows=1482.67 loops=3)
+                                Recheck Cond: (document @@ '''헤링본'':*'::tsquery)
+                                Heap Blocks: exact=2352
+                                Buffers: shared hit=4210
+                                Worker 0:  Heap Blocks: exact=921
+                                Worker 1:  Heap Blocks: exact=891
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..997.77 rows=4567 width=0) (actual time=1.097..1.097 rows=4448.00 loops=1)
+                                      Index Cond: (document @@ '''헤링본'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=6
+              ->  Index Scan using products_pkey on products p  (cost=0.42..6.34 rows=1 width=16) (actual time=0.002..0.002 rows=0.97 loops=4448)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 4448
+                    Buffers: shared hit=17557
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.162 ms
+Execution Time: 13.452 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=26451.79..26451.80 rows=1 width=8) (actual time=8.091..11.091 rows=1.00 loops=1)
+  Buffers: shared hit=21775
+  ->  Gather  (cost=26451.58..26451.79 rows=2 width=8) (actual time=8.012..11.088 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=21775
+        ->  Partial Aggregate  (cost=25451.58..25451.59 rows=1 width=8) (actual time=6.652..6.652 rows=1.00 loops=3)
+              Buffers: shared hit=21775
+              ->  Nested Loop  (cost=999.33..25446.94 rows=1855 width=0) (actual time=0.490..6.615 rows=1445.33 loops=3)
+                    Buffers: shared hit=21775
+                    ->  Parallel Bitmap Heap Scan on product_search ps  (cost=998.91..13386.28 rows=1903 width=8) (actual time=0.473..2.484 rows=1482.67 loops=3)
+                          Recheck Cond: (document @@ '''헤링본'':*'::tsquery)
+                          Heap Blocks: exact=2413
+                          Buffers: shared hit=4210
+                          Worker 0:  Heap Blocks: exact=816
+                          Worker 1:  Heap Blocks: exact=935
+                          ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..997.77 rows=4567 width=0) (actual time=1.022..1.023 rows=4448.00 loops=1)
+                                Index Cond: (document @@ '''헤링본'':*'::tsquery)
+                                Index Searches: 1
+                                Buffers: shared hit=6
+                    ->  Index Scan using products_pkey on products p  (cost=0.42..6.34 rows=1 width=8) (actual time=0.003..0.003 rows=0.97 loops=4448)
+                          Index Cond: (id = ps.product_id)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 0
+                          Index Searches: 4448
+                          Buffers: shared hit=17565
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.131 ms
+Execution Time: 11.129 ms
+
+=== [드문 한 단어] 링클프리  (tsquery: 링클프리:*)
+--- PG_TOP20
+Limit  (cost=5752.45..5913.74 rows=20 width=20) (actual time=3.440..3.479 rows=20.00 loops=1)
+  Buffers: shared hit=6843
+  ->  Incremental Sort  (cost=5752.45..14397.77 rows=1072 width=20) (actual time=3.440..3.478 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''링클프리'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''링클프리'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=6843
+        ->  Nested Loop  (cost=5744.41..14349.53 rows=1072 width=20) (actual time=1.498..3.399 rows=1341.00 loops=1)
+              Buffers: shared hit=6843
+              ->  Gather Merge  (cost=5743.98..5869.35 rows=1100 width=225) (actual time=1.480..1.630 rows=1376.00 loops=1)
+                    Workers Planned: 1
+                    Workers Launched: 1
+                    Buffers: shared hit=1375
+                    ->  Sort  (cost=4743.97..4745.59 rows=647 width=225) (actual time=0.609..0.626 rows=688.00 loops=2)
+                          Sort Key: (ts_rank(ps.document, '''링클프리'':*'::tsquery)) DESC
+                          Sort Method: quicksort  Memory: 402kB
+                          Buffers: shared hit=1375
+                          Worker 0:  Sort Method: quicksort  Memory: 25kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=976.58..4713.77 rows=647 width=225) (actual time=0.219..0.524 rows=688.00 loops=2)
+                                Recheck Cond: (document @@ '''링클프리'':*'::tsquery)
+                                Heap Blocks: exact=1342
+                                Buffers: shared hit=1366
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..976.31 rows=1100 width=0) (actual time=0.316..0.316 rows=1376.00 loops=1)
+                                      Index Cond: (document @@ '''링클프리'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=4
+              ->  Index Scan using products_pkey on products p  (cost=0.42..7.71 rows=1 width=16) (actual time=0.001..0.001 rows=0.97 loops=1376)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 1376
+                    Buffers: shared hit=5468
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.117 ms
+Execution Time: 3.519 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=10701.87..10701.88 rows=1 width=8) (actual time=2.203..3.009 rows=1.00 loops=1)
+  Buffers: shared hit=6836
+  ->  Gather  (cost=10701.66..10701.87 rows=2 width=8) (actual time=2.152..3.007 rows=2.00 loops=1)
+        Workers Planned: 1
+        Workers Launched: 1
+        Buffers: shared hit=6836
+        ->  Partial Aggregate  (cost=9701.66..9701.67 rows=1 width=8) (actual time=1.344..1.345 rows=1.00 loops=2)
+              Buffers: shared hit=6836
+              ->  Nested Loop  (cost=977.01..9700.08 rows=631 width=0) (actual time=0.239..1.326 rows=670.50 loops=2)
+                    Buffers: shared hit=6836
+                    ->  Parallel Bitmap Heap Scan on product_search ps  (cost=976.58..4713.77 rows=647 width=8) (actual time=0.223..0.549 rows=688.00 loops=2)
+                          Recheck Cond: (document @@ '''링클프리'':*'::tsquery)
+                          Heap Blocks: exact=1271
+                          Buffers: shared hit=1366
+                          Worker 0:  Heap Blocks: exact=71
+                          ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..976.31 rows=1100 width=0) (actual time=0.303..0.303 rows=1376.00 loops=1)
+                                Index Cond: (document @@ '''링클프리'':*'::tsquery)
+                                Index Searches: 1
+                                Buffers: shared hit=4
+                    ->  Index Scan using products_pkey on products p  (cost=0.42..7.71 rows=1 width=8) (actual time=0.001..0.001 rows=0.97 loops=1376)
+                          Index Cond: (id = ps.product_id)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 0
+                          Index Searches: 1376
+                          Buffers: shared hit=5470
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.106 ms
+Execution Time: 3.036 ms
+
+=== [속성 + 세부 유형] 린넨 셔츠  (tsquery: 린넨:* & 셔츠:*)
+--- PG_TOP20
+Limit  (cost=22442.35..22552.54 rows=20 width=20) (actual time=21.051..22.948 rows=20.00 loops=1)
+  Buffers: shared hit=10200
+  ->  Incremental Sort  (cost=22442.35..68551.29 rows=8369 width=20) (actual time=21.050..22.946 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''린넨'':* & ''셔츠'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''린넨'':* & ''셔츠'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=10200
+        ->  Nested Loop  (cost=22436.88..68174.69 rows=8369 width=20) (actual time=19.552..22.906 rows=597.00 loops=1)
+              Buffers: shared hit=10200
+              ->  Gather Merge  (cost=22436.45..23436.55 rows=8587 width=225) (actual time=19.537..21.519 rows=615.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=7743
+                    ->  Sort  (cost=21436.43..21445.38 rows=3578 width=225) (actual time=18.198..18.222 rows=380.00 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''린넨'':* & ''셔츠'':*'::tsquery)) DESC
+                          Sort Method: quicksort  Memory: 1214kB
+                          Buffers: shared hit=7743
+                          Worker 0:  Sort Method: quicksort  Memory: 594kB
+                          Worker 1:  Sort Method: quicksort  Memory: 604kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1990.82..21225.24 rows=3578 width=225) (actual time=14.021..17.796 rows=2907.33 loops=3)
+                                Recheck Cond: (document @@ '''린넨'':* & ''셔츠'':*'::tsquery)
+                                Heap Blocks: exact=3850
+                                Buffers: shared hit=7725
+                                Worker 0:  Heap Blocks: exact=1883
+                                Worker 1:  Heap Blocks: exact=1905
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1988.67 rows=8587 width=0) (actual time=14.570..14.570 rows=8722.00 loops=1)
+                                      Index Cond: (document @@ '''린넨'':* & ''셔츠'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=47
+              ->  Index Scan using products_pkey on products p  (cost=0.42..5.21 rows=1 width=16) (actual time=0.002..0.002 rows=0.97 loops=615)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 615
+                    Buffers: shared hit=2457
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.150 ms
+Execution Time: 23.126 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=40866.78..40866.79 rows=1 width=8) (actual time=25.894..29.167 rows=1.00 loops=1)
+  Buffers: shared hit=41789
+  ->  Gather  (cost=40866.56..40866.77 rows=2 width=8) (actual time=25.796..29.163 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=41789
+        ->  Partial Aggregate  (cost=39866.56..39866.57 rows=1 width=8) (actual time=24.402..24.403 rows=1.00 loops=3)
+              Buffers: shared hit=41789
+              ->  Nested Loop  (cost=1991.25..39857.85 rows=3487 width=0) (actual time=14.009..24.319 rows=2834.67 loops=3)
+                    Buffers: shared hit=41789
+                    ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1990.82..21225.24 rows=3578 width=8) (actual time=13.991..17.499 rows=2907.33 loops=3)
+                          Recheck Cond: (document @@ '''린넨'':* & ''셔츠'':*'::tsquery)
+                          Heap Blocks: exact=3891
+                          Buffers: shared hit=7725
+                          Worker 0:  Heap Blocks: exact=1874
+                          Worker 1:  Heap Blocks: exact=1873
+                          ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1988.67 rows=8587 width=0) (actual time=14.629..14.629 rows=8722.00 loops=1)
+                                Index Cond: (document @@ '''린넨'':* & ''셔츠'':*'::tsquery)
+                                Index Searches: 1
+                                Buffers: shared hit=47
+                    ->  Index Scan using products_pkey on products p  (cost=0.42..5.21 rows=1 width=8) (actual time=0.002..0.002 rows=0.98 loops=8722)
+                          Index Cond: (id = ps.product_id)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 0
+                          Index Searches: 8722
+                          Buffers: shared hit=34064
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.130 ms
+Execution Time: 29.350 ms
+
+=== [속성 + 세부 유형] 울 코트  (tsquery: 울:* & 코트:*)
+--- PG_TOP20
+Limit  (cost=23125.56..23233.83 rows=20 width=20) (actual time=20.516..22.282 rows=20.00 loops=1)
+  Buffers: shared hit=10124
+  ->  Incremental Sort  (cost=23125.56..70993.99 rows=8843 width=20) (actual time=20.515..22.280 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''울'':* & ''코트'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''울'':* & ''코트'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=10124
+        ->  Nested Loop  (cost=23120.18..70596.05 rows=8843 width=20) (actual time=19.054..22.240 rows=588.00 loops=1)
+              Buffers: shared hit=10124
+              ->  Gather Merge  (cost=23119.76..24176.46 rows=9073 width=225) (actual time=19.038..20.881 rows=588.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=7774
+                    ->  Sort  (cost=22119.73..22129.18 rows=3780 width=225) (actual time=17.590..17.615 rows=359.33 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''울'':* & ''코트'':*'::tsquery)) DESC
+                          Sort Method: quicksort  Memory: 1278kB
+                          Buffers: shared hit=7774
+                          Worker 0:  Sort Method: quicksort  Memory: 631kB
+                          Worker 1:  Sort Method: quicksort  Memory: 626kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1993.37..21895.12 rows=3780 width=225) (actual time=13.383..17.200 rows=2905.00 loops=3)
+                                Recheck Cond: (document @@ '''울'':* & ''코트'':*'::tsquery)
+                                Heap Blocks: exact=3866
+                                Buffers: shared hit=7756
+                                Worker 0:  Heap Blocks: exact=1914
+                                Worker 1:  Heap Blocks: exact=1887
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1991.10 rows=9073 width=0) (actual time=14.079..14.079 rows=8715.00 loops=1)
+                                      Index Cond: (document @@ '''울'':* & ''코트'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=49
+              ->  Index Scan using products_pkey on products p  (cost=0.42..5.11 rows=1 width=16) (actual time=0.002..0.002 rows=1.00 loops=588)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Index Searches: 588
+                    Buffers: shared hit=2350
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.133 ms
+Execution Time: 22.596 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=42234.71..42234.72 rows=1 width=8) (actual time=25.041..28.236 rows=1.00 loops=1)
+  Buffers: shared hit=41818
+  ->  Gather  (cost=42234.49..42234.70 rows=2 width=8) (actual time=24.931..28.232 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=41818
+        ->  Partial Aggregate  (cost=41234.49..41234.50 rows=1 width=8) (actual time=23.550..23.551 rows=1.00 loops=3)
+              Buffers: shared hit=41818
+              ->  Nested Loop  (cost=1993.80..41225.28 rows=3685 width=0) (actual time=13.256..23.463 rows=2905.00 loops=3)
+                    Buffers: shared hit=41818
+                    ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1993.37..21895.12 rows=3780 width=8) (actual time=13.239..16.736 rows=2905.00 loops=3)
+                          Recheck Cond: (document @@ '''울'':* & ''코트'':*'::tsquery)
+                          Heap Blocks: exact=3884
+                          Buffers: shared hit=7756
+                          Worker 0:  Heap Blocks: exact=1891
+                          Worker 1:  Heap Blocks: exact=1892
+                          ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1991.10 rows=9073 width=0) (actual time=13.869..13.869 rows=8715.00 loops=1)
+                                Index Cond: (document @@ '''울'':* & ''코트'':*'::tsquery)
+                                Index Searches: 1
+                                Buffers: shared hit=49
+                    ->  Index Scan using products_pkey on products p  (cost=0.42..5.11 rows=1 width=8) (actual time=0.002..0.002 rows=1.00 loops=8715)
+                          Index Cond: (id = ps.product_id)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Index Searches: 8715
+                          Buffers: shared hit=34062
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.153 ms
+Execution Time: 28.377 ms
+
+=== [속성 + 세부 유형] 와이드 슬랙스  (tsquery: 와이드:* & 슬랙스:*)
+--- PG_TOP20
+Limit  (cost=14513.80..14649.78 rows=20 width=20) (actual time=19.758..32.020 rows=20.00 loops=1)
+  Buffers: shared hit=34164
+  ->  Incremental Sort  (cost=14513.80..41832.39 rows=4018 width=20) (actual time=19.758..32.018 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''와이드'':* & ''슬랙스'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''와이드'':* & ''슬랙스'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 2  Sort Methods: top-N heapsort, quicksort  Average Memory: 25kB  Peak Memory: 25kB
+        Buffers: shared hit=34164
+        ->  Nested Loop  (cost=14507.03..41651.58 rows=4018 width=20) (actual time=19.599..31.784 rows=5084.00 loops=1)
+              Buffers: shared hit=34164
+              ->  Gather Merge  (cost=14506.61..14986.80 rows=4123 width=225) (actual time=19.581..22.423 rows=5746.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=11363
+                    ->  Sort  (cost=13506.59..13510.88 rows=1718 width=225) (actual time=18.326..18.394 rows=2086.33 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''와이드'':* & ''슬랙스'':*'::tsquery)) DESC
+                          Sort Method: quicksort  Memory: 1638kB
+                          Buffers: shared hit=11363
+                          Worker 0:  Sort Method: quicksort  Memory: 879kB
+                          Worker 1:  Sort Method: quicksort  Memory: 883kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1959.14..13414.27 rows=1718 width=225) (actual time=12.496..17.744 rows=4626.00 loops=3)
+                                Recheck Cond: (document @@ '''와이드'':* & ''슬랙스'':*'::tsquery)
+                                Heap Blocks: exact=5398
+                                Buffers: shared hit=11345
+                                Worker 0:  Heap Blocks: exact=2941
+                                Worker 1:  Heap Blocks: exact=2934
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1958.11 rows=4123 width=0) (actual time=12.794..12.794 rows=13878.00 loops=1)
+                                      Index Cond: (document @@ '''와이드'':* & ''슬랙스'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=32
+              ->  Index Scan using products_pkey on products p  (cost=0.42..6.46 rows=1 width=16) (actual time=0.001..0.001 rows=0.88 loops=5746)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 5746
+                    Buffers: shared hit=22801
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.138 ms
+Execution Time: 32.191 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=25525.35..25525.36 rows=1 width=8) (actual time=27.897..31.897 rows=1.00 loops=1)
+  Buffers: shared hit=64908
+  ->  Gather  (cost=25525.14..25525.35 rows=2 width=8) (actual time=27.795..31.894 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=64908
+        ->  Partial Aggregate  (cost=24525.14..24525.15 rows=1 width=8) (actual time=26.337..26.338 rows=1.00 loops=3)
+              Buffers: shared hit=64908
+              ->  Nested Loop  (cost=1959.56..24520.95 rows=1674 width=0) (actual time=12.245..26.226 rows=4111.00 loops=3)
+                    Buffers: shared hit=64908
+                    ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1959.14..13414.27 rows=1718 width=8) (actual time=12.222..17.048 rows=4626.00 loops=3)
+                          Recheck Cond: (document @@ '''와이드'':* & ''슬랙스'':*'::tsquery)
+                          Heap Blocks: exact=5444
+                          Buffers: shared hit=11345
+                          Worker 0:  Heap Blocks: exact=2878
+                          Worker 1:  Heap Blocks: exact=2951
+                          ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1958.11 rows=4123 width=0) (actual time=12.697..12.697 rows=13878.00 loops=1)
+                                Index Cond: (document @@ '''와이드'':* & ''슬랙스'':*'::tsquery)
+                                Index Searches: 1
+                                Buffers: shared hit=32
+                    ->  Index Scan using products_pkey on products p  (cost=0.42..6.46 rows=1 width=8) (actual time=0.002..0.002 rows=0.89 loops=13878)
+                          Index Cond: (id = ps.product_id)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 0
+                          Index Searches: 13878
+                          Buffers: shared hit=53563
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.153 ms
+Execution Time: 32.043 ms
+
+=== [세 단어 이상] 오버핏 린넨 셔츠  (tsquery: 오버핏:* & 린넨:* & 셔츠:*)
+--- PG_TOP20
+Limit  (cost=8977.88..9134.38 rows=20 width=20) (actual time=23.402..24.549 rows=20.00 loops=1)
+  Buffers: shared hit=1849
+  ->  Incremental Sort  (cost=8977.88..20660.92 rows=1493 width=20) (actual time=23.402..24.547 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''오버핏'':* & ''린넨'':* & ''셔츠'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''오버핏'':* & ''린넨'':* & ''셔츠'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=1849
+        ->  Nested Loop  (cost=8970.08..20593.73 rows=1493 width=20) (actual time=23.093..24.532 rows=102.00 loops=1)
+              Buffers: shared hit=1849
+              ->  Gather Merge  (cost=8969.66..9144.26 rows=1532 width=225) (actual time=23.082..24.236 rows=102.00 loops=1)
+                    Workers Planned: 1
+                    Workers Launched: 1
+                    Buffers: shared hit=1441
+                    ->  Sort  (cost=7969.65..7971.90 rows=901 width=225) (actual time=22.106..22.111 rows=168.50 loops=2)
+                          Sort Key: (ts_rank(ps.document, '''오버핏'':* & ''린넨'':* & ''셔츠'':*'::tsquery)) DESC
+                          Sort Method: quicksort  Memory: 299kB
+                          Buffers: shared hit=1441
+                          Worker 0:  Sort Method: quicksort  Memory: 108kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=2903.84..7925.43 rows=901 width=225) (actual time=20.968..22.013 rows=683.00 loops=2)
+                                Recheck Cond: (document @@ '''오버핏'':* & ''린넨'':* & ''셔츠'':*'::tsquery)
+                                Heap Blocks: exact=1004
+                                Buffers: shared hit=1432
+                                Worker 0:  Heap Blocks: exact=330
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..2903.46 rows=1532 width=0) (actual time=21.707..21.707 rows=1366.00 loops=1)
+                                      Index Cond: (document @@ '''오버핏'':* & ''린넨'':* & ''셔츠'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=78
+              ->  Index Scan using products_pkey on products p  (cost=0.42..7.47 rows=1 width=16) (actual time=0.003..0.003 rows=1.00 loops=102)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Index Searches: 102
+                    Buffers: shared hit=408
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.152 ms
+Execution Time: 24.842 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=15659.31..15659.32 rows=1 width=8) (actual time=25.041..26.255 rows=1.00 loops=1)
+  Buffers: shared hit=6872
+  ->  Gather  (cost=15659.10..15659.31 rows=2 width=8) (actual time=24.972..26.253 rows=2.00 loops=1)
+        Workers Planned: 1
+        Workers Launched: 1
+        Buffers: shared hit=6872
+        ->  Partial Aggregate  (cost=14659.10..14659.11 rows=1 width=8) (actual time=24.144..24.145 rows=1.00 loops=2)
+              Buffers: shared hit=6872
+              ->  Nested Loop  (cost=2904.27..14656.90 rows=878 width=0) (actual time=21.304..24.125 rows=683.00 loops=2)
+                    Buffers: shared hit=6872
+                    ->  Parallel Bitmap Heap Scan on product_search ps  (cost=2903.84..7925.43 rows=901 width=8) (actual time=21.286..22.204 rows=683.00 loops=2)
+                          Recheck Cond: (document @@ '''오버핏'':* & ''린넨'':* & ''셔츠'':*'::tsquery)
+                          Heap Blocks: exact=1010
+                          Buffers: shared hit=1432
+                          Worker 0:  Heap Blocks: exact=324
+                          ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..2903.46 rows=1532 width=0) (actual time=21.887..21.887 rows=1366.00 loops=1)
+                                Index Cond: (document @@ '''오버핏'':* & ''린넨'':* & ''셔츠'':*'::tsquery)
+                                Index Searches: 1
+                                Buffers: shared hit=78
+                    ->  Index Scan using products_pkey on products p  (cost=0.42..7.47 rows=1 width=8) (actual time=0.003..0.003 rows=1.00 loops=1366)
+                          Index Cond: (id = ps.product_id)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Index Searches: 1366
+                          Buffers: shared hit=5440
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.160 ms
+Execution Time: 26.462 ms
+
+=== [세 단어 이상] 겨울 울 코트  (tsquery: 겨울:* & 울:* & 코트:*)
+--- PG_TOP20
+Limit  (cost=16357.30..16490.83 rows=20 width=20) (actual time=26.692..28.320 rows=20.00 loops=1)
+  Buffers: shared hit=4435
+  ->  Incremental Sort  (cost=16357.30..45866.43 rows=4420 width=20) (actual time=26.691..28.318 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''겨울'':* & ''울'':* & ''코트'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''겨울'':* & ''울'':* & ''코트'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Buffers: shared hit=4435
+        ->  Nested Loop  (cost=16350.66..45667.53 rows=4420 width=20) (actual time=26.527..28.307 rows=48.00 loops=1)
+              Buffers: shared hit=4435
+              ->  Gather Merge  (cost=16350.23..16878.41 rows=4535 width=225) (actual time=26.514..28.146 rows=48.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=4243
+                    ->  Sort  (cost=15350.21..15354.93 rows=1890 width=225) (actual time=25.237..25.245 rows=184.67 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''겨울'':* & ''울'':* & ''코트'':*'::tsquery)) DESC
+                          Sort Method: quicksort  Memory: 674kB
+                          Buffers: shared hit=4243
+                          Worker 0:  Sort Method: quicksort  Memory: 306kB
+                          Worker 1:  Sort Method: quicksort  Memory: 305kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=2923.73..15247.35 rows=1890 width=225) (actual time=22.634..25.008 rows=1449.00 loops=3)
+                                Recheck Cond: (document @@ '''겨울'':* & ''울'':* & ''코트'':*'::tsquery)
+                                Heap Blocks: exact=2141
+                                Buffers: shared hit=4225
+                                Worker 0:  Heap Blocks: exact=956
+                                Worker 1:  Heap Blocks: exact=967
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..2922.60 rows=4535 width=0) (actual time=23.403..23.403 rows=4347.00 loops=1)
+                                      Index Cond: (document @@ '''겨울'':* & ''울'':* & ''코트'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=121
+              ->  Index Scan using products_pkey on products p  (cost=0.42..6.35 rows=1 width=16) (actual time=0.003..0.003 rows=1.00 loops=48)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Index Searches: 48
+                    Buffers: shared hit=192
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.154 ms
+Execution Time: 28.535 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=28245.68..28245.69 rows=1 width=8) (actual time=30.559..32.654 rows=1.00 loops=1)
+  Buffers: shared hit=21392
+  ->  Gather  (cost=28245.47..28245.68 rows=2 width=8) (actual time=30.472..32.650 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=21392
+        ->  Partial Aggregate  (cost=27245.47..27245.48 rows=1 width=8) (actual time=29.153..29.154 rows=1.00 loops=3)
+              Buffers: shared hit=21392
+              ->  Nested Loop  (cost=2924.16..27240.86 rows=1842 width=0) (actual time=22.779..29.111 rows=1449.00 loops=3)
+                    Buffers: shared hit=21392
+                    ->  Parallel Bitmap Heap Scan on product_search ps  (cost=2923.73..15247.35 rows=1890 width=8) (actual time=22.758..24.909 rows=1449.00 loops=3)
+                          Recheck Cond: (document @@ '''겨울'':* & ''울'':* & ''코트'':*'::tsquery)
+                          Heap Blocks: exact=2179
+                          Buffers: shared hit=4225
+                          Worker 0:  Heap Blocks: exact=949
+                          Worker 1:  Heap Blocks: exact=936
+                          ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..2922.60 rows=4535 width=0) (actual time=23.581..23.582 rows=4347.00 loops=1)
+                                Index Cond: (document @@ '''겨울'':* & ''울'':* & ''코트'':*'::tsquery)
+                                Index Searches: 1
+                                Buffers: shared hit=121
+                    ->  Index Scan using products_pkey on products p  (cost=0.42..6.35 rows=1 width=8) (actual time=0.003..0.003 rows=1.00 loops=4347)
+                          Index Cond: (id = ps.product_id)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Index Searches: 4347
+                          Buffers: shared hit=17167
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.159 ms
+Execution Time: 32.855 ms
+
+=== [세 단어 이상] 베이직 코튼 반팔티 블랙  (tsquery: 베이직:* & 코튼:* & 반팔티:* & 블랙:*)
+--- PG_TOP20
+Limit  (cost=7531.05..7531.10 rows=20 width=20) (actual time=29.739..29.741 rows=20.00 loops=1)
+  Buffers: shared hit=1647
+  ->  Sort  (cost=7531.05..7531.80 rows=299 width=20) (actual time=29.738..29.739 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''베이직'':* & ''코튼'':* & ''반팔티'':* & ''블랙'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=1647
+        ->  Nested Loop  (cost=3860.39..7523.09 rows=299 width=20) (actual time=28.756..29.717 rows=303.00 loops=1)
+              Buffers: shared hit=1647
+              ->  Bitmap Heap Scan on product_search ps  (cost=3859.97..4997.73 rows=307 width=225) (actual time=28.740..28.981 rows=309.00 loops=1)
+                    Recheck Cond: (document @@ '''베이직'':* & ''코튼'':* & ''반팔티'':* & ''블랙'':*'::tsquery)
+                    Heap Blocks: exact=305
+                    Buffers: shared hit=416
+                    ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..3859.89 rows=307 width=0) (actual time=28.719..28.719 rows=309.00 loops=1)
+                          Index Cond: (document @@ '''베이직'':* & ''코튼'':* & ''반팔티'':* & ''블랙'':*'::tsquery)
+                          Index Searches: 1
+                          Buffers: shared hit=111
+              ->  Index Scan using products_pkey on products p  (cost=0.42..8.22 rows=1 width=16) (actual time=0.002..0.002 rows=0.98 loops=309)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 309
+                    Buffers: shared hit=1231
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.147 ms
+Execution Time: 29.966 ms
+--- PG_COUNT
+Aggregate  (cost=7523.09..7523.10 rows=1 width=8) (actual time=29.640..29.640 rows=1.00 loops=1)
+  Buffers: shared hit=1647
+  ->  Nested Loop  (cost=3860.39..7522.35 rows=299 width=0) (actual time=28.935..29.631 rows=303.00 loops=1)
+        Buffers: shared hit=1647
+        ->  Bitmap Heap Scan on product_search ps  (cost=3859.97..4997.73 rows=307 width=8) (actual time=28.924..29.108 rows=309.00 loops=1)
+              Recheck Cond: (document @@ '''베이직'':* & ''코튼'':* & ''반팔티'':* & ''블랙'':*'::tsquery)
+              Heap Blocks: exact=305
+              Buffers: shared hit=416
+              ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..3859.89 rows=307 width=0) (actual time=28.903..28.903 rows=309.00 loops=1)
+                    Index Cond: (document @@ '''베이직'':* & ''코튼'':* & ''반팔티'':* & ''블랙'':*'::tsquery)
+                    Index Searches: 1
+                    Buffers: shared hit=111
+        ->  Index Scan using products_pkey on products p  (cost=0.42..8.22 rows=1 width=8) (actual time=0.002..0.002 rows=0.98 loops=309)
+              Index Cond: (id = ps.product_id)
+              Filter: ((status)::text = 'ON_SALE'::text)
+              Rows Removed by Filter: 0
+              Index Searches: 309
+              Buffers: shared hit=1231
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.130 ms
+Execution Time: 29.848 ms
+
+=== [1글자] 울  (tsquery: 울:*)
+--- PG_TOP20
+Limit  (cost=47290.95..47320.87 rows=20 width=20) (actual time=60.826..64.090 rows=20.00 loops=1)
+  Buffers: shared hit=74239, temp read=1333 written=4436
+  ->  Incremental Sort  (cost=47290.95..264871.25 rows=145435 width=20) (actual time=60.825..64.088 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''울'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''울'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=74239, temp read=1333 written=4436
+        ->  Nested Loop  (cost=47289.49..258326.68 rows=145435 width=20) (actual time=42.923..63.594 rows=10428.00 loops=1)
+              Buffers: shared hit=74239, temp read=1333 written=4436
+              ->  Gather Merge  (cost=47289.06..64668.19 rows=149220 width=225) (actual time=42.903..47.328 rows=10691.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=31668, temp read=1333 written=4436
+                    ->  Sort  (cost=46289.04..46444.48 rows=62175 width=225) (actual time=40.853..41.041 rows=3720.33 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''울'':*'::tsquery)) DESC
+                          Sort Method: external merge  Disk: 13392kB
+                          Buffers: shared hit=31668, temp read=1333 written=4436
+                          Worker 0:  Sort Method: external merge  Disk: 10872kB
+                          Worker 1:  Sort Method: external merge  Disk: 11152kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1976.96..34538.15 rows=62175 width=225) (actual time=14.090..31.113 rows=48942.67 loops=3)
+                                Recheck Cond: (document @@ '''울'':*'::tsquery)
+                                Heap Blocks: exact=11885
+                                Buffers: shared hit=31650
+                                Worker 0:  Heap Blocks: exact=9724
+                                Worker 1:  Heap Blocks: exact=9967
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1939.66 rows=149220 width=0) (actual time=12.615..12.615 rows=146828.00 loops=1)
+                                      Index Cond: (document @@ '''울'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=34
+              ->  Index Scan using products_pkey on products p  (cost=0.42..1.30 rows=1 width=16) (actual time=0.001..0.001 rows=0.98 loops=10691)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 10691
+                    Buffers: shared hit=42571
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.149 ms
+Execution Time: 64.762 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=71719.39..71719.40 rows=1 width=8) (actual time=82.166..86.050 rows=1.00 loops=1)
+  Buffers: shared hit=60588
+  ->  Gather  (cost=71719.17..71719.38 rows=2 width=8) (actual time=81.837..86.046 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=60588
+        ->  Partial Aggregate  (cost=70719.17..70719.18 rows=1 width=8) (actual time=80.440..80.442 rows=1.00 loops=3)
+              Buffers: shared hit=60588
+              ->  Parallel Hash Join  (cost=35315.34..70567.68 rows=60598 width=0) (actual time=31.123..78.923 rows=47672.67 loops=3)
+                    Hash Cond: (p.id = ps.product_id)
+                    Buffers: shared hit=60588
+                    ->  Parallel Seq Scan on products p  (cost=0.00..34186.33 rows=406097 width=8) (actual time=0.009..24.963 rows=324829.33 loops=3)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 8504
+                          Buffers: shared hit=28978
+                    ->  Parallel Hash  (cost=34538.15..34538.15 rows=62175 width=8) (actual time=30.942..30.943 rows=48942.67 loops=3)
+                          Buckets: 262144  Batches: 1  Memory Usage: 7840kB
+                          Buffers: shared hit=31610
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1976.96..34538.15 rows=62175 width=8) (actual time=14.060..27.162 rows=48942.67 loops=3)
+                                Recheck Cond: (document @@ '''울'':*'::tsquery)
+                                Heap Blocks: exact=12801
+                                Buffers: shared hit=31610
+                                Worker 0:  Heap Blocks: exact=9382
+                                Worker 1:  Heap Blocks: exact=9393
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1939.66 rows=149220 width=0) (actual time=12.443..12.443 rows=146828.00 loops=1)
+                                      Index Cond: (document @@ '''울'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=34
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.155 ms
+Execution Time: 86.123 ms
+
+=== [1글자] 면  (tsquery: 면:*)
+--- PG_TOP20
+Limit  (cost=52063.89..52089.39 rows=20 width=20) (actual time=53.894..57.228 rows=20.00 loops=1)
+  Buffers: shared hit=37495, temp read=1437 written=5794
+  ->  Incremental Sort  (cost=52063.89..300417.79 rows=194784 width=20) (actual time=53.893..57.226 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''면'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''면'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=37495, temp read=1437 written=5794
+        ->  Nested Loop  (cost=52062.65..291652.51 rows=194784 width=20) (actual time=50.720..57.148 rows=1411.00 loops=1)
+              Buffers: shared hit=37495, temp read=1437 written=5794
+              ->  Gather Merge  (cost=52062.23..75338.52 rows=199854 width=225) (actual time=50.704..54.187 rows=1411.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=31855, temp read=1437 written=5794
+                    ->  Sort  (cost=51062.20..51270.38 rows=83272 width=225) (actual time=48.843..48.876 rows=631.67 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''면'':*'::tsquery)) DESC
+                          Sort Method: external merge  Disk: 16880kB
+                          Buffers: shared hit=31855, temp read=1437 written=5794
+                          Worker 0:  Sort Method: external merge  Disk: 14920kB
+                          Worker 1:  Sort Method: external merge  Disk: 14456kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=2321.17..35146.07 rows=83272 width=225) (actual time=16.402..36.351 rows=65536.00 loops=3)
+                                Recheck Cond: (document @@ '''면'':*'::tsquery)
+                                Heap Blocks: exact=11562
+                                Buffers: shared hit=31837
+                                Worker 0:  Heap Blocks: exact=10228
+                                Worker 1:  Heap Blocks: exact=9961
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..2271.20 rows=199854 width=0) (actual time=14.828..14.828 rows=196608.00 loops=1)
+                                      Index Cond: (document @@ '''면'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=46
+              ->  Index Scan using products_pkey on products p  (cost=0.42..1.08 rows=1 width=16) (actual time=0.002..0.002 rows=1.00 loops=1411)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Index Searches: 1411
+                    Buffers: shared hit=5640
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.150 ms
+Execution Time: 57.944 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=72642.42..72642.43 rows=1 width=8) (actual time=92.643..96.465 rows=1.00 loops=1)
+  Buffers: shared hit=60775
+  ->  Gather  (cost=72642.21..72642.42 rows=2 width=8) (actual time=92.343..96.460 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=60775
+        ->  Partial Aggregate  (cost=71642.21..71642.22 rows=1 width=8) (actual time=90.961..90.963 rows=1.00 loops=3)
+              Buffers: shared hit=60775
+              ->  Parallel Hash Join  (cost=36186.97..71439.31 rows=81160 width=0) (actual time=35.299..88.900 rows=64289.33 loops=3)
+                    Hash Cond: (p.id = ps.product_id)
+                    Buffers: shared hit=60775
+                    ->  Parallel Seq Scan on products p  (cost=0.00..34186.33 rows=406097 width=8) (actual time=0.009..24.686 rows=324829.33 loops=3)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 8504
+                          Buffers: shared hit=28978
+                    ->  Parallel Hash  (cost=35146.07..35146.07 rows=83272 width=8) (actual time=35.132..35.132 rows=65536.00 loops=3)
+                          Buckets: 262144  Batches: 1  Memory Usage: 9792kB
+                          Buffers: shared hit=31797
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=2321.17..35146.07 rows=83272 width=8) (actual time=16.213..30.513 rows=65536.00 loops=3)
+                                Recheck Cond: (document @@ '''면'':*'::tsquery)
+                                Heap Blocks: exact=12558
+                                Buffers: shared hit=31797
+                                Worker 0:  Heap Blocks: exact=9557
+                                Worker 1:  Heap Blocks: exact=9636
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..2271.20 rows=199854 width=0) (actual time=14.598..14.598 rows=196608.00 loops=1)
+                                      Index Cond: (document @@ '''면'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=46
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.158 ms
+Execution Time: 96.529 ms
+
+=== [2글자] 셔츠  (tsquery: 셔츠:*)
+--- PG_TOP20
+Limit  (cost=39511.50..39568.99 rows=20 width=20) (actual time=85.109..88.166 rows=20.00 loops=1)
+  Buffers: shared hit=208113, temp read=1607 written=1610
+  ->  Incremental Sort  (cost=39511.50..201274.54 rows=56272 width=20) (actual time=85.108..88.163 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''셔츠'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''셔츠'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=208113, temp read=1607 written=1610
+        ->  Nested Loop  (cost=39508.66..198742.30 rows=56272 width=20) (actual time=28.045..85.827 rows=49037.00 loops=1)
+              Buffers: shared hit=208113, temp read=1607 written=1610
+              ->  Gather Merge  (cost=39508.23..46232.66 rows=57737 width=225) (actual time=28.029..36.646 rows=50188.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=27080, temp read=1607 written=1610
+                    ->  Sort  (cost=38508.21..38568.35 rows=24057 width=225) (actual time=26.321..27.388 rows=16886.67 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''셔츠'':*'::tsquery)) DESC
+                          Sort Method: external merge  Disk: 5200kB
+                          Buffers: shared hit=27080, temp read=1607 written=1610
+                          Worker 0:  Sort Method: external merge  Disk: 3808kB
+                          Worker 1:  Sort Method: external merge  Disk: 3848kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1360.55..34125.56 rows=24057 width=225) (actual time=10.408..22.146 rows=19652.67 loops=3)
+                                Recheck Cond: (document @@ '''셔츠'':*'::tsquery)
+                                Heap Blocks: exact=10878
+                                Buffers: shared hit=27062
+                                Worker 0:  Heap Blocks: exact=8040
+                                Worker 1:  Heap Blocks: exact=8088
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1346.12 rows=57737 width=0) (actual time=9.195..9.195 rows=58958.00 loops=1)
+                                      Index Cond: (document @@ '''셔츠'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=16
+              ->  Index Scan using products_pkey on products p  (cost=0.42..2.64 rows=1 width=16) (actual time=0.001..0.001 rows=0.98 loops=50188)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 50188
+                    Buffers: shared hit=181033
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.145 ms
+Execution Time: 88.578 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=70737.44..70737.45 rows=1 width=8) (actual time=67.817..71.527 rows=1.00 loops=1)
+  Buffers: shared hit=56000
+  ->  Gather  (cost=70737.23..70737.44 rows=2 width=8) (actual time=67.587..71.522 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=56000
+        ->  Partial Aggregate  (cost=69737.23..69737.24 rows=1 width=8) (actual time=66.146..66.147 rows=1.00 loops=3)
+              Buffers: shared hit=56000
+              ->  Parallel Hash Join  (cost=34426.27..69678.61 rows=23447 width=0) (actual time=22.146..65.487 rows=19195.67 loops=3)
+                    Hash Cond: (p.id = ps.product_id)
+                    Buffers: shared hit=56000
+                    ->  Parallel Seq Scan on products p  (cost=0.00..34186.33 rows=406097 width=8) (actual time=0.008..25.274 rows=324829.33 loops=3)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 8504
+                          Buffers: shared hit=28978
+                    ->  Parallel Hash  (cost=34125.56..34125.56 rows=24057 width=8) (actual time=22.034..22.035 rows=19652.67 loops=3)
+                          Buckets: 65536  Batches: 1  Memory Usage: 2848kB
+                          Buffers: shared hit=27022
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1360.55..34125.56 rows=24057 width=8) (actual time=9.749..20.056 rows=19652.67 loops=3)
+                                Recheck Cond: (document @@ '''셔츠'':*'::tsquery)
+                                Heap Blocks: exact=11225
+                                Buffers: shared hit=27022
+                                Worker 0:  Heap Blocks: exact=7991
+                                Worker 1:  Heap Blocks: exact=7790
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1346.12 rows=57737 width=0) (actual time=8.716..8.716 rows=58958.00 loops=1)
+                                      Index Cond: (document @@ '''셔츠'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=16
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.165 ms
+Execution Time: 71.595 ms
+
+=== [2글자] 니트  (tsquery: 니트:*)
+--- PG_TOP20
+Limit  (cost=39517.01..39574.66 rows=20 width=20) (actual time=85.735..88.777 rows=20.00 loops=1)
+  Buffers: shared hit=206713, temp read=1723 written=1727
+  ->  Incremental Sort  (cost=39517.01..200685.03 rows=55915 width=20) (actual time=85.734..88.776 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''니트'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''니트'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=206713, temp read=1723 written=1727
+        ->  Nested Loop  (cost=39514.16..198168.86 rows=55915 width=20) (actual time=28.182..86.476 rows=48534.00 loops=1)
+              Buffers: shared hit=206713, temp read=1723 written=1727
+              ->  Gather Merge  (cost=39513.74..46195.42 rows=57370 width=225) (actual time=28.165..36.897 rows=49740.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=27153, temp read=1723 written=1727
+                    ->  Sort  (cost=38513.71..38573.47 rows=23904 width=225) (actual time=26.337..27.393 rows=16725.00 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''니트'':*'::tsquery)) DESC
+                          Sort Method: external merge  Disk: 5584kB
+                          Buffers: shared hit=27153, temp read=1723 written=1727
+                          Worker 0:  Sort Method: external merge  Disk: 4144kB
+                          Worker 1:  Sort Method: external merge  Disk: 4064kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1358.63..34160.80 rows=23904 width=225) (actual time=10.325..22.145 rows=19577.67 loops=3)
+                                Recheck Cond: (document @@ '''니트'':*'::tsquery)
+                                Heap Blocks: exact=10920
+                                Buffers: shared hit=27135
+                                Worker 0:  Heap Blocks: exact=8157
+                                Worker 1:  Heap Blocks: exact=8002
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1344.28 rows=57370 width=0) (actual time=9.151..9.151 rows=58733.00 loops=1)
+                                      Index Cond: (document @@ '''니트'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=16
+              ->  Index Scan using products_pkey on products p  (cost=0.42..2.65 rows=1 width=16) (actual time=0.001..0.001 rows=0.98 loops=49740)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 49740
+                    Buffers: shared hit=179560
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.181 ms
+Execution Time: 89.169 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=70770.40..70770.41 rows=1 width=8) (actual time=65.754..69.450 rows=1.00 loops=1)
+  Buffers: shared hit=56073
+  ->  Gather  (cost=70770.18..70770.39 rows=2 width=8) (actual time=65.515..69.445 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=56073
+        ->  Partial Aggregate  (cost=69770.18..69770.19 rows=1 width=8) (actual time=64.060..64.062 rows=1.00 loops=3)
+              Buffers: shared hit=56073
+              ->  Parallel Hash Join  (cost=34459.60..69711.94 rows=23298 width=0) (actual time=21.034..63.395 rows=19102.00 loops=3)
+                    Hash Cond: (p.id = ps.product_id)
+                    Buffers: shared hit=56073
+                    ->  Parallel Seq Scan on products p  (cost=0.00..34186.33 rows=406097 width=8) (actual time=0.009..24.516 rows=324829.33 loops=3)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 8504
+                          Buffers: shared hit=28978
+                    ->  Parallel Hash  (cost=34160.80..34160.80 rows=23904 width=8) (actual time=20.944..20.945 rows=19577.67 loops=3)
+                          Buckets: 65536  Batches: 1  Memory Usage: 2816kB
+                          Buffers: shared hit=27095
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1358.63..34160.80 rows=23904 width=8) (actual time=9.780..19.662 rows=19577.67 loops=3)
+                                Recheck Cond: (document @@ '''니트'':*'::tsquery)
+                                Heap Blocks: exact=12057
+                                Buffers: shared hit=27095
+                                Worker 0:  Heap Blocks: exact=7494
+                                Worker 1:  Heap Blocks: exact=7528
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1344.28 rows=57370 width=0) (actual time=8.738..8.739 rows=58733.00 loops=1)
+                                      Index Cond: (document @@ '''니트'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=16
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.168 ms
+Execution Time: 69.517 ms
+
+=== [2글자] 후드  (tsquery: 후드:*)
+--- PG_TOP20
+Limit  (cost=43874.01..43909.61 rows=20 width=20) (actual time=86.856..89.855 rows=20.00 loops=1)
+  Buffers: shared hit=207990, temp read=1831 written=1834
+  ->  Incremental Sort  (cost=43874.01..239185.63 rows=109724 width=20) (actual time=86.855..89.853 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''후드'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''후드'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=207990, temp read=1831 written=1834
+        ->  Nested Loop  (cost=43872.27..234248.05 rows=109724 width=20) (actual time=26.956..87.522 rows=48984.00 loops=1)
+              Buffers: shared hit=207990, temp read=1831 written=1834
+              ->  Gather Merge  (cost=43871.84..56983.64 rows=112580 width=225) (actual time=26.939..35.900 rows=50115.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=27174, temp read=1831 written=1834
+                    ->  Sort  (cost=42871.82..42989.09 rows=46908 width=225) (actual time=25.105..26.213 rows=16842.33 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''후드'':*'::tsquery)) DESC
+                          Sort Method: external merge  Disk: 6016kB
+                          Buffers: shared hit=27174, temp read=1831 written=1834
+                          Worker 0:  Sort Method: external merge  Disk: 4320kB
+                          Worker 1:  Sort Method: external merge  Disk: 4312kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1730.98..34101.33 rows=46908 width=225) (actual time=9.567..20.825 rows=19693.00 loops=3)
+                                Recheck Cond: (document @@ '''후드'':*'::tsquery)
+                                Heap Blocks: exact=11123
+                                Buffers: shared hit=27156
+                                Worker 0:  Heap Blocks: exact=7992
+                                Worker 1:  Heap Blocks: exact=7972
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1702.83 rows=112580 width=0) (actual time=8.564..8.564 rows=59079.00 loops=1)
+                                      Index Cond: (document @@ '''후드'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=29
+              ->  Index Scan using products_pkey on products p  (cost=0.42..1.57 rows=1 width=16) (actual time=0.001..0.001 rows=0.98 loops=50115)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 50115
+                    Buffers: shared hit=180816
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.138 ms
+Execution Time: 90.220 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=71054.53..71054.54 rows=1 width=8) (actual time=62.637..66.307 rows=1.00 loops=1)
+  Buffers: shared hit=56094
+  ->  Gather  (cost=71054.31..71054.52 rows=2 width=8) (actual time=62.444..66.303 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=56094
+        ->  Partial Aggregate  (cost=70054.31..70054.32 rows=1 width=8) (actual time=61.007..61.009 rows=1.00 loops=3)
+              Buffers: shared hit=56094
+              ->  Parallel Hash Join  (cost=34687.68..69940.02 rows=45718 width=0) (actual time=20.432..60.369 rows=19243.00 loops=3)
+                    Hash Cond: (p.id = ps.product_id)
+                    Buffers: shared hit=56094
+                    ->  Parallel Seq Scan on products p  (cost=0.00..34186.33 rows=406097 width=8) (actual time=0.007..24.472 rows=324829.33 loops=3)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 8504
+                          Buffers: shared hit=28978
+                    ->  Parallel Hash  (cost=34101.33..34101.33 rows=46908 width=8) (actual time=20.315..20.316 rows=19693.00 loops=3)
+                          Buckets: 131072  Batches: 1  Memory Usage: 3392kB
+                          Buffers: shared hit=27116
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1730.98..34101.33 rows=46908 width=8) (actual time=9.204..18.616 rows=19693.00 loops=3)
+                                Recheck Cond: (document @@ '''후드'':*'::tsquery)
+                                Heap Blocks: exact=12019
+                                Buffers: shared hit=27116
+                                Worker 0:  Heap Blocks: exact=7731
+                                Worker 1:  Heap Blocks: exact=7337
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1702.83 rows=112580 width=0) (actual time=8.231..8.231 rows=59079.00 loops=1)
+                                      Index Cond: (document @@ '''후드'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=29
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.173 ms
+Execution Time: 66.375 ms
+
+=== [브랜드명] 노던 웍스  (tsquery: 노던:* & 웍스:*)
+--- PG_TOP20
+Limit  (cost=41923.34..41967.94 rows=20 width=20) (actual time=209.827..212.602 rows=20.00 loops=1)
+  Buffers: shared hit=520299, temp read=4309 written=4318
+  ->  Incremental Sort  (cost=41923.34..218069.97 rows=78991 width=20) (actual time=209.826..212.601 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''노던'':* & ''웍스'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''노던'':* & ''웍스'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=520299, temp read=4309 written=4318
+        ->  Nested Loop  (cost=41921.14..214515.37 rows=78991 width=20) (actual time=59.075..205.807 rows=143493.00 loops=1)
+              Buffers: shared hit=520299, temp read=4309 written=4318
+              ->  Gather Merge  (cost=41920.72..51359.98 rows=81047 width=225) (actual time=59.055..78.811 rows=147264.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=31705, temp read=4309 written=4318
+                    ->  Sort  (cost=40920.69..41005.12 rows=33770 width=225) (actual time=57.117..60.842 rows=49088.00 loops=3)
+                          Sort Key: (ts_rank(ps.document, '''노던'':* & ''웍스'':*'::tsquery)) DESC
+                          Sort Method: external merge  Disk: 12992kB
+                          Buffers: shared hit=31705, temp read=4309 written=4318
+                          Worker 0:  Sort Method: external merge  Disk: 10736kB
+                          Worker 1:  Sort Method: external merge  Disk: 10744kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=2478.49..34684.61 rows=33770 width=225) (actual time=28.236..48.712 rows=49088.00 loops=3)
+                                Recheck Cond: (document @@ '''노던'':* & ''웍스'':*'::tsquery)
+                                Heap Blocks: exact=11977
+                                Buffers: shared hit=31687
+                                Worker 0:  Heap Blocks: exact=9784
+                                Worker 1:  Heap Blocks: exact=9789
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..2458.23 rows=81047 width=0) (actual time=26.593..26.593 rows=147264.00 loops=1)
+                                      Index Cond: (document @@ '''노던'':* & ''웍스'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=97
+              ->  Index Scan using products_pkey on products p  (cost=0.42..2.01 rows=1 width=16) (actual time=0.001..0.001 rows=0.97 loops=147264)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 147264
+                    Buffers: shared hit=488594
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.176 ms
+Execution Time: 213.221 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=71441.57..71441.58 rows=1 width=8) (actual time=94.214..101.557 rows=1.00 loops=1)
+  Buffers: shared hit=60625
+  ->  Gather  (cost=71441.35..71441.56 rows=2 width=8) (actual time=93.841..101.552 rows=3.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=60625
+        ->  Partial Aggregate  (cost=70441.35..70441.36 rows=1 width=8) (actual time=92.400..92.401 rows=1.00 loops=3)
+              Buffers: shared hit=60625
+              ->  Parallel Hash Join  (cost=35106.73..70359.07 rows=32913 width=0) (actual time=44.430..90.868 rows=47831.00 loops=3)
+                    Hash Cond: (p.id = ps.product_id)
+                    Buffers: shared hit=60625
+                    ->  Parallel Seq Scan on products p  (cost=0.00..34186.33 rows=406097 width=8) (actual time=0.008..24.150 rows=324829.33 loops=3)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 8504
+                          Buffers: shared hit=28978
+                    ->  Parallel Hash  (cost=34684.61..34684.61 rows=33770 width=8) (actual time=44.310..44.311 rows=49088.00 loops=3)
+                          Buckets: 262144 (originally 131072)  Batches: 1 (originally 1)  Memory Usage: 8864kB
+                          Buffers: shared hit=31647
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=2478.49..34684.61 rows=33770 width=8) (actual time=27.461..39.824 rows=49088.00 loops=3)
+                                Recheck Cond: (document @@ '''노던'':* & ''웍스'':*'::tsquery)
+                                Heap Blocks: exact=12813
+                                Buffers: shared hit=31647
+                                Worker 0:  Heap Blocks: exact=9414
+                                Worker 1:  Heap Blocks: exact=9323
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..2458.23 rows=81047 width=0) (actual time=25.959..25.959 rows=147264.00 loops=1)
+                                      Index Cond: (document @@ '''노던'':* & ''웍스'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=97
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.146 ms
+Execution Time: 101.657 ms
+
+=== [브랜드명] 포레스트 랩  (tsquery: 포레스트:* & 랩:*)
+--- PG_TOP20
+Limit  (cost=12400.18..12542.38 rows=20 width=20) (actual time=26.343..28.053 rows=20.00 loops=1)
+  Buffers: shared hit=24931
+  ->  Incremental Sort  (cost=12400.18..34442.01 rows=3100 width=20) (actual time=26.342..28.051 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''포레스트'':* & ''랩'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Presorted Key: (ts_rank(ps.document, '''포레스트'':* & ''랩'':*'::tsquery))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=24931
+        ->  Nested Loop  (cost=12393.10..34302.51 rows=3100 width=20) (actual time=16.315..27.794 rows=4957.00 loops=1)
+              Buffers: shared hit=24931
+              ->  Gather Merge  (cost=12392.67..12755.21 rows=3181 width=225) (actual time=16.298..18.547 rows=5109.00 loops=1)
+                    Workers Planned: 1
+                    Workers Launched: 1
+                    Buffers: shared hit=4813
+                    ->  Sort  (cost=11392.66..11397.34 rows=1871 width=225) (actual time=15.203..15.278 rows=2554.50 loops=2)
+                          Sort Key: (ts_rank(ps.document, '''포레스트'':* & ''랩'':*'::tsquery)) DESC
+                          Sort Method: quicksort  Memory: 985kB
+                          Buffers: shared hit=4813
+                          Worker 0:  Sort Method: quicksort  Memory: 422kB
+                          ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1954.19..11290.98 rows=1871 width=225) (actual time=11.764..14.892 rows=2554.50 loops=2)
+                                Recheck Cond: (document @@ '''포레스트'':* & ''랩'':*'::tsquery)
+                                Heap Blocks: exact=3364
+                                Buffers: shared hit=4804
+                                Worker 0:  Heap Blocks: exact=1390
+                                ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1953.40 rows=3181 width=0) (actual time=12.268..12.269 rows=5109.00 loops=1)
+                                      Index Cond: (document @@ '''포레스트'':* & ''랩'':*'::tsquery)
+                                      Index Searches: 1
+                                      Buffers: shared hit=30
+              ->  Index Scan using products_pkey on products p  (cost=0.42..6.77 rows=1 width=16) (actual time=0.002..0.002 rows=0.97 loops=5109)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 5109
+                    Buffers: shared hit=20118
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.166 ms
+Execution Time: 28.288 ms
+--- PG_COUNT
+Finalize Aggregate  (cost=24964.88..24964.89 rows=1 width=8) (actual time=21.501..25.935 rows=1.00 loops=1)
+  Buffers: shared hit=24902
+  ->  Gather  (cost=24964.66..24964.87 rows=2 width=8) (actual time=21.390..25.932 rows=2.00 loops=1)
+        Workers Planned: 1
+        Workers Launched: 1
+        Buffers: shared hit=24902
+        ->  Partial Aggregate  (cost=23964.66..23964.67 rows=1 width=8) (actual time=20.281..20.282 rows=1.00 loops=2)
+              Buffers: shared hit=24902
+              ->  Nested Loop  (cost=1954.62..23960.10 rows=1824 width=0) (actual time=11.583..20.219 rows=2478.50 loops=2)
+                    Buffers: shared hit=24902
+                    ->  Parallel Bitmap Heap Scan on product_search ps  (cost=1954.19..11290.98 rows=1871 width=8) (actual time=11.563..14.386 rows=2554.50 loops=2)
+                          Recheck Cond: (document @@ '''포레스트'':* & ''랩'':*'::tsquery)
+                          Heap Blocks: exact=3462
+                          Buffers: shared hit=4804
+                          Worker 0:  Heap Blocks: exact=1292
+                          ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..1953.40 rows=3181 width=0) (actual time=12.141..12.141 rows=5109.00 loops=1)
+                                Index Cond: (document @@ '''포레스트'':* & ''랩'':*'::tsquery)
+                                Index Searches: 1
+                                Buffers: shared hit=30
+                    ->  Index Scan using products_pkey on products p  (cost=0.42..6.77 rows=1 width=8) (actual time=0.002..0.002 rows=0.97 loops=5109)
+                          Index Cond: (id = ps.product_id)
+                          Filter: ((status)::text = 'ON_SALE'::text)
+                          Rows Removed by Filter: 0
+                          Index Searches: 5109
+                          Buffers: shared hit=20098
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.186 ms
+Execution Time: 26.123 ms
+
+=== [붙여 쓴 검색어] 린넨셔츠  (tsquery: 린넨셔츠:*)
+--- PG_TOP20
+Limit  (cost=5905.33..5905.38 rows=20 width=20) (actual time=1.666..1.667 rows=20.00 loops=1)
+  Buffers: shared hit=3034
+  ->  Sort  (cost=5905.33..5906.34 rows=406 width=20) (actual time=1.665..1.666 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''린넨셔츠'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=3034
+        ->  Nested Loop  (cost=973.42..5894.53 rows=406 width=20) (actual time=0.127..1.618 rows=593.00 loops=1)
+              Buffers: shared hit=3034
+              ->  Bitmap Heap Scan on product_search ps  (cost=973.00..2495.95 rows=417 width=225) (actual time=0.118..0.490 rows=609.00 loops=1)
+                    Recheck Cond: (document @@ '''린넨셔츠'':*'::tsquery)
+                    Heap Blocks: exact=601
+                    Buffers: shared hit=604
+                    ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..972.89 rows=417 width=0) (actual time=0.099..0.099 rows=609.00 loops=1)
+                          Index Cond: (document @@ '''린넨셔츠'':*'::tsquery)
+                          Index Searches: 1
+                          Buffers: shared hit=3
+              ->  Index Scan using products_pkey on products p  (cost=0.42..8.15 rows=1 width=16) (actual time=0.002..0.002 rows=0.97 loops=609)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 609
+                    Buffers: shared hit=2430
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.146 ms
+Execution Time: 1.697 ms
+--- PG_COUNT
+Aggregate  (cost=5894.53..5894.54 rows=1 width=8) (actual time=0.947..0.947 rows=1.00 loops=1)
+  Buffers: shared hit=3034
+  ->  Nested Loop  (cost=973.42..5893.51 rows=406 width=0) (actual time=0.106..0.932 rows=593.00 loops=1)
+        Buffers: shared hit=3034
+        ->  Bitmap Heap Scan on product_search ps  (cost=973.00..2495.95 rows=417 width=8) (actual time=0.101..0.297 rows=609.00 loops=1)
+              Recheck Cond: (document @@ '''린넨셔츠'':*'::tsquery)
+              Heap Blocks: exact=601
+              Buffers: shared hit=604
+              ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..972.89 rows=417 width=0) (actual time=0.085..0.085 rows=609.00 loops=1)
+                    Index Cond: (document @@ '''린넨셔츠'':*'::tsquery)
+                    Index Searches: 1
+                    Buffers: shared hit=3
+        ->  Index Scan using products_pkey on products p  (cost=0.42..8.15 rows=1 width=8) (actual time=0.001..0.001 rows=0.97 loops=609)
+              Index Cond: (id = ps.product_id)
+              Filter: ((status)::text = 'ON_SALE'::text)
+              Rows Removed by Filter: 0
+              Index Searches: 609
+              Buffers: shared hit=2430
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.107 ms
+Execution Time: 0.970 ms
+
+=== [붙여 쓴 검색어] 울코트  (tsquery: 울코트:*)
+--- PG_TOP20
+Limit  (cost=5905.33..5905.38 rows=20 width=20) (actual time=2.001..2.002 rows=20.00 loops=1)
+  Buffers: shared hit=3093
+  ->  Sort  (cost=5905.33..5906.34 rows=406 width=20) (actual time=2.000..2.001 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''울코트'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=3093
+        ->  Nested Loop  (cost=973.42..5894.53 rows=406 width=20) (actual time=0.161..1.960 rows=620.00 loops=1)
+              Buffers: shared hit=3093
+              ->  Bitmap Heap Scan on product_search ps  (cost=973.00..2495.95 rows=417 width=225) (actual time=0.152..0.638 rows=620.00 loops=1)
+                    Recheck Cond: (document @@ '''울코트'':*'::tsquery)
+                    Heap Blocks: exact=614
+                    Buffers: shared hit=618
+                    ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..972.89 rows=417 width=0) (actual time=0.126..0.126 rows=620.00 loops=1)
+                          Index Cond: (document @@ '''울코트'':*'::tsquery)
+                          Index Searches: 1
+                          Buffers: shared hit=4
+              ->  Index Scan using products_pkey on products p  (cost=0.42..8.15 rows=1 width=16) (actual time=0.002..0.002 rows=1.00 loops=620)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Index Searches: 620
+                    Buffers: shared hit=2475
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.150 ms
+Execution Time: 2.028 ms
+--- PG_COUNT
+Aggregate  (cost=5894.53..5894.54 rows=1 width=8) (actual time=0.834..0.834 rows=1.00 loops=1)
+  Buffers: shared hit=3093
+  ->  Nested Loop  (cost=973.42..5893.51 rows=406 width=0) (actual time=0.117..0.819 rows=620.00 loops=1)
+        Buffers: shared hit=3093
+        ->  Bitmap Heap Scan on product_search ps  (cost=973.00..2495.95 rows=417 width=8) (actual time=0.113..0.281 rows=620.00 loops=1)
+              Recheck Cond: (document @@ '''울코트'':*'::tsquery)
+              Heap Blocks: exact=614
+              Buffers: shared hit=618
+              ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..972.89 rows=417 width=0) (actual time=0.096..0.096 rows=620.00 loops=1)
+                    Index Cond: (document @@ '''울코트'':*'::tsquery)
+                    Index Searches: 1
+                    Buffers: shared hit=4
+        ->  Index Scan using products_pkey on products p  (cost=0.42..8.15 rows=1 width=8) (actual time=0.001..0.001 rows=1.00 loops=620)
+              Index Cond: (id = ps.product_id)
+              Filter: ((status)::text = 'ON_SALE'::text)
+              Index Searches: 620
+              Buffers: shared hit=2475
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.087 ms
+Execution Time: 0.856 ms
+
+=== [붙여 쓴 검색어] 캐시미어니트  (tsquery: 캐시미어니트:*)
+--- PG_TOP20
+Limit  (cost=5905.33..5905.38 rows=20 width=20) (actual time=2.188..2.190 rows=20.00 loops=1)
+  Buffers: shared hit=3271
+  ->  Sort  (cost=5905.33..5906.34 rows=406 width=20) (actual time=2.187..2.188 rows=20.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''캐시미어니트'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=3271
+        ->  Nested Loop  (cost=973.42..5894.53 rows=406 width=20) (actual time=0.177..2.144 rows=640.00 loops=1)
+              Buffers: shared hit=3271
+              ->  Bitmap Heap Scan on product_search ps  (cost=973.00..2495.95 rows=417 width=225) (actual time=0.156..0.713 rows=656.00 loops=1)
+                    Recheck Cond: (document @@ '''캐시미어니트'':*'::tsquery)
+                    Heap Blocks: exact=650
+                    Buffers: shared hit=653
+                    ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..972.89 rows=417 width=0) (actual time=0.125..0.125 rows=656.00 loops=1)
+                          Index Cond: (document @@ '''캐시미어니트'':*'::tsquery)
+                          Index Searches: 1
+                          Buffers: shared hit=3
+              ->  Index Scan using products_pkey on products p  (cost=0.42..8.15 rows=1 width=16) (actual time=0.002..0.002 rows=0.98 loops=656)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Rows Removed by Filter: 0
+                    Index Searches: 656
+                    Buffers: shared hit=2618
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.160 ms
+Execution Time: 2.229 ms
+--- PG_COUNT
+Aggregate  (cost=5894.53..5894.54 rows=1 width=8) (actual time=1.208..1.208 rows=1.00 loops=1)
+  Buffers: shared hit=3271
+  ->  Nested Loop  (cost=973.42..5893.51 rows=406 width=0) (actual time=0.143..1.193 rows=640.00 loops=1)
+        Buffers: shared hit=3271
+        ->  Bitmap Heap Scan on product_search ps  (cost=973.00..2495.95 rows=417 width=8) (actual time=0.137..0.417 rows=656.00 loops=1)
+              Recheck Cond: (document @@ '''캐시미어니트'':*'::tsquery)
+              Heap Blocks: exact=650
+              Buffers: shared hit=653
+              ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..972.89 rows=417 width=0) (actual time=0.111..0.112 rows=656.00 loops=1)
+                    Index Cond: (document @@ '''캐시미어니트'':*'::tsquery)
+                    Index Searches: 1
+                    Buffers: shared hit=3
+        ->  Index Scan using products_pkey on products p  (cost=0.42..8.15 rows=1 width=8) (actual time=0.001..0.001 rows=0.98 loops=656)
+              Index Cond: (id = ps.product_id)
+              Filter: ((status)::text = 'ON_SALE'::text)
+              Rows Removed by Filter: 0
+              Index Searches: 656
+              Buffers: shared hit=2618
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.132 ms
+Execution Time: 1.229 ms
+
+=== [결과 없음] 원피스  (tsquery: 원피스:*)
+--- PG_TOP20
+Limit  (cost=5905.33..5905.38 rows=20 width=20) (actual time=0.006..0.006 rows=0.00 loops=1)
+  Buffers: shared hit=3
+  ->  Sort  (cost=5905.33..5906.34 rows=406 width=20) (actual time=0.005..0.006 rows=0.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''원피스'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=3
+        ->  Nested Loop  (cost=973.42..5894.53 rows=406 width=20) (actual time=0.003..0.004 rows=0.00 loops=1)
+              Buffers: shared hit=3
+              ->  Bitmap Heap Scan on product_search ps  (cost=973.00..2495.95 rows=417 width=225) (actual time=0.003..0.003 rows=0.00 loops=1)
+                    Recheck Cond: (document @@ '''원피스'':*'::tsquery)
+                    Buffers: shared hit=3
+                    ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..972.89 rows=417 width=0) (actual time=0.001..0.001 rows=0.00 loops=1)
+                          Index Cond: (document @@ '''원피스'':*'::tsquery)
+                          Index Searches: 1
+                          Buffers: shared hit=3
+              ->  Index Scan using products_pkey on products p  (cost=0.42..8.15 rows=1 width=16) (never executed)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Index Searches: 0
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.120 ms
+Execution Time: 0.018 ms
+--- PG_COUNT
+Aggregate  (cost=5894.53..5894.54 rows=1 width=8) (actual time=0.005..0.005 rows=1.00 loops=1)
+  Buffers: shared hit=3
+  ->  Nested Loop  (cost=973.42..5893.51 rows=406 width=0) (actual time=0.004..0.004 rows=0.00 loops=1)
+        Buffers: shared hit=3
+        ->  Bitmap Heap Scan on product_search ps  (cost=973.00..2495.95 rows=417 width=8) (actual time=0.004..0.004 rows=0.00 loops=1)
+              Recheck Cond: (document @@ '''원피스'':*'::tsquery)
+              Buffers: shared hit=3
+              ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..972.89 rows=417 width=0) (actual time=0.002..0.002 rows=0.00 loops=1)
+                    Index Cond: (document @@ '''원피스'':*'::tsquery)
+                    Index Searches: 1
+                    Buffers: shared hit=3
+        ->  Index Scan using products_pkey on products p  (cost=0.42..8.15 rows=1 width=8) (never executed)
+              Index Cond: (id = ps.product_id)
+              Filter: ((status)::text = 'ON_SALE'::text)
+              Index Searches: 0
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.081 ms
+Execution Time: 0.016 ms
+
+=== [결과 없음] 에서  (tsquery: 에서:*)
+--- PG_TOP20
+Limit  (cost=5905.33..5905.38 rows=20 width=20) (actual time=0.011..0.011 rows=0.00 loops=1)
+  Buffers: shared hit=3
+  ->  Sort  (cost=5905.33..5906.34 rows=406 width=20) (actual time=0.010..0.011 rows=0.00 loops=1)
+        Sort Key: (ts_rank(ps.document, '''에서'':*'::tsquery)) DESC, p.created_at DESC, p.id DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=3
+        ->  Nested Loop  (cost=973.42..5894.53 rows=406 width=20) (actual time=0.007..0.007 rows=0.00 loops=1)
+              Buffers: shared hit=3
+              ->  Bitmap Heap Scan on product_search ps  (cost=973.00..2495.95 rows=417 width=225) (actual time=0.007..0.007 rows=0.00 loops=1)
+                    Recheck Cond: (document @@ '''에서'':*'::tsquery)
+                    Buffers: shared hit=3
+                    ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..972.89 rows=417 width=0) (actual time=0.003..0.003 rows=0.00 loops=1)
+                          Index Cond: (document @@ '''에서'':*'::tsquery)
+                          Index Searches: 1
+                          Buffers: shared hit=3
+              ->  Index Scan using products_pkey on products p  (cost=0.42..8.15 rows=1 width=16) (never executed)
+                    Index Cond: (id = ps.product_id)
+                    Filter: ((status)::text = 'ON_SALE'::text)
+                    Index Searches: 0
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.153 ms
+Execution Time: 0.026 ms
+--- PG_COUNT
+Aggregate  (cost=5894.53..5894.54 rows=1 width=8) (actual time=0.005..0.006 rows=1.00 loops=1)
+  Buffers: shared hit=3
+  ->  Nested Loop  (cost=973.42..5893.51 rows=406 width=0) (actual time=0.005..0.005 rows=0.00 loops=1)
+        Buffers: shared hit=3
+        ->  Bitmap Heap Scan on product_search ps  (cost=973.00..2495.95 rows=417 width=8) (actual time=0.004..0.005 rows=0.00 loops=1)
+              Recheck Cond: (document @@ '''에서'':*'::tsquery)
+              Buffers: shared hit=3
+              ->  Bitmap Index Scan on product_search_document_idx  (cost=0.00..972.89 rows=417 width=0) (actual time=0.002..0.002 rows=0.00 loops=1)
+                    Index Cond: (document @@ '''에서'':*'::tsquery)
+                    Index Searches: 1
+                    Buffers: shared hit=3
+        ->  Index Scan using products_pkey on products p  (cost=0.42..8.15 rows=1 width=8) (never executed)
+              Index Cond: (id = ps.product_id)
+              Filter: ((status)::text = 'ON_SALE'::text)
+              Index Searches: 0
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.098 ms
+Execution Time: 0.018 ms
+
