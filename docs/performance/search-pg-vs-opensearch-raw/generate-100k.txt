@@ -1,0 +1,81 @@
+Timing is on.
+Pager usage is off.
+== 1. 원본 검색 문서를 비교용으로 남긴다
+SELECT 600
+Time: 2.680 ms
+== 2. 검색 문서 트리거를 끈다
+ALTER TABLE
+Time: 0.620 ms
+ALTER TABLE
+Time: 0.368 ms
+ALTER TABLE
+Time: 0.356 ms
+== 3. 브랜드를 500개로 채운다
+INSERT 0 470
+Time: 3.127 ms
+DO
+Time: 4.194 ms
+== 4. 상품마다 고른 값을 임시 표에 만든다
+CREATE FUNCTION
+Time: 0.557 ms
+CREATE FUNCTION
+Time: 0.341 ms
+SELECT 99400
+Time: 1467.729 ms (00:01.468)
+== 5. 상품, 소재, 계절을 넣는다
+INSERT 0 99400
+Time: 1230.897 ms (00:01.231)
+INSERT 0 124202
+Time: 474.811 ms
+INSERT 0 198751
+Time: 772.233 ms
+== 6. 검색 문서를 비우고 인덱스를 지운다
+TRUNCATE TABLE
+Time: 1.249 ms
+DROP INDEX
+Time: 0.842 ms
+== 7. 검색 문서를 한 문장으로 채운다
+INSERT 0 100000
+Time: 1539.957 ms (00:01.540)
+== 8. GIN 인덱스를 만든다
+CREATE INDEX
+Time: 94.358 ms
+== 9. 트리거를 다시 켜고 식별 열 순번을 맞춘다
+ALTER TABLE
+Time: 0.346 ms
+ALTER TABLE
+Time: 0.261 ms
+ALTER TABLE
+Time: 0.268 ms
+Output format is unaligned.
+products_id_seq 100000
+Time: 0.564 ms
+brands_id_seq 500
+Time: 0.267 ms
+== 10. VACUUM ANALYZE
+VACUUM
+Time: 278.356 ms
+== 11. 확인
+brands 500
+Time: 0.256 ms
+products 100000
+Time: 2.716 ms
+on_sale 97430
+Time: 2.501 ms
+product_search 100000
+Time: 2.813 ms
+search_mismatch 0
+Time: 0.536 ms
+distinct_names 91419
+Time: 16.996 ms
+joined_names 14923
+Time: 55.750 ms
+words 1121
+Time: 55.366 ms
+checksum 0e20aa96f9bba50bda16b1a8016fa051
+Time: 17.671 ms
+== 12. 크기(바이트)
+product_search_total_bytes 31703040
+Time: 0.201 ms
+product_search_document_idx_bytes 3342336
+Time: 0.135 ms

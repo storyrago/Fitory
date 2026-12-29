@@ -1,0 +1,17 @@
+측정일: 2026-12-29
+기기: Apple M4 Pro, 코어 12개, 메모리 24GB, macOS 26.5.1
+docker 서버 버전: 29.2.1 (Docker에 준 자원: CPU 12개, 메모리 8216776704 바이트)
+PostgreSQL 이미지: postgres:19-alpine (19.0, shared_buffers=1GB)
+OpenSearch 이미지: opensearchproject/opensearch:3.10.1 + analysis-nori (3.10.1 lucene 10.6.0, OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g)
+uv: uv 0.11.21 (Homebrew 2026-06-11 aarch64-apple-darwin), 스크립트 파이썬: Python 3.13.9
+
+docker stats --no-stream (100만 개 측정 직후):
+NAME                       MEM USAGE / LIMIT   MEM %     CPU %
+fitory-perf-postgres-1     1.148GiB / 3GiB     38.28%    0.00%
+fitory-perf-opensearch-1   1.958GiB / 3GiB     65.25%    2.48%
+
+PostgreSQL 병렬 설정:
+jit = off
+max_parallel_workers = 8
+max_parallel_workers_per_gather = 2
+work_mem = 4096

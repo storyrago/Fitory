@@ -1,0 +1,4 @@
+user_dict_words 116
+indexed 100000
+index_seconds 3.5
+store_bytes 11126946
