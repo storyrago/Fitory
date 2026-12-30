@@ -14,7 +14,9 @@ if [ "$admins" != "0" ]; then
 fi
 
 mkdir -p data/dumps
+# 아직 색인하지 않은 변경 기록(product_search_outbox)의 줄은 덤프에 넣지 않는다. 덤프로 띄운 곳은 색인을 처음부터 만든다
 for db in $DBS; do
-  docker compose exec -T postgres pg_dump -U postgres -Fc --no-owner --no-privileges "$db" > "data/dumps/$db.dump"
+  docker compose exec -T postgres pg_dump -U postgres -Fc --no-owner --no-privileges \
+    --exclude-table-data=product_search_outbox "$db" > "data/dumps/$db.dump"
   echo "data/dumps/$db.dump $(wc -c < "data/dumps/$db.dump") bytes"
 done

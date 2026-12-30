@@ -3,6 +3,7 @@ package com.fitory.product.search;
 import com.fitory.product.domain.BusinessTime;
 import jakarta.annotation.PreDestroy;
 import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -11,6 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
@@ -28,6 +30,7 @@ public class IndexRebuilder {
     private final OpenSearchClient openSearch;
     private final ProductDocumentReader documents;
     private final DictionaryReader dictionary;
+    private final JdbcClient jdbc;
     private final SearchProperties properties;
     private final Clock clock;
 
@@ -38,10 +41,11 @@ public class IndexRebuilder {
             Thread.ofPlatform().name("search-rebuild").daemon().factory());
 
     IndexRebuilder(OpenSearchClient openSearch, ProductDocumentReader documents, DictionaryReader dictionary,
-                   SearchProperties properties, Clock clock) {
+                   JdbcClient jdbc, SearchProperties properties, Clock clock) {
         this.openSearch = openSearch;
         this.documents = documents;
         this.dictionary = dictionary;
+        this.jdbc = jdbc;
         this.properties = properties;
         this.clock = clock;
     }
@@ -109,6 +113,7 @@ public class IndexRebuilder {
 
     private void createAndSwitch() {
         long startedAt = System.nanoTime();
+        OffsetDateTime startedAtInDb = jdbc.sql("SELECT clock_timestamp()").query(OffsetDateTime.class).single();
         String index = OpenSearchClient.ALIAS + "-" + CREATED_AT.format(clock.instant());
         // 여기서 실패하면 지우지 않는다. 같은 이름이 이미 있어서 실패했다면 남의 인덱스를 지우게 된다
         openSearch.createIndex(index, IndexDefinition.body(dictionary.words()));
@@ -120,11 +125,21 @@ public class IndexRebuilder {
                 throw new IllegalStateException("읽은 상품은 " + read + "개인데 색인한 문서는 " + indexed + "개입니다.");
             }
             openSearch.pointAlias(index);
+            deleteFailedBefore(startedAtInDb);
             log.info("검색 색인을 새로 만들었습니다: {}, 상품 {}개, {}ms", index, read,
                     (System.nanoTime() - startedAt) / 1_000_000);
         } catch (RuntimeException e) {
             discard(index);
             throw e;
+        }
+    }
+
+    /** 색인 작업에서 거부됐던 상품도 이번에 들어갔다. 지우지 못해도 재색인은 이미 성공했다. 남은 줄은 다음 재색인이 지운다. */
+    private void deleteFailedBefore(OffsetDateTime startedAt) {
+        try {
+            jdbc.sql("DELETE FROM product_search_outbox WHERE failed_at < ?").param(startedAt).update();
+        } catch (RuntimeException e) {
+            log.warn("거부됐던 상품의 아웃박스 줄을 지우지 못했습니다: {}", e.getMessage());
         }
     }
 
