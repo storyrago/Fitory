@@ -6,7 +6,8 @@ public enum ErrorCode {
     LOGIN_REQUIRED(401, "로그인이 필요합니다."),
     NOT_FOUND(404, "찾을 수 없습니다."),
     PRODUCT_NOT_FOUND(404, "상품을 찾을 수 없습니다."),
-    BRAND_NOT_FOUND(404, "브랜드를 찾을 수 없습니다.");
+    BRAND_NOT_FOUND(404, "브랜드를 찾을 수 없습니다."),
+    REINDEX_RUNNING(409, "이미 재색인하고 있습니다.");
 
     private final int status;
     private final String message;
