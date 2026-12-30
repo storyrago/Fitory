@@ -13,6 +13,9 @@ public interface ProductQueryRepository {
     List<ProductListItem> findPage(ProductFilter filter, ProductSort sort, RatingBaseline baseline, int limit,
                                    long offset);
 
+    /** 목록 카드. 받은 번호의 순서 그대로, 판매 중인 상품만. 없는 번호는 빠진다. */
+    List<ProductListItem> findCards(List<Long> ids);
+
     /** 판매 중인 상품만, 번호순. 없는 번호는 빠진다. */
     List<ProductSummary> findOnSaleByIds(Collection<Long> ids);
 

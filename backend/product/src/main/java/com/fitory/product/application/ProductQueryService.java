@@ -14,19 +14,30 @@ import com.fitory.product.domain.RatingBaseline;
 import com.fitory.product.domain.SearchQuery;
 import com.fitory.product.domain.Season;
 import com.fitory.product.domain.StockRepository;
+import com.fitory.product.search.ProductSearcher;
+import com.fitory.product.search.ProductSearcher.SearchPage;
+import com.fitory.product.search.SearchUnavailableException;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
 public class ProductQueryService {
 
+    private static final Logger log = LoggerFactory.getLogger(ProductQueryService.class);
+
     public static final int PAGE_SIZE = 20;
+    /** 검색 결과를 넘길 수 있는 페이지. OpenSearch가 앞의 1만 개까지만 준다. 검색어 없는 목록에는 두지 않는다. */
+    public static final int MAX_SEARCH_PAGES = 500;
 
     private final ProductQueryRepository listQuery;
     private final ProductRepository products;
@@ -34,18 +45,25 @@ public class ProductQueryService {
     private final CodeTable codes;
     private final RatingBaselineService baselines;
     private final WishService wishes;
+    private final ProductSearcher searcher;
 
     public ProductQueryService(ProductQueryRepository listQuery, ProductRepository products,
                                StockRepository stocks, CodeTable codes, RatingBaselineService baselines,
-                               WishService wishes) {
+                               WishService wishes, ProductSearcher searcher) {
         this.listQuery = listQuery;
         this.products = products;
         this.stocks = stocks;
         this.codes = codes;
         this.baselines = baselines;
         this.wishes = wishes;
+        this.searcher = searcher;
     }
 
+    /**
+     * 트랜잭션 없이 돈다. OpenSearch를 기다리는 동안 DB 연결을 잡고 있으면, OpenSearch가 느릴 때 연결이 모자라
+     * 찜과 재고 차감까지 멈춘다. 그래서 OpenSearch를 부르기 전에 이 메서드에서 직접 DB를 읽지 않는다.
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ProductListResult list(Long memberId, String category, String subType, String brandId, String q,
                                   String sort, String page) {
         String query = searchQuery(q);
@@ -59,13 +77,39 @@ public class ProductQueryService {
         int p = parsePage(page);
 
         ProductFilter filter = new ProductFilter(c, subType, brand, query, query == null ? null : q.strip());
-        long totalCount = listQuery.count(filter);
-        int totalPages = (int) ((totalCount + PAGE_SIZE - 1) / PAGE_SIZE);
         RatingBaseline baseline = s == ProductSort.RATING_DESC ? baselines.current() : RatingBaseline.DEFAULT;
+        long offset = (long) (p - 1) * PAGE_SIZE;
+        if (filter.hasQuery() && p <= MAX_SEARCH_PAGES) {
+            Optional<SearchPage> found = searchOpenSearch(filter, s, baseline, offset);
+            if (found.isPresent()) {
+                long total = found.get().total();
+                List<ProductListItem> cards = listQuery.findCards(found.get().ids());
+                return new ProductListResult(markWished(memberId, cards), total, totalPages(filter, total), p);
+            }
+        }
+        long totalCount = listQuery.count(filter);
+        int totalPages = totalPages(filter, totalCount);
         List<ProductListItem> items = p > totalPages
                 ? List.of()
-                : listQuery.findPage(filter, s, baseline, PAGE_SIZE, (long) (p - 1) * PAGE_SIZE);
+                : listQuery.findPage(filter, s, baseline, PAGE_SIZE, offset);
         return new ProductListResult(markWished(memberId, items), totalCount, totalPages, p);
+    }
+
+    /** OpenSearch를 쓸 수 없으면 빈 값. 그때는 PostgreSQL로 찾는다. */
+    private Optional<SearchPage> searchOpenSearch(ProductFilter filter, ProductSort sort, RatingBaseline baseline,
+                                                  long offset) {
+        try {
+            return Optional.of(searcher.search(filter, sort, baseline, PAGE_SIZE, offset));
+        } catch (SearchUnavailableException | IllegalStateException e) {
+            // IllegalStateException은 OpenSearch가 요청을 거절한 것이다(그 밖의 4xx)
+            log.warn("OpenSearch로 찾지 못해 PostgreSQL로 찾습니다: {}", e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private static int totalPages(ProductFilter filter, long totalCount) {
+        long pages = (totalCount + PAGE_SIZE - 1) / PAGE_SIZE;
+        return (int) (filter.hasQuery() ? Math.min(pages, MAX_SEARCH_PAGES) : pages);
     }
 
     /** 회원이 찜한 상품만 wished를 true로 바꾼다. 비로그인이면 그대로 둔다. */
