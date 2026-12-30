@@ -58,7 +58,7 @@ public class ProductQueryService {
         ProductSort s = parseSort(sort, query != null);
         int p = parsePage(page);
 
-        ProductFilter filter = new ProductFilter(c, subType, brand, query);
+        ProductFilter filter = new ProductFilter(c, subType, brand, query, query == null ? null : q.strip());
         long totalCount = listQuery.count(filter);
         int totalPages = (int) ((totalCount + PAGE_SIZE - 1) / PAGE_SIZE);
         RatingBaseline baseline = s == ProductSort.RATING_DESC ? baselines.current() : RatingBaseline.DEFAULT;
