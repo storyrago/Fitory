@@ -13,6 +13,9 @@ if [ "$admins" != "0" ]; then
   exit 1
 fi
 
+# 아직 색인하지 않은 변경 기록은 덤프에 넣지 않는다. 덤프로 띄운 곳은 색인을 처음부터 만든다
+docker compose exec -T postgres psql -U postgres -d product_db -v ON_ERROR_STOP=1 -qc "TRUNCATE product_search_outbox"
+
 mkdir -p data/dumps
 for db in $DBS; do
   docker compose exec -T postgres pg_dump -U postgres -Fc --no-owner --no-privileges "$db" > "data/dumps/$db.dump"

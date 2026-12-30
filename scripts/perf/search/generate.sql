@@ -30,10 +30,22 @@
 -- 이 표가 이미 있으면 여기서 멈춘다. 앞 규모 위에 덧붙이지 않도록 restore.sh부터 다시 실행한다.
 CREATE TABLE perf_original_search AS SELECT * FROM product_search;
 
-\echo == 2. 검색 문서 트리거를 끈다
+\echo == 2. 검색 문서와 검색 아웃박스 트리거를 끈다
 ALTER TABLE products DISABLE TRIGGER products_search;
 ALTER TABLE product_materials DISABLE TRIGGER product_materials_search;
 ALTER TABLE product_seasons DISABLE TRIGGER product_seasons_search;
+-- 검색 아웃박스 트리거는 V12부터 있다. V12가 없는 덤프에서 되살린 DB에서는 아무것도 하지 않는다.
+DO $$
+DECLARE t record;
+BEGIN
+    FOR t IN SELECT tgrelid::regclass AS tbl, tgname FROM pg_trigger
+             WHERE NOT tgisinternal AND tgname LIKE '%\_search\_outbox%'
+               AND tgrelid IN ('products'::regclass, 'product_materials'::regclass, 'product_seasons'::regclass)
+    LOOP
+        EXECUTE format('ALTER TABLE %s DISABLE TRIGGER %I', t.tbl, t.tgname);
+    END LOOP;
+END
+$$;
 
 \echo == 3. 브랜드를 500개로 채운다
 -- 이름 = 앞말 + ' ' + 뒷말. 이미 있는 이름은 빼고, 해시 순으로 섞어 번호를 붙인다.
@@ -223,6 +235,18 @@ CREATE INDEX product_search_document_idx ON product_search USING GIN (document);
 ALTER TABLE products ENABLE TRIGGER products_search;
 ALTER TABLE product_materials ENABLE TRIGGER product_materials_search;
 ALTER TABLE product_seasons ENABLE TRIGGER product_seasons_search;
+-- 아웃박스에 남지 않았으므로 OpenSearch 색인은 전체 재색인으로 맞춘다.
+DO $$
+DECLARE t record;
+BEGIN
+    FOR t IN SELECT tgrelid::regclass AS tbl, tgname FROM pg_trigger
+             WHERE NOT tgisinternal AND tgname LIKE '%\_search\_outbox%'
+               AND tgrelid IN ('products'::regclass, 'product_materials'::regclass, 'product_seasons'::regclass)
+    LOOP
+        EXECUTE format('ALTER TABLE %s ENABLE TRIGGER %I', t.tbl, t.tgname);
+    END LOOP;
+END
+$$;
 
 \pset tuples_only on
 \pset format unaligned
