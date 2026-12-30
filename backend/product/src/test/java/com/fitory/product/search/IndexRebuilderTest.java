@@ -225,7 +225,7 @@ class IndexRebuilderTest extends OpenSearchIntegrationTest {
     private IndexRebuilder rebuilder(ProductDocumentReader reader, DictionaryReader words, OpenSearchClient client) {
         SearchProperties batchOfTwo = new SearchProperties(url, Duration.ofSeconds(1), Duration.ofSeconds(1),
                 Duration.ofSeconds(30), false, Duration.ofSeconds(1), 500, 2, Duration.ofSeconds(30));
-        IndexRebuilder rebuilder = new IndexRebuilder(client, reader, words, batchOfTwo, clock);
+        IndexRebuilder rebuilder = new IndexRebuilder(client, reader, words, jdbc, batchOfTwo, clock);
         created.add(rebuilder);
         return rebuilder;
     }

@@ -17,6 +17,10 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -101,6 +105,21 @@ public class JdbcProductQueryRepository implements ProductQueryRepository {
             spec = spec.param("priorMean", baseline.averageRating()).param("priorCount", baseline.priorCount());
         }
         return spec.query(LIST_ITEM).list();
+    }
+
+    @Override
+    public List<ProductListItem> findCards(List<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, ProductListItem> cards = jdbc.sql(LIST_COLUMNS + LIST_FROM
+                        + " WHERE p.id IN (:ids) AND p.status = 'ON_SALE'")
+                .param("ids", ids)
+                .query(LIST_ITEM)
+                .list()
+                .stream()
+                .collect(Collectors.toMap(ProductListItem::id, Function.identity()));
+        return ids.stream().map(cards::get).filter(Objects::nonNull).toList();
     }
 
     @Override

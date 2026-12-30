@@ -57,6 +57,19 @@ test('상단 검색창으로 찾고 정렬을 바꾼다', async ({ page }) => {
     .toEqual(await apiNames(page, `q=${encodeURIComponent('셔츠')}&category=TOP&sort=price_asc&page=1`));
 });
 
+test('붙여 쓴 검색어도 띄어 쓴 검색어와 같은 상품을 찾는다', async ({ page }) => {
+  const search = async (text: string): Promise<{ totalCount: number; ids: number[] }> => {
+    const res = await page.request.get(`/api/products?q=${encodeURIComponent(text)}&page=1`);
+    expect(res.status()).toBe(200);
+    const list: List & { totalCount: number } = await res.json();
+    return { totalCount: list.totalCount, ids: list.items.map((i) => i.id) };
+  };
+
+  const joined = await search('린넨셔츠');
+  expect(joined.totalCount).toBeGreaterThan(0);
+  expect(joined).toEqual(await search('린넨 셔츠'));
+});
+
 test('카드의 브랜드명을 누르면 그 브랜드 상품만 보고 브랜드 안에서 검색하고 탭을 바꾼다', async ({ page }) => {
   await page.goto('/products?category=TOP&sort=latest&page=1');
   const card = page.locator('.product-card').first();

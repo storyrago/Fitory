@@ -21,8 +21,8 @@ spring:
   task:
     scheduling:
       pool:
-        # 기준값 계산, 아웃박스 발행, 아웃박스 정리, 검색 색인, 색인 상태 확인이 서로 기다리지 않게 한다
-        size: 5
+        # 기준값 계산, 아웃박스 발행, 아웃박스 정리, 검색 색인, 색인 상태 확인, 판매량 날짜 처리가 서로 기다리지 않게 한다
+        size: 6
   kafka:
     # 이 컴퓨터에서 product만 따로 띄울 때는 compose의 바깥 리스너(9094)로 붙는다
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
