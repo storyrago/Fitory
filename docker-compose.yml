@@ -64,6 +64,8 @@ services:
       TEMPORAL_ADDRESS: temporal:7233
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       MEMBER_URL: http://member:8080
+      # opensearch는 depends_on에 넣지 않는다. product는 검색 엔진을 기다리지 않고 뜬다
+      OPENSEARCH_URL: http://opensearch:9200
       JAVA_TOOL_OPTIONS: -Xmx384m
     depends_on:
       postgres:
@@ -72,6 +74,27 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
+
+  # 상품 검색 색인. 원본은 PostgreSQL이라 볼륨이 지워져도 재색인으로 되살아난다.
+  # 보안 플러그인을 끈 시연용 설정이다. 이 컴퓨터에서만 열어 두고, 외부에 공개하는 환경에는 그대로 쓰지 않는다
+  opensearch:
+    build: ./opensearch
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+      # 인덱스는 product의 재색인만 만든다. 없는 인덱스에 쓰면 오류가 나야 한다
+      - action.auto_create_index=false
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
   # 사가의 진행 기록과 작업 대기열을 맡는다. 일은 각 서비스의 작업자가 한다.
   # auto-setup 이미지는 시작할 때 DB 스키마와 default 네임스페이스를 만든다. DB는 postgres 초기화 스크립트가 미리 만든다
@@ -281,4 +304,5 @@ services:
 
 volumes:
   postgres-data:
+  opensearch-data:
   member-keys:

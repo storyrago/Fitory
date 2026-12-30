@@ -21,8 +21,8 @@ spring:
   task:
     scheduling:
       pool:
-        # 기준값 계산, 아웃박스 발행, 아웃박스 정리가 서로 기다리지 않게 한다
-        size: 3
+        # 기준값 계산, 아웃박스 발행, 아웃박스 정리, 검색 색인, 색인 상태 확인이 서로 기다리지 않게 한다
+        size: 5
   kafka:
     # 이 컴퓨터에서 product만 따로 띄울 때는 compose의 바깥 리스너(9094)로 붙는다
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
@@ -64,6 +64,22 @@ fitory:
     # 발행한 행은 이 기간이 지나면 지운다
     retention: 7d
     cleanup-delay: 1h
+  search:
+    url: ${OPENSEARCH_URL:http://localhost:9200}
+    # 검색은 이 시간 안에 답이 없으면 실패로 보고 PostgreSQL 검색을 쓴다
+    connect-timeout: 1s
+    read-timeout: 1s
+    # 색인과 인덱스 관리 요청의 응답 제한 시간
+    bulk-timeout: 30s
+    # false면 색인 작업과 재색인을 돌리지 않는다(테스트용)
+    jobs-enabled: true
+    # 이 간격으로 바뀐 상품을 색인에 반영한다
+    sync-delay: 1s
+    sync-batch-size: 500
+    # 전체 재색인에서 한 번에 읽어 넣는 상품 수
+    rebuild-batch-size: 1000
+    # 인덱스가 있는지, 구조 버전이 맞는지 확인하는 간격
+    check-interval: 30s
   events:
     retry:
       # 이벤트 처리가 실패하면 이 간격부터 두 배씩, max-interval에서 멈추며 max-retries번 다시 한 뒤 DLT로 보낸다(review와 같다).

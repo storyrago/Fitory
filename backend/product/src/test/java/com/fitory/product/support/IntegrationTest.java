@@ -13,7 +13,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
         properties = {
                 "spring.temporal.test-server.enabled=true",
                 "fitory.events.retry.initial-interval=50ms",
-                "fitory.events.retry.max-interval=200ms"})
+                "fitory.events.retry.max-interval=200ms",
+                // OpenSearch 없이 돈다. 필요한 테스트는 OpenSearchIntegrationTest를 쓴다
+                "fitory.search.url=http://localhost:1",
+                "fitory.search.jobs-enabled=false"})
 @Import({TestcontainersConfiguration.class, FakeBeans.class})
 public abstract class IntegrationTest {
 
